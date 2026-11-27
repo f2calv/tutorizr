@@ -84,7 +84,9 @@ an adjacent Agentizr checkout.
   `./build-apk.ps1 -Install` when packaging and device deployment are intended. Enter the settings on the app's
   **Settings** tab.
   For unpublished adjacent sources, use `./build-apk.ps1 -Configuration Debug` with an updated
-  shared APK helper; Release remains the default. Both platforms share speech pace, capability
+  shared APK helper; Release remains the default. Set an optional local output folder in
+  `build-apk.local.psd1` using the [example](build-apk.local.psd1.example); `-OutputDirectory`
+  overrides it. The signed APK is copied there after local staging. Both platforms share speech pace, capability
   checks and Technical Log. Windows-local JSON settings are never included in the APK.
 
 ## System Context
