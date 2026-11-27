@@ -23,6 +23,35 @@ public sealed partial class ConversationPage
         webView.SetWebChromeClient(new MicrophoneChromeClient());
     }
 
+    private partial async Task<bool> StartBackgroundCallAsync(CancellationToken cancellationToken)
+    {
+        if (await Permissions.RequestAsync<Permissions.Microphone>() != PermissionStatus.Granted)
+            throw new UnauthorizedAccessException("Microphone permission was denied.");
+        if (await Permissions.RequestAsync<Permissions.PostNotifications>() != PermissionStatus.Granted
+            || !LessonForegroundService.NotificationsAvailable())
+        {
+            await DisplayAlertAsync("Background lesson unavailable",
+                "Enable notifications to use a lesson while the screen is locked. This call will end when the device locks.",
+                "OK");
+            return false;
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        await LessonForegroundService.StartAsync(OnBackgroundCallAction, cancellationToken);
+        return true;
+    }
+
+    private partial void StopBackgroundCall() => LessonForegroundService.Stop();
+
+    private partial void UpdateBackgroundCallMute(bool muted) => LessonForegroundService.SetMuted(muted);
+
+    private async void OnBackgroundCallAction(string action)
+    {
+        if (action == LessonForegroundService.MuteAction)
+            await ToggleMuteAsync();
+        else if (action is LessonForegroundService.EndAction or LessonForegroundService.StoppedAction)
+            await EndCallAsync();
+    }
+
     // The call page is local app content; it may use the microphone and nothing else that needs permission.
     private sealed class MicrophoneChromeClient : WebChromeClient
     {

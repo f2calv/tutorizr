@@ -14,4 +14,10 @@ public sealed partial class ConversationPage
                 ? CoreWebView2PermissionState.Allow
                 : CoreWebView2PermissionState.Deny;
     }
+
+    private partial Task<bool> StartBackgroundCallAsync(CancellationToken cancellationToken) => Task.FromResult(false);
+
+    private partial void StopBackgroundCall() { }
+
+    private partial void UpdateBackgroundCallMute(bool muted) { }
 }

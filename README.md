@@ -160,10 +160,16 @@ elapsed timer from audio connection until hang-up (including reconnecting time).
 message or **Copy conversation** in the page menu to copy text without speaker prefixes.
 **Clear messages** clears only displayed bubbles, not the ongoing call or retained Resume context. Clipboard
 content leaves the app's transient transcript boundary; clear it when using a shared device.
-Brief app switches pause microphone transmission and keep the connection for a ten-second return
-grace period, allowing current tutor playback to finish. Returning in time preserves the call and
-manual mute state; device locking still ends the call. Background audio remains subject to Android
-process and WebView restrictions, not a guaranteed background-call service.
+On Android, the client requests microphone and notification permission and starts a foreground
+service for each lesson when notification permission is granted. Its ongoing notification offers
+Mute and End, and Android media controls offer microphone mute/unmute and end actions on supported
+lock screens. Muting does not stop tutor audio. Lock-screen availability depends on the device and
+its notification settings. The microphone can remain on while the screen is locked or another app is
+visible. This WebView-based background mode is
+experimental and requires physical-device validation: Android or the WebView can still interrupt
+the call. If lesson notifications are disabled, Android falls back to foreground-only calls. On Windows,
+brief app switches pause the microphone and allow a ten-second return
+grace period. See the [voice lifecycle](docs/architecture.md#voice-call-lifecycle).
 
 During a call, **Speech pace** offers Slow (0.8x), Normal (1.0x), and Fast (1.2x).
 Tutorizr highlights your selection and requests the change between replies. If the provider

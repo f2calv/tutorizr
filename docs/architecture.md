@@ -96,17 +96,20 @@ package.
 | Learner ownership | Requires authenticated runtime assertion and qualifies every key; request-scoped | `Services/LearnerMcpContext.cs` | Opaque learner ID, qualified keys | Authenticated HTTP context |
 | Comms pipeline | Subscribes to the chat group, deduplicates, runs agent turns and queues replies | `CasCap.Comms.AI` package, registered in `AppHost.Features.cs` | [`ICommsResponder`](https://github.com/f2calv/signalizr/blob/1.3.0/src/CasCap.Comms/Abstractions/ICommsResponder.cs) | Signal gateway, [`IAgentRuntimeClient`](https://github.com/f2calv/agentizr/blob/1.7.0/src/CasCap.AgentRuntime.Client/Abstractions/IAgentRuntimeClient.cs), Redis |
 | Poll tools | Creates and reads chat-group polls for the agent | `CasCap.Comms.AI` package, registered in `AppHost.Features.cs` when `Comms` is enabled | Poll `[McpServerTool]` methods | Signal gateway |
-| Voice call page | Signs in before media starts, manages foreground keep-awake and stop/resume, exchanges SDP and displays transient transcripts | `src/CasCap.App.Maui/Pages/ConversationPage.xaml.cs`, `Services/TutorCallService.cs`, `TutorApp.xaml.cs`, `Views/TranscriptMessageLayout.cs`, `Platforms/Android/TranscriptMessageLayout.Android.cs` | New, Resume, Mute and End | Agent Runtime realtime call methods, `MsalAccessTokenProvider`, window lifecycle and MAUI `DeviceDisplay` |
+| Voice call page | Signs in before media starts, manages call lifecycle, exchanges SDP and displays transient transcripts | `src/CasCap.App.Maui/Pages/ConversationPage.xaml.cs`, `Services/TutorCallService.cs`, `TutorApp.xaml.cs`, `Views/TranscriptMessageLayout.cs`, `Platforms/Android/TranscriptMessageLayout.Android.cs` | New, Resume, Mute and End | Agent Runtime realtime call methods, `MsalAccessTokenProvider`, window lifecycle and MAUI `DeviceDisplay` |
 | Call media | Opens the microphone, plays tutor audio, forwards transcripts and allows twenty seconds for a transient disconnect to recover | `src/CasCap.App.Maui/Resources/Raw/wwwroot/index.html` | `createOffer`, `acceptAnswer`, `setMuted`, `hangUp` | Platform microphone permission and WebRTC |
+| Android lesson service | Keeps the user-initiated lesson in a foreground service and offers media and notification controls | `src/CasCap.App.Maui/Platforms/Android/LessonForegroundService.cs`, `ConversationPage.Android.cs` | Mute, Unmute and End actions | Android microphone and notification permissions, activity-owned WebView |
 
 ## Voice Call Lifecycle
 
 Foreground calls keep the screen awake without changing the device timeout setting. Settings-tab
-navigation preserves the call. Switching to another app immediately pauses microphone transmission
-and retains the existing connection for a ten-second return grace period. A tutor reply already
-playing can finish before expiry closes media; this is playback completion, not sentence alignment.
-Returning during that interval restores transmission unless manually muted. Android device locking
-or window destruction still ends media and requires explicit New or Resume.
+navigation preserves the call. When notifications are enabled, Android starts a microphone and
+playback foreground service before opening media; its notification and media session expose microphone
+mute/unmute and end controls. Muting leaves tutor playback active. Lock-screen presentation depends on
+the device and notification settings; the media metadata contains no lesson content.
+Locking or switching apps does not intentionally mute or end that lesson. Windows and Android
+without notifications retain the ten-second background grace: microphone transmission is paused
+immediately and a current tutor reply can finish. Window destruction ends media on either platform.
 
 ```mermaid
 stateDiagram-v2
@@ -116,12 +119,13 @@ stateDiagram-v2
     Connecting --> Error: permission, sign-in, provider or setup timeout
     Connecting --> Disconnecting: End or app stopped after sign-in
     Active --> Active: Tutor or Settings tab, Mute or Unmute
-    Active --> Active: brief app switch, microphone paused then restored
+    Active --> Active: Android lock or app switch, service active
+    Active --> Active: foreground-only app switch, microphone paused then restored
     Active --> Reconnecting: WebRTC disconnected
     Reconnecting --> Active: same peer recovers within 20 seconds
     Reconnecting --> Disconnecting: 20 seconds elapsed or peer failed
-    Active --> Disconnecting: End, peer failed, device lock or window destroyed
-    Active --> Disconnecting: background grace elapsed and playback finished
+    Active --> Disconnecting: End, peer failed or window destroyed
+    Active --> Disconnecting: foreground-only grace elapsed and playback finished
     Disconnecting --> Disconnected: release microphone and report call summary
     Disconnecting --> Suspended: background or manual lock
     Suspended --> Connecting: foreground, then explicit New or Resume
@@ -143,10 +147,13 @@ background transition does not cancel sign-in. Switching tabs does not call hang
 | Recovery within the deadline | Returns to Listening; it neither creates a call nor replays history |
 | Terminal failure or elapsed deadline | Ends the runtime call, releases media, reports the lost connection and enables New or Resume |
 | End during setup | Cancels setup, waits for it to settle and ends any call created during the race |
-| Switch to another app | Releases keep-awake and disables microphone transmission, preserving manual mute and the current reply |
-| Brief return | Keeps the same call, timer and WebRTC connection; restores transmission only if not manually muted |
-| Ten-second grace expires | Closes media once current playback finishes, requests runtime hang-up and enables New or Resume |
-| Android device locked or window destroyed | Ends media immediately and leaves an explicit resume opportunity |
+| Android lock or app switch, notification permission granted | Releases screen keep-awake; the service remains active and preserves the existing microphone and mute state |
+| Android lock or app switch, notification permission denied | Lock ends media; an app switch uses the ten-second grace described below |
+| Android notification or media action | Mute or unmute updates the WebView, notification and media session; End closes the call |
+| Foreground-only app switch | Releases keep-awake and disables microphone transmission, preserving manual mute and the current reply |
+| Foreground-only brief return | Keeps the same call, timer and WebRTC connection; restores transmission only if not manually muted |
+| Foreground-only ten-second grace expires | Closes media once current playback finishes, requests runtime hang-up and enables New or Resume |
+| Window destroyed | Ends media immediately and leaves an explicit resume opportunity |
 | Reactivation after hang-up | Does not reopen the microphone; the learner presses Resume or New |
 | Settings tab | Does not end the call; updated connection settings apply to a subsequent call |
 | App killed | No client shutdown callback is guaranteed; the runtime's existing call ceiling/control-loss policy still applies |
@@ -154,9 +161,13 @@ background transition does not cancel sign-in. Switching tabs does not call hang
 Hang-up requests have a ten-second client deadline. If the network is unavailable, the UI reports
 that the connection was lost; closing local media does not prove that the server received the
 request. Provider/control loss or the runtime's existing maximum duration remains the fallback.
-Background grace is best-effort continuity, not an Android foreground service: the operating system
-may suspend the WebView, stop playback or kill the process. The deadline is checked on return as
-well as by a timer, so a delayed timer cannot revive an expired idle call.
+The Android service starts while the app is visible, after microphone and notification permission
+are granted. If lesson notifications are disabled, the client explains that background calls are unavailable
+and uses its previous foreground-only lifecycle.
+This is an experimental WebView-based implementation, not a guarantee: the operating system may
+suspend the WebView, stop playback or kill the process. Window destruction still ends the call.
+In foreground-only mode the background deadline is checked on return as well as by a timer, so a
+delayed timer cannot revive an expired idle call.
 
 ### Optional Conversation Continuity
 
@@ -219,10 +230,11 @@ disconnects, recovery, terminal failure, stale callbacks, hang-up cleanup and la
 permission completion without a device or Azure. Agentizr's focused tests cover bounded replay,
 provider acceptance, durable PostgreSQL state, ownership and expiry.
 
-Device acceptance still needs a real call: leave it idle beyond the device timeout, switch between
-Tutor and Settings, manually lock/unlock, recover a brief network loss, exceed twenty seconds and
-resume after restarting the app. No automated test claims to prove Android vendor power management
-or live model recall.
+Device acceptance still needs a real call with headphones: manually lock the screen, speak and
+listen for an extended period, switch apps, use notification Mute and End, and test with
+notifications disabled. Also exercise network handover, a disconnect beyond twenty seconds,
+audio interruptions, activity destruction and resume after restarting the app. No automated test
+claims to prove Android vendor power management, WebView background media or live model recall.
 
 ## Runtime Scenarios
 
