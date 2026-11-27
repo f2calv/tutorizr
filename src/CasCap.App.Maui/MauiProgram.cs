@@ -32,6 +32,8 @@ public static partial class MauiProgram
         builder.Services.AddSingleton(Preferences.Default);
         builder.Services.AddSingleton<VoiceCallPreferences>();
         builder.Services.AddSingleton<CallDiagnosticLog>();
+        builder.Services.AddSingleton<ToolActivityLog>();
+        builder.Services.AddTransient<ToolActivityMonitor>();
         builder.Services.AddTransient<SettingsPage>();
         builder.Services.AddTransient<TechnicalLogPage>();
 

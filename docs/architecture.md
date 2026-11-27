@@ -44,7 +44,7 @@ Agentizr's realtime calls endpoint ([agentizr#29](https://github.com/f2calv/agen
 applies the tutor definition, negotiates the call with Azure OpenAI and runs the learner tools over the
 same MCP endpoint as administrative tools. The runtime captures an opaque app-scoped login identity
 for learner calls; Signal's machine-only runs cannot access learner records. The client never sees
-instructions, tool calls or provider credentials.
+instructions, tool arguments, results or provider credentials; it may opt into tool activity metadata.
 
 ## Host Components
 
@@ -221,6 +221,12 @@ explicitly rather than being displayed as an empty capability list.
 The **Technical Log** tab stores the last 25 call setup outcomes across app restarts,
 including the mode, stage, duration and HTTP status when available. It can be copied or cleared.
 It does not include credentials, endpoints, response bodies, transcripts or tool output.
+The separate tool activity switch is off on launch and applies to the next call. The app polls
+runtime-confirmed metadata every two seconds and displays the latest opted-in call in memory only.
+Each event shows the tool name, outcome, relative time and duration, never arguments or results.
+The view reports truncation, unavailable diagnostics and incomplete final snapshots. Copy includes
+both sections; Clear removes the device's setup entries and displayed activity without deleting the
+runtime's temporary record or replaying cleared events on the next poll.
 On Android, uninstalling the app removes its saved preferences and log; backup is disabled.
 
 Conversation continuity requires Agentizr server `1.7.0` or later. Release builds use the
@@ -228,6 +234,8 @@ published `1.7.0` client and contracts; Debug uses the adjacent runtime checkout
 does not upgrade a deployed server. Leave retention and resume disabled against older servers.
 The capability lookup was added after the `1.7.0` server release, so that release returns HTTP 404
 for this lookup even when ordinary voice calls work.
+Tool activity also requires a runtime with the activity API and its database migration. Release
+clients need the corresponding published client and contracts packages; Debug uses adjacent sources.
 
 ### Verification
 

@@ -3,14 +3,25 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="CasCap.Pages.TechnicalLogPage"
              Title="Technical Log">
-    <Grid Padding="24" RowDefinitions="Auto,Auto,*" RowSpacing="12">
-        <Label Text="Recent call setup results, newest first. They stay on this device until cleared or app data is removed." />
+    <Grid Padding="24" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="12">
+        <Label Text="Call setup results stay on this device until cleared. Optional tool activity is separate, in memory only, and contains no arguments or results." />
         <HorizontalStackLayout Grid.Row="1" Spacing="8">
             <Button x:Name="CopyLogButton" Text="Copy log" Clicked="OnCopyClicked" />
             <Button x:Name="ClearLogButton" Text="Clear log" Clicked="OnClearClicked" />
         </HorizontalStackLayout>
-        <ScrollView Grid.Row="2">
-            <Label x:Name="LogLabel" />
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <Label Text="Tool activity for the next call (off on app launch)" VerticalOptions="Center" />
+            <Switch x:Name="ToolActivitySwitch" Grid.Column="1" Toggled="OnToolActivityToggled"
+                    SemanticProperties.Description="Enable runtime-confirmed tool activity for the next call" />
+        </Grid>
+        <ScrollView Grid.Row="3">
+            <VerticalStackLayout Spacing="12">
+                <Label Text="Call setup" FontAttributes="Bold" />
+                <Label x:Name="LogLabel" />
+                <Label Text="Tool activity - latest opted-in call" FontAttributes="Bold" />
+                <Label x:Name="ToolStatusLabel" SemanticProperties.Description="Tool activity monitoring status" />
+                <Label x:Name="ToolActivityLabel" />
+            </VerticalStackLayout>
         </ScrollView>
     </Grid>
 </ContentPage>

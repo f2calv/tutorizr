@@ -20,10 +20,11 @@ tests use a temporary loopback host, synthetic Basic credentials and an offline 
 | [`TranscriptTextFlowTests`](Tests/Unit/TranscriptTextFlowTests.cs) | 5 | 11 | `Layout` |
 | [`TranscriptHistoryTests`](Tests/Unit/TranscriptHistoryTests.cs) | 3 | 3 | `Transcript` |
 | [`VoiceCapabilityClientTests`](Tests/Unit/VoiceCapabilityClientTests.cs) | 1 | 2 | `Routing` |
-| **Total** | **31** | **53** | |
+| [`ToolActivityTests`](Tests/Unit/ToolActivityTests.cs) | 5 | 6 | `Diagnostics` |
+| **Total** | **36** | **59** | |
 
-These are source-declared counts, not execution results. Eleven theories expand through 33
-`InlineData` rows; the other twenty methods are facts. There are no member/class data providers.
+These are source-declared counts, not execution results. Twelve theories expand through 35
+`InlineData` rows; the other 24 methods are facts. There are no member/class data providers.
 
 ## Traits
 
@@ -31,6 +32,7 @@ These are source-declared counts, not execution results. Eleven theories expand 
 | --- | --- |
 | `Hosting` | Unexpected startup failures return a non-success process result |
 | `Authentication` | Device scope parsing and learner-context authentication, header and key-pattern validation |
+| `Diagnostics` | Bounded tool metadata, snapshot ordering and visible monitoring failures |
 | `Integration` | Fresh real MCP clients, per-login Redis command isolation and authentication failure without learner access |
 | `Scheduling` | Leitner box promotion, reset and term normalisation |
 | `Tools` | MCP tool behaviour against an in-memory store, and pinned tool hints |

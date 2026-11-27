@@ -6,13 +6,16 @@ namespace CasCap.Pages;
 public sealed partial class TechnicalLogPage : ContentPage
 {
     private readonly CallDiagnosticLog _log;
+    private readonly ToolActivityLog _toolActivity;
 
     /// <summary>Initializes the page with the saved call diagnostics.</summary>
-    public TechnicalLogPage(CallDiagnosticLog log)
+    public TechnicalLogPage(CallDiagnosticLog log, ToolActivityLog toolActivity)
     {
         ArgumentNullException.ThrowIfNull(log);
         _log = log;
+        _toolActivity = toolActivity;
         InitializeComponent();
+        ToolActivitySwitch.IsToggled = toolActivity.Enabled;
     }
 
     /// <inheritdoc/>
@@ -20,6 +23,7 @@ public sealed partial class TechnicalLogPage : ContentPage
     {
         base.OnAppearing();
         _log.Changed += OnLogChanged;
+        _toolActivity.Changed += OnLogChanged;
         Refresh();
     }
 
@@ -27,18 +31,27 @@ public sealed partial class TechnicalLogPage : ContentPage
     protected override void OnDisappearing()
     {
         _log.Changed -= OnLogChanged;
+        _toolActivity.Changed -= OnLogChanged;
         base.OnDisappearing();
     }
 
-    private void OnLogChanged(object? sender, EventArgs e) => Refresh();
+    private void OnLogChanged(object? sender, EventArgs e) => Dispatcher.Dispatch(Refresh);
 
-    private void OnClearClicked(object? sender, EventArgs e) => _log.Clear();
+    private void OnToolActivityToggled(object? sender, ToggledEventArgs e) => _toolActivity.Enabled = e.Value;
+
+    private void OnClearClicked(object? sender, EventArgs e)
+    {
+        _log.Clear();
+        _toolActivity.Clear();
+    }
 
     private async void OnCopyClicked(object? sender, EventArgs e)
     {
         try
         {
-            await Clipboard.Default.SetTextAsync(LogLabel.Text);
+            await Clipboard.Default.SetTextAsync(
+                $"Call setup{Environment.NewLine}{LogLabel.Text}{Environment.NewLine}{Environment.NewLine}"
+                + $"Tool activity{Environment.NewLine}{ToolStatusLabel.Text}{Environment.NewLine}{ToolActivityLabel.Text}");
         }
         catch (InvalidOperationException)
         {
@@ -51,7 +64,10 @@ public sealed partial class TechnicalLogPage : ContentPage
         var text = string.Join(Environment.NewLine + Environment.NewLine, _log.GetEntries());
         var hasEntries = text.Length > 0;
         LogLabel.Text = hasEntries ? text : "No call setup results yet.";
-        CopyLogButton.IsEnabled = hasEntries;
-        ClearLogButton.IsEnabled = hasEntries;
+        ToolStatusLabel.Text = _toolActivity.Status;
+        var activity = _toolActivity.GetText();
+        ToolActivityLabel.Text = activity.Length > 0 ? activity : "No tool events received.";
+        CopyLogButton.IsEnabled = hasEntries || _toolActivity.HasEntries;
+        ClearLogButton.IsEnabled = hasEntries || _toolActivity.HasEntries;
     }
 }

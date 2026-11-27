@@ -24,7 +24,7 @@ tutor definition, model, word lists or exam material.
 | Unit | Purpose | Availability |
 | --- | --- | --- |
 | [Application host](src/CasCap.App.Server/README.md) | Signal communications and authenticated learner MCP tools | Release uses published packages; Debug uses adjacent sources |
-| [Host tests](src/CasCap.App.Server.Tests/README.md) | Offline tool, scheduling, identity and MCP transport checks | 22 methods, 37 source-declared cases |
+| [Host tests](src/CasCap.App.Server.Tests/README.md) | Offline tool, scheduling, identity, diagnostics and MCP transport checks | 36 methods, 59 source-declared cases |
 | [Live voice client](src/CasCap.App.Maui/Pages/ConversationPage.xaml.cs) | .NET MAUI on Android and Windows; New, optional Resume, Mute and End, foreground keep-awake and bounded WebRTC recovery | Resume requires matching runtime changes; see [voice lifecycle](docs/architecture.md#voice-call-lifecycle) |
 | [Kubernetes chart](charts/tutorizr/README.md) | Single-subscriber workload configuration | Published OCI chart; authentication required; defaults to zero replicas |
 
@@ -182,8 +182,9 @@ Optional Resume retains bounded conversation text in Agentizr for 24 hours, with
 it stores an opaque reference and the retention choice on the device. Retention is off by default,
 stays selected across restarts until changed, and is unavailable for
 knowledge-enabled calls. See the [retention boundaries](docs/architecture.md#optional-conversation-continuity).
-The Technical Log stores up to 25 call setup results on the device until cleared; it contains no
-conversation content. Android app data, including these preferences, is removed on uninstall.
+The Technical Log stores up to 25 call setup results on the device until cleared. Its separate
+tool-activity switch is off on launch and enables live, payload-free metadata for the next call;
+that activity stays in memory only. Android app data, including preferences, is removed on uninstall.
 
 ## License
 
