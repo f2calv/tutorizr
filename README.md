@@ -157,9 +157,12 @@ The live voice client streams microphone audio to Azure OpenAI only while a sess
 shows transcripts transiently. It neither logs nor stores audio or transcripts on the device.
 The Tutor page distinguishes learner and tutor messages, shows concise connection progress and an
 elapsed timer from audio connection until hang-up (including reconnecting time). Use **Copy** on a
-message or **Copy conversation** in the page menu to copy text without speaker prefixes.
-**Clear messages** clears only displayed bubbles, not the ongoing call or retained Resume context. Clipboard
+message or **Copy conversation** in the page menu to copy visible text without speaker prefixes.
+**Show my transcript** is off by default; hidden learner messages remain in memory and can be shown
+later. **Clear messages** clears both visible and hidden messages, not the ongoing call or retained Resume context. Clipboard
 content leaves the app's transient transcript boundary; clear it when using a shared device.
+Each bubble shows the device-local time when its completed transcript arrived, as `HH:mm:ss`; copied text
+does not include the time.
 On Android, the client requests microphone and notification permission and starts a foreground
 service for each lesson when notification permission is granted. Its ongoing notification offers
 Mute and End, and Android media controls offer microphone mute/unmute and end actions on supported
@@ -176,8 +179,11 @@ Tutorizr highlights your selection and requests the change between replies. If t
 doesn't confirm a sent request, the selection remains highlighted but is marked as not verified.
 The setting applies only to the current call and does not change the tutor's language level.
 Optional Resume retains bounded conversation text in Agentizr for 24 hours, with caller isolation;
-it stores only an opaque reference on the device. Retention is off by default and unavailable for
+it stores an opaque reference and the retention choice on the device. Retention is off by default,
+stays selected across restarts until changed, and is unavailable for
 knowledge-enabled calls. See the [retention boundaries](docs/architecture.md#optional-conversation-continuity).
+The Technical Log stores up to 25 call setup results on the device until cleared; it contains no
+conversation content. Android app data, including these preferences, is removed on uninstall.
 
 ## License
 

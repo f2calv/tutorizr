@@ -9,6 +9,9 @@ public sealed record TranscriptMessage
     /// <summary>Gets the utterance text, which is never written to operational logs or local storage.</summary>
     public required string Text { get; init; }
 
+    /// <summary>Gets the local time at which the completed transcript was received.</summary>
+    public required DateTimeOffset Timestamp { get; init; }
+
     /// <summary>Gets whether the utterance belongs to the learner.</summary>
     public bool IsLearner { get; init; }
 }

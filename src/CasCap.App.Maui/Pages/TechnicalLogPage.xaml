@@ -4,7 +4,7 @@
              x:Class="CasCap.Pages.TechnicalLogPage"
              Title="Technical Log">
     <Grid Padding="24" RowDefinitions="Auto,Auto,*" RowSpacing="12">
-        <Label Text="Recent call setup results, newest first. They stay on this device until you close the app." />
+        <Label Text="Recent call setup results, newest first. They stay on this device until cleared or app data is removed." />
         <HorizontalStackLayout Grid.Row="1" Spacing="8">
             <Button x:Name="CopyLogButton" Text="Copy log" Clicked="OnCopyClicked" />
             <Button x:Name="ClearLogButton" Text="Clear log" Clicked="OnClearClicked" />

@@ -4,7 +4,6 @@ using Microsoft.Maui.ApplicationModel.DataTransfer;
 using Microsoft.Maui.Controls.Shapes;
 using Microsoft.Maui.Devices;
 using Microsoft.Maui.Graphics;
-using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
@@ -22,16 +21,16 @@ public sealed partial class ConversationPage : ContentPage
     private static readonly TimeSpan MediaTimeout = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan HangUpTimeout = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan SpeechPaceTimeout = TimeSpan.FromSeconds(20);
-    private const int MaxTranscriptLines = 40;
     private const string MicrophonePulse = nameof(MicrophonePulse);
     private const string MediaFailureMessage =
         "Could not open the microphone or start call audio. Check the app's microphone permission.";
 
     private readonly TutorCallService _callService;
     private readonly ILogger<ConversationPage> _logger;
+    private readonly TimeProvider _timeProvider;
     private readonly VoiceCallPreferences _voicePreferences;
     private readonly CallDiagnosticLog _diagnosticLog;
-    private readonly ObservableCollection<TranscriptMessage> _transcript = [];
+    private readonly TranscriptHistory _transcript = new();
     private readonly Stopwatch _callClock = new();
     private readonly IDispatcherTimer _elapsedTimer;
     private TutorCallState _state = TutorCallState.Disconnected;
@@ -52,24 +51,27 @@ public sealed partial class ConversationPage : ContentPage
     /// <summary>Initializes a new instance of the <see cref="ConversationPage"/> class.</summary>
     /// <param name="callService">Starts and ends calls through the Agent Runtime.</param>
     /// <param name="logger">The page logger.</param>
-    /// <param name="voicePreferences">The current app session's voice preferences.</param>
+    /// <param name="timeProvider">The device clock used to timestamp received transcripts.</param>
+    /// <param name="voicePreferences">The saved voice preferences.</param>
     /// <param name="diagnosticLog">The local call setup log.</param>
     public ConversationPage(
-        TutorCallService callService, ILogger<ConversationPage> logger,
+        TutorCallService callService, ILogger<ConversationPage> logger, TimeProvider timeProvider,
         VoiceCallPreferences voicePreferences, CallDiagnosticLog diagnosticLog)
     {
         ArgumentNullException.ThrowIfNull(callService);
         ArgumentNullException.ThrowIfNull(logger);
+        ArgumentNullException.ThrowIfNull(timeProvider);
 
         InitializeComponent();
         _callService = callService;
         _logger = logger;
+        _timeProvider = timeProvider;
         _voicePreferences = voicePreferences;
         _diagnosticLog = diagnosticLog;
         _elapsedTimer = Dispatcher.CreateTimer();
         _elapsedTimer.Interval = TimeSpan.FromSeconds(1);
         _elapsedTimer.Tick += (_, _) => UpdateElapsedTime();
-        TranscriptView.ItemsSource = _transcript;
+        TranscriptView.ItemsSource = _transcript.Visible;
         Render();
     }
 
@@ -336,9 +338,15 @@ public sealed partial class ConversationPage : ContentPage
 
     private async void OnCopyConversationClicked(object? sender, EventArgs e)
     {
-        if (_transcript.Count > 0)
+        if (_transcript.Visible.Count > 0)
             await CopyTextAsync(string.Join(Environment.NewLine + Environment.NewLine,
-                _transcript.Select(message => message.Text)));
+                _transcript.Visible.Select(message => message.Text)));
+    }
+
+    private void OnShowLearnerTranscriptToggled(object? sender, ToggledEventArgs e)
+    {
+        _transcript.ShowLearner = e.Value;
+        UpdateTranscriptActions();
     }
 
     private void OnClearMessagesClicked(object? sender, EventArgs e)
@@ -349,8 +357,8 @@ public sealed partial class ConversationPage : ContentPage
 
     private void UpdateTranscriptActions()
     {
-        CopyConversationItem.IsEnabled = _transcript.Count > 0;
-        ClearMessagesItem.IsEnabled = _transcript.Count > 0;
+        CopyConversationItem.IsEnabled = _transcript.Visible.Count > 0;
+        ClearMessagesItem.IsEnabled = _transcript.HasMessages;
     }
 
     private async Task CopyTextAsync(string text)
@@ -598,12 +606,11 @@ public sealed partial class ConversationPage : ContentPage
 
     private void AddTranscript(string speaker, string text)
     {
-        if (_transcript.Count == MaxTranscriptLines)
-            _transcript.RemoveAt(0);
         _transcript.Add(new TranscriptMessage
         {
             Speaker = speaker,
             Text = text,
+            Timestamp = _timeProvider.GetLocalNow(),
             IsLearner = speaker == "You",
         });
         UpdateTranscriptActions();

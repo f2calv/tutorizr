@@ -11,7 +11,7 @@
                 <Label Grid.Column="1" Text="Allow 24-hour conversation resume" VerticalOptions="Center" />
             </Grid>
             <Label Style="{StaticResource IntroLabelStyle}"
-                   Text="Applies to new calls until you close the app. When on, the runtime can retain conversation text for 24 hours, not audio. Resume explicitly continues a previously retained call." />
+                   Text="Applies to new calls until you turn it off, including after restarting the app. When on, the runtime can retain conversation text for 24 hours, not audio. Resume explicitly continues a previously retained call." />
             <Label Style="{StaticResource IntroLabelStyle}"
                    Text="Agentizr configures knowledge tools and retention eligibility. Check the tutor's capabilities below." />
             <Button x:Name="CheckCapabilitiesButton" Text="Check tutor capabilities" HorizontalOptions="Start"

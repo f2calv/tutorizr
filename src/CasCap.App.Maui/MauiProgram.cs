@@ -28,6 +28,7 @@ public static partial class MauiProgram
         builder.Services.AddTransient<Func<VoiceCapabilityClient>>(services => services.GetRequiredService<VoiceCapabilityClient>);
         builder.Services.AddTransient<TutorCallService>();
         builder.Services.AddTransient<ConversationPage>();
+        builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton(Preferences.Default);
         builder.Services.AddSingleton<VoiceCallPreferences>();
         builder.Services.AddSingleton<CallDiagnosticLog>();

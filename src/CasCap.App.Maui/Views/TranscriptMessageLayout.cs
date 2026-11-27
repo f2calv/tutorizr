@@ -1,15 +1,19 @@
 using Microsoft.Maui.Layouts;
 using Microsoft.Maui.Platform;
+using System.Globalization;
 
 namespace CasCap.Views;
 
-/// <summary>Flows native utterance text beside a copy icon and then across the full bubble width.</summary>
+/// <summary>Flows utterance text around a copy icon and a bottom-aligned timestamp.</summary>
 public sealed partial class TranscriptMessageLayout : Layout
 {
     private const double IconSize = 48;
     private const double IconSpacing = 8;
+    private const double TimeSpacing = 8;
     private readonly Label _leading = new();
     private readonly Label _continuation = new();
+    private readonly Label _trailing = new();
+    private readonly Label _timestamp = new() { FontSize = 13, HorizontalTextAlignment = TextAlignment.End };
     private readonly Label _probe = new();
     private readonly ImageButton _copy = new()
     {
@@ -23,17 +27,21 @@ public sealed partial class TranscriptMessageLayout : Layout
     };
     private string _text = string.Empty;
 
-    /// <summary>Initializes the two native text regions and their accessible copy action.</summary>
+    /// <summary>Initializes the native text regions, timestamp and accessible copy action.</summary>
     public TranscriptMessageLayout()
     {
-        foreach (var label in new[] { _leading, _continuation, _probe })
+        foreach (var label in new[] { _leading, _continuation, _trailing, _probe })
             label.SetDynamicResource(StyleProperty, "DefaultLabelStyle");
         AutomationProperties.SetIsInAccessibleTree(_continuation, false);
+        AutomationProperties.SetIsInAccessibleTree(_trailing, false);
+        AutomationProperties.SetIsInAccessibleTree(_timestamp, false);
         _copy.SetAppTheme<ImageSource>(ImageButton.SourceProperty, "copy_light.png", "copy_dark.png");
         SemanticProperties.SetHint(_copy, "Copies this message to the clipboard");
         _copy.Clicked += (_, args) => CopyClicked?.Invoke(_copy, args);
         Add(_leading);
         Add(_continuation);
+        Add(_trailing);
+        Add(_timestamp);
         Add(_copy);
     }
 
@@ -47,13 +55,17 @@ public sealed partial class TranscriptMessageLayout : Layout
         if (BindingContext is TranscriptMessage message)
         {
             _text = message.Text;
-            _leading.HorizontalTextAlignment = _continuation.HorizontalTextAlignment =
+            _timestamp.Text = message.Timestamp.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+            _leading.HorizontalTextAlignment = _continuation.HorizontalTextAlignment = _trailing.HorizontalTextAlignment =
                 message.IsLearner ? TextAlignment.End : TextAlignment.Start;
-            SemanticProperties.SetDescription(_leading, $"{message.Speaker}: {message.Text}");
+            SemanticProperties.SetDescription(_leading, $"{message.Speaker}, {_timestamp.Text}: {message.Text}");
             SemanticProperties.SetDescription(_copy, $"Copy {message.Speaker} message");
         }
         else
+        {
             _text = string.Empty;
+            _timestamp.Text = string.Empty;
+        }
         InvalidateMeasure();
     }
 
@@ -98,6 +110,9 @@ public sealed partial class TranscriptMessageLayout : Layout
     {
         private double _leadingHeight;
         private double _continuationHeight;
+        private double _trailingHeight;
+        private double _timeWidth;
+        private double _timeHeight;
         private double _height;
 
         /// <inheritdoc/>
@@ -113,20 +128,35 @@ public sealed partial class TranscriptMessageLayout : Layout
                     text => view.MeasureText(text, leadingWidth).Height <= Math.Max(IconSize, lineHeight))
                 : 0;
             var leading = view._text[..split];
-            var continuation = view._text[split..];
+            var remaining = view._text[split..];
+            var time = ((IView)view._timestamp).Measure(width, double.PositiveInfinity);
+            _timeWidth = Math.Min(width, time.Width);
+            _timeHeight = time.Height;
+            var trailingWidth = Math.Max(0, width - _timeWidth - TimeSpacing);
+            var tailSplit = trailingWidth > 0
+                ? TranscriptTextFlow.FindTailSplit(remaining, text =>
+                    text.IndexOfAny(['\r', '\n', '\u2028', '\u2029']) < 0
+                    && view.MeasureText(text, trailingWidth).Height <= lineHeight)
+                : remaining.Length;
+            var continuation = remaining[..tailSplit];
+            var trailing = remaining[tailSplit..];
             if (view._leading.Text != leading)
                 view._leading.Text = leading;
             if (view._continuation.Text != continuation)
                 view._continuation.Text = continuation;
+            if (view._trailing.Text != trailing)
+                view._trailing.Text = trailing;
             var first = ((IView)view._leading).Measure(leadingWidth, double.PositiveInfinity);
             var rest = continuation.Length == 0 ? Size.Zero
                 : ((IView)view._continuation).Measure(width, double.PositiveInfinity);
+            var last = trailing.Length == 0 ? Size.Zero
+                : ((IView)view._trailing).Measure(trailingWidth, double.PositiveInfinity);
             var icon = ((IView)view._copy).Measure(IconSize, IconSize);
             _leadingHeight = Math.Max(icon.Height, first.Height);
             _continuationHeight = rest.Height;
-            _height = _leadingHeight + _continuationHeight;
-            return new Size(continuation.Length == 0 ? Math.Min(width, first.Width + IconSize + IconSpacing) : width,
-                _height);
+            _trailingHeight = Math.Max(last.Height, _timeHeight);
+            _height = _leadingHeight + _continuationHeight + _trailingHeight;
+            return new Size(width, _height);
         }
 
         /// <inheritdoc/>
@@ -139,6 +169,11 @@ public sealed partial class TranscriptMessageLayout : Layout
                 IconSize, IconSize));
             ((IView)view._continuation).Arrange(new Rect(bounds.X, bounds.Y + _leadingHeight,
                 bounds.Width, _continuationHeight));
+            var trailingY = bounds.Y + _leadingHeight + _continuationHeight;
+            ((IView)view._trailing).Arrange(new Rect(bounds.X, trailingY,
+                Math.Max(0, bounds.Width - _timeWidth - TimeSpacing), _trailingHeight));
+            ((IView)view._timestamp).Arrange(new Rect(bounds.Right - _timeWidth,
+                trailingY + _trailingHeight - _timeHeight, _timeWidth, _timeHeight));
             return new Size(bounds.Width, _height);
         }
     }

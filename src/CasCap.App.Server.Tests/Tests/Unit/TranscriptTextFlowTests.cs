@@ -39,4 +39,19 @@ public sealed class TranscriptTextFlowTests
         const string text = "brief reply";
         Assert.Equal(text.Length, TranscriptTextFlow.FindSplit(text, _ => true));
     }
+
+    [Theory]
+    [InlineData("first second third", 8, "first second ", "third")]
+    [InlineData("alpha beta", 5, "alpha ", "beta")]
+    [InlineData("ab\U0001F642c", 3, "ab", "\U0001F642c")]
+    [InlineData("\U0001F642", 1, "\U0001F642", "")]
+    [InlineData("alpha\r\nbeta", 4, "alpha\r\n", "beta")]
+    [InlineData("short", 10, "", "short")]
+    public void FindTailSplit_PreservesTextAndPrefersWordBoundaries(
+        string text, int limit, string expectedBefore, string expectedTail)
+    {
+        var split = TranscriptTextFlow.FindTailSplit(text, suffix => suffix.Length <= limit);
+        Assert.Equal(expectedBefore, text[..split]);
+        Assert.Equal(expectedTail, text[split..]);
+    }
 }

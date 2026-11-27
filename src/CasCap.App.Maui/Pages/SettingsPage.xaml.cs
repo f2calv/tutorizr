@@ -28,7 +28,7 @@ public sealed partial class SettingsPage : ContentPage
 
     /// <summary>Initializes a new instance of the <see cref="SettingsPage"/> class.</summary>
     /// <param name="preferences">The device preference store.</param>
-    /// <param name="voicePreferences">The current app session's voice preferences.</param>
+    /// <param name="voicePreferences">The saved voice preferences.</param>
     /// <param name="capabilityClientFactory">Creates the runtime client when the user requests a check.</param>
     /// <param name="settings">The configuration provider, when the platform supports editing connection settings.</param>
     public SettingsPage(

@@ -17,12 +17,13 @@ tests use a temporary loopback host, synthetic Basic credentials and an offline 
 | [`TutorClientConfigTests`](Tests/Unit/TutorClientConfigTests.cs) | 2 | 6 | `Authentication` |
 | [`LearnerMcpContextTests`](Tests/Unit/LearnerMcpContextTests.cs) | 3 | 7 | `Authentication` |
 | [`LearnerMcpPersistenceTests`](Tests/Integration/LearnerMcpPersistenceTests.cs) | 2 | 2 | `Integration` |
-| [`TranscriptTextFlowTests`](Tests/Unit/TranscriptTextFlowTests.cs) | 4 | 5 | `Layout` |
+| [`TranscriptTextFlowTests`](Tests/Unit/TranscriptTextFlowTests.cs) | 5 | 11 | `Layout` |
+| [`TranscriptHistoryTests`](Tests/Unit/TranscriptHistoryTests.cs) | 3 | 3 | `Transcript` |
 | [`VoiceCapabilityClientTests`](Tests/Unit/VoiceCapabilityClientTests.cs) | 1 | 2 | `Routing` |
-| **Total** | **27** | **44** | |
+| **Total** | **31** | **53** | |
 
-These are source-declared counts, not execution results. Ten theories expand through 27
-`InlineData` rows; the other seventeen methods are facts. There are no member/class data providers.
+These are source-declared counts, not execution results. Eleven theories expand through 33
+`InlineData` rows; the other twenty methods are facts. There are no member/class data providers.
 
 ## Traits
 
@@ -33,8 +34,9 @@ These are source-declared counts, not execution results. Ten theories expand thr
 | `Integration` | Fresh real MCP clients, per-login Redis command isolation and authentication failure without learner access |
 | `Scheduling` | Leitner box promotion, reset and term normalisation |
 | `Tools` | MCP tool behaviour against an in-memory store, and pinned tool hints |
-| `Layout` | Lossless word, paragraph and Unicode boundaries for floating copy-icon text |
+| `Layout` | Lossless word, paragraph and Unicode boundaries around the copy icon and timestamp |
 | `Routing` | Capability requests preserve the configured runtime URL path prefix |
+| `Transcript` | Learner visibility, bounded history and clearing hidden messages |
 
 ## Skipped Tests
 
@@ -107,6 +109,7 @@ Tests/
     ├── TutorMcpQueryServiceTests.cs
     ├── TutorMcpToolAnnotationTests.cs
     ├── TranscriptTextFlowTests.cs
+    ├── TranscriptHistoryTests.cs
     ├── VoiceCapabilityClientTests.cs
     └── VocabularyScheduleTests.cs
 ```

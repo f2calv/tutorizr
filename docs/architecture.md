@@ -171,32 +171,35 @@ delayed timer cannot revive an expired idle call.
 
 ### Optional Conversation Continuity
 
-The retention switch in **Settings** opts new calls into server-side voice text retention and
-resets to off each time the app starts. **Resume** explicitly continues an already retained call.
+The retention switch in **Settings** opts new calls into server-side voice text retention. It
+defaults to off and stays selected across restarts until changed. **Resume** explicitly continues an already retained call.
 Agentizr stores at most 40 utterances and 32,768 characters for 24 hours after the last retained
 utterance or interruption.
 No audio or raw tool outputs are retained; interrupted assistant utterances are omitted rather
 than replaying words the learner may not have heard. This is bounded conversational continuity,
 not lossless audio replay or an unlimited transcript archive.
 
-The device stores only an opaque conversation reference scoped to the endpoint and configured
-tutor profile, so Resume can survive an app restart. The server independently checks the validated
+The device stores an opaque conversation reference scoped to the endpoint and configured
+tutor profile, along with the retention choice, so Resume can survive an app restart. The server independently checks the validated
 tenant, issuer and user identity, active definition and expiry. A missing, foreign, busy, expired
 or definition-incompatible conversation is an explicit conflict, never a silently fresh session.
 New replaces the device's last reference after successful setup; older server projections expire
 normally. The local transcript display remains transient and is not restored from the server.
-It retains the last 40 displayed utterances as theme-aware chat bubbles: learner bubbles and text
-align right in green; tutor bubbles and text align left. Adjacent bubbles have an eight-unit vertical
-gap. Visible speaker subtitles are omitted; screen readers retain the speaker. Copying returns only
+It retains the last 40 utterances, including hidden ones, as theme-aware chat bubbles: learner bubbles and text
+align right in green; tutor bubbles and text align left. Bubbles span nearly the full conversation
+width. Each shows the device-local time at which its completed transcript arrived, as `HH:mm:ss` at
+the bottom right; this is not necessarily the time speech began or was heard. Adjacent bubbles have an eight-unit vertical
+gap. **Show my transcript** is off by default; learner messages remain in memory and can be revealed
+until evicted or cleared. Visible speaker subtitles are omitted; screen readers retain the speaker. Copying returns only
 message text, without a You/Tutor prefix. Each bubble has a compact, theme-aware copy icon with a
 48-unit tap target and a speaker-specific screen-reader label. Native labels reserve space beside
-the icon only for the opening lines; remaining text flows underneath at full bubble width.
+the icon only for the opening lines; remaining text flows underneath and around the bottom timestamp.
 Text fitting uses a detached native measurement label to avoid invalidating the bubble during
 prefix measurements. On Android, its layout parameters are initialized before measured text changes.
 Individual messages or the currently displayed conversation can be copied explicitly to the system clipboard;
 the app does not log the text or save it to device storage. Clipboard retention and synchronization
 are controlled by the operating system, not the app.
-**Clear messages** clears only the transient displayed bubbles. It neither interrupts the current
+**Clear messages** clears all transient messages, including hidden ones. It neither interrupts the current
 call nor discards the device's Resume reference or deletes server-retained context.
 
 The Tutor page shows concise sign-in, microphone, runtime and audio-connection progress without
@@ -215,13 +218,16 @@ If the runtime does not support the lookup, the app leaves the capability status
 The lookup preserves any runtime URL path prefix, matching voice-call routing. HTTP 404 is reported
 explicitly rather than being displayed as an empty capability list.
 
-The **Technical Log** tab shows the last 25 call setup outcomes for the current app session,
+The **Technical Log** tab stores the last 25 call setup outcomes across app restarts,
 including the mode, stage, duration and HTTP status when available. It can be copied or cleared.
 It does not include credentials, endpoints, response bodies, transcripts or tool output.
+On Android, uninstalling the app removes its saved preferences and log; backup is disabled.
 
 Conversation continuity requires Agentizr server `1.7.0` or later. Release builds use the
 published `1.7.0` client and contracts; Debug uses the adjacent runtime checkout. Building the APK
 does not upgrade a deployed server. Leave retention and resume disabled against older servers.
+The capability lookup was added after the `1.7.0` server release, so that release returns HTTP 404
+for this lookup even when ordinary voice calls work.
 
 ### Verification
 

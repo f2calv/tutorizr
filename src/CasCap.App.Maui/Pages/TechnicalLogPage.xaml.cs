@@ -7,7 +7,7 @@ public sealed partial class TechnicalLogPage : ContentPage
 {
     private readonly CallDiagnosticLog _log;
 
-    /// <summary>Initializes the page with the current app session's call diagnostics.</summary>
+    /// <summary>Initializes the page with the saved call diagnostics.</summary>
     public TechnicalLogPage(CallDiagnosticLog log)
     {
         ArgumentNullException.ThrowIfNull(log);

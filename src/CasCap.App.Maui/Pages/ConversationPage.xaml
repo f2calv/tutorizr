@@ -11,7 +11,7 @@
         <ToolbarItem x:Name="ClearMessagesItem" Text="Clear messages"
                      Order="Primary" Clicked="OnClearMessagesClicked" IsEnabled="False" />
     </ContentPage.ToolbarItems>
-    <Grid RowDefinitions="Auto,Auto,*,Auto" Padding="24" RowSpacing="16">
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Padding="24" RowSpacing="16">
         <VerticalStackLayout Spacing="4">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                 <Label x:Name="StateLabel" Style="{StaticResource SectionTitleLabelStyle}" />
@@ -45,21 +45,25 @@
             <Button Grid.Column="3" x:Name="EndButton" Text="End" Clicked="OnEndClicked"
                     SemanticProperties.Hint="Ends the call and releases the microphone" />
         </Grid>
-        <CollectionView Grid.Row="2" x:Name="TranscriptView" SelectionMode="None"
+        <Grid Grid.Row="2" ColumnDefinitions="Auto,*" ColumnSpacing="8">
+            <Switch x:Name="ShowLearnerTranscriptSwitch" Toggled="OnShowLearnerTranscriptToggled"
+                    SemanticProperties.Description="Show my transcript"
+                    SemanticProperties.Hint="Shows or hides your transcribed messages in this conversation" />
+            <Label Grid.Column="1" Text="Show my transcript" VerticalOptions="Center" />
+        </Grid>
+        <CollectionView Grid.Row="3" x:Name="TranscriptView" SelectionMode="None"
                         ItemsUpdatingScrollMode="KeepLastItemInView">
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="models:TranscriptMessage">
-                    <Grid ColumnDefinitions="*,5*,*">
-                        <Border Grid.ColumnSpan="2" Margin="0,4" Padding="12" StrokeThickness="0"
-                                HorizontalOptions="Start"
+                    <Grid>
+                        <Border Margin="0,4,12,4" Padding="12" StrokeThickness="0"
                                 BackgroundColor="{AppThemeBinding Light={StaticResource TutorBubbleLight}, Dark={StaticResource TutorBubbleDark}}">
                             <Border.StrokeShape>
                                 <RoundRectangle CornerRadius="12" />
                             </Border.StrokeShape>
                             <Border.Triggers>
                                 <DataTrigger TargetType="Border" Binding="{Binding IsLearner}" Value="True">
-                                    <Setter Property="Grid.Column" Value="1" />
-                                    <Setter Property="HorizontalOptions" Value="End" />
+                                    <Setter Property="Margin" Value="12,4,0,4" />
                                     <Setter Property="BackgroundColor"
                                             Value="{AppThemeBinding Light={StaticResource LearnerBubbleLight}, Dark={StaticResource LearnerBubbleDark}}" />
                                 </DataTrigger>
@@ -71,7 +75,7 @@
             </CollectionView.ItemTemplate>
         </CollectionView>
         <!-- Hosts the WebRTC media engine; it has no visible content. -->
-        <HybridWebView Grid.Row="3" x:Name="CallView" HeightRequest="1"
+        <HybridWebView Grid.Row="4" x:Name="CallView" HeightRequest="1"
                        RawMessageReceived="OnCallViewRawMessageReceived"
                        WebViewInitialized="OnCallViewInitialized" />
     </Grid>
