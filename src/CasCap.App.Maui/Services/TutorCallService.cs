@@ -1,9 +1,6 @@
 using CasCap.AgentRuntime.Client.Abstractions;
-using CasCap.AgentRuntime.Client.Models;
 using CasCap.AgentRuntime.Contracts.V1;
 using Microsoft.Maui.Storage;
-using System.Security.Cryptography;
-using System.Text;
 
 namespace CasCap.Services;
 
@@ -15,16 +12,14 @@ namespace CasCap.Services;
 /// Creates the Agent Runtime client authenticated as the learner; deferred because creating it validates settings that a
 /// first run on a device has not entered yet.
 /// </param>
-/// <param name="config">The validated tutor client settings.</param>
 /// <param name="logger">The service logger.</param>
 public sealed class TutorCallService(
     Func<IAgentRuntimeClient> clientFactory,
-    IOptions<TutorClientConfig> config,
-    IOptions<AgentRuntimeClientOptions> runtimeConfig,
     Func<MsalAccessTokenProvider> tokenProviderFactory,
     ILogger<TutorCallService> logger,
     ToolActivityLog toolActivityLog,
-    ToolActivityMonitor toolActivityMonitor)
+    ToolActivityMonitor toolActivityMonitor,
+    AgentSelection agentSelection)
 {
     private static readonly TimeSpan EndTimeout = TimeSpan.FromSeconds(10);
     private string? _callId;
@@ -36,11 +31,13 @@ public sealed class TutorCallService(
     /// <summary>Gets whether this configuration has a previously retained voice conversation.</summary>
     public bool CanResume => _conversationId is not null;
 
+    /// <summary>Gets the current agent name.</summary>
+    public string AgentName => agentSelection.Current;
+
     /// <summary>Loads only the last opaque reference; voice transcripts are never persisted on the device.</summary>
     public void RestoreConversation()
     {
-        var profile = $"{runtimeConfig.Value.BaseAddress}|{config.Value.TenantId}|{config.Value.ClientId}|{config.Value.AgentName}";
-        _conversationKey = "voice-conversation-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(profile)));
+        _conversationKey = agentSelection.ConversationKey;
         _conversationId = Guid.TryParse(Preferences.Default.Get(_conversationKey, string.Empty), out var id) ? id : null;
     }
 
@@ -65,7 +62,7 @@ public sealed class TutorCallService(
             throw new HttpRequestException("There is no retained conversation to resume.", null, System.Net.HttpStatusCode.Conflict);
         var toolActivityEnabled = toolActivityLog.Enabled;
         var response = await clientFactory().CreateRealtimeCallAsync(
-            config.Value.AgentName!, sdpOffer, cancellationToken, resume ? _conversationId : null,
+            AgentName, sdpOffer, cancellationToken, resume ? _conversationId : null,
             retainConversation || resume, toolActivityEnabled);
         _callId = response?.CallId;
         if (response is not null)
@@ -78,7 +75,7 @@ public sealed class TutorCallService(
                     var callId = response.CallId;
                     _activityCancellation = new CancellationTokenSource();
                     _activityTask = toolActivityMonitor.FollowAsync(
-                        token => clientFactory().GetRealtimeToolActivityAsync(config.Value.AgentName!, callId, token),
+                        token => clientFactory().GetRealtimeToolActivityAsync(AgentName, callId, token),
                         _activityCancellation.Token);
                 }
                 else
@@ -115,10 +112,10 @@ public sealed class TutorCallService(
         timeout.CancelAfter(EndTimeout);
         try
         {
-            var summary = await clientFactory().EndRealtimeCallAsync(config.Value.AgentName!, callId, timeout.Token);
+            var summary = await clientFactory().EndRealtimeCallAsync(AgentName, callId, timeout.Token);
             if (activityCancellation is not null)
                 await toolActivityMonitor.ReadAsync(
-                    token => clientFactory().GetRealtimeToolActivityAsync(config.Value.AgentName!, callId, token),
+                    token => clientFactory().GetRealtimeToolActivityAsync(AgentName, callId, token),
                     cancellationToken);
             return summary;
         }

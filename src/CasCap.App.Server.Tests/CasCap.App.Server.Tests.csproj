@@ -22,6 +22,8 @@
     <Compile Include="..\CasCap.App.Maui\Services\TranscriptHistory.cs" Link="Services\TranscriptHistory.cs" />
     <Compile Include="..\CasCap.App.Maui\Services\TranscriptTextFlow.cs" Link="Services\TranscriptTextFlow.cs" />
     <Compile Include="..\CasCap.App.Maui\Services\VoiceCapabilityClient.cs" Link="Services\VoiceCapabilityClient.cs" />
+    <Compile Include="..\CasCap.App.Maui\Services\AgentDiscovery.cs" Link="Services\AgentDiscovery.cs" />
+    <Compile Include="..\CasCap.App.Maui\Services\AgentSelection.cs" Link="Services\AgentSelection.cs" />
     <Compile Include="..\CasCap.App.Maui\Services\ToolActivityLog.cs" Link="Services\ToolActivityLog.cs" />
     <Compile Include="..\CasCap.App.Maui\Services\ToolActivityMonitor.cs" Link="Services\ToolActivityMonitor.cs" />
   </ItemGroup>

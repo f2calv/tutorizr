@@ -5,11 +5,11 @@ using System.Text.Json;
 namespace CasCap.Services;
 
 /// <summary>Reads realtime policy using the configured runtime transport and delegated voice token.</summary>
-public sealed class VoiceCapabilityClient(HttpClient httpClient, IOptions<TutorClientConfig> config)
+public sealed class VoiceCapabilityClient(HttpClient httpClient, AgentSelection agentSelection)
 {
     internal async Task<VoiceCapabilities?> GetAsync(CancellationToken cancellationToken)
     {
-        var agent = Uri.EscapeDataString(config.Value.AgentName!);
+        var agent = Uri.EscapeDataString(agentSelection.Current);
         // TODO: Use the shared route suffix when it ships in the pinned Agentizr package.
         var path = (AgentRuntimeRoutes.AgentGroup.Replace("{agentName}", agent, StringComparison.Ordinal)
             + "/realtime/capabilities").TrimStart('/');

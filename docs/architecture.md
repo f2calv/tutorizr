@@ -155,7 +155,7 @@ background transition does not cancel sign-in. Switching tabs does not call hang
 | Foreground-only ten-second grace expires | Closes media once current playback finishes, requests runtime hang-up and enables New or Resume |
 | Window destroyed | Ends media immediately and leaves an explicit resume opportunity |
 | Reactivation after hang-up | Does not reopen the microphone; the learner presses Resume or New |
-| Settings tab | Does not end the call; updated connection settings apply to a subsequent call |
+| Settings tab | Does not end the call; changing the agent or connection settings is blocked until it ends |
 | App killed | No client shutdown callback is guaranteed; the runtime's existing call ceiling/control-loss policy still applies |
 
 Hang-up requests have a ten-second client deadline. If the network is unavailable, the UI reports
@@ -217,6 +217,13 @@ does not start a call, grant knowledge access, or check whether a particular con
 If the runtime does not support the lookup, the app leaves the capability status unknown.
 The lookup preserves any runtime URL path prefix, matching voice-call routing. HTTP 404 is reported
 explicitly rather than being displayed as an empty capability list.
+
+On Windows and Android, **Find available agents** lists discoverable definitions with the caller's
+voice and text capabilities. Selecting an agent takes effect for the next call and is blocked while
+any call is starting, active or ending. The choice is stored per connection profile; switching clears
+the transient transcript and restores only that agent's own conversation reference. An agent may be
+listed without voice access. Manual configuration remains available when discovery is unavailable.
+Discovery requires a runtime and shared client package that support the agent listing endpoint.
 
 The **Technical Log** tab stores the last 25 call setup outcomes across app restarts,
 including the mode, stage, duration and HTTP status when available. It can be copied or cleared.

@@ -75,8 +75,9 @@ MAUI Controls dependency is `11.0.10`; Microsoft Extensions dependencies use `11
 
 The voice client needs a runtime that brokers realtime calls and a public client registration, as
 described in the [authentication guide](docs/authentication.md#voice-client-sign-in). Release builds
-use the published `CasCap.AgentRuntime.Client` `1.7.0`, including realtime conversation continuity; Debug builds use
-an adjacent Agentizr checkout.
+use the published `CasCap.AgentRuntime.Client`; Debug builds use an adjacent Agentizr checkout.
+Agent discovery requires a client package newer than the current `1.7.0` pin. Until that package is
+published and the pin updated, build the voice client in Debug.
 
 - **Windows:** set the settings in user secrets, or use the [Debug-only local JSON overlay](docs/authentication.md#client-configuration),
   then start the `Windows Machine` profile.

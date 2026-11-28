@@ -1,3 +1,5 @@
+using CasCap.AgentRuntime.Client.Abstractions;
+using CasCap.AgentRuntime.Contracts.V1;
 using Microsoft.Identity.Client;
 using Microsoft.Maui.Accessibility;
 using Microsoft.Maui.Storage;
@@ -25,16 +27,23 @@ public sealed partial class SettingsPage : ContentPage
     private readonly PreferencesConfigurationProvider? _settings;
     private readonly VoiceCallPreferences _voicePreferences;
     private readonly Func<VoiceCapabilityClient> _capabilityClientFactory;
+    private readonly Func<IAgentRuntimeClient> _runtimeClientFactory;
+    private readonly AgentSelection _agentSelection;
+    private IReadOnlyList<AgentDiscoveryResponse> _agents = [];
 
     /// <summary>Initializes a new instance of the <see cref="SettingsPage"/> class.</summary>
     /// <param name="preferences">The device preference store.</param>
     /// <param name="voicePreferences">The saved voice preferences.</param>
     /// <param name="capabilityClientFactory">Creates the runtime client when the user requests a check.</param>
+    /// <param name="runtimeClientFactory">Creates the authenticated runtime client on demand.</param>
+    /// <param name="agentSelection">Coordinates the selected agent and active calls.</param>
     /// <param name="settings">The configuration provider, when the platform supports editing connection settings.</param>
     public SettingsPage(
         IPreferences preferences,
         VoiceCallPreferences voicePreferences,
         Func<VoiceCapabilityClient> capabilityClientFactory,
+        Func<IAgentRuntimeClient> runtimeClientFactory,
+        AgentSelection agentSelection,
         PreferencesConfigurationProvider? settings = null)
     {
         ArgumentNullException.ThrowIfNull(preferences);
@@ -46,6 +55,8 @@ public sealed partial class SettingsPage : ContentPage
         _settings = settings;
         _voicePreferences = voicePreferences;
         _capabilityClientFactory = capabilityClientFactory;
+        _runtimeClientFactory = runtimeClientFactory;
+        _agentSelection = agentSelection;
         ConnectionSettings.IsVisible = settings is not null;
         WindowsSettingsHint.IsVisible = settings is null;
     }
@@ -55,6 +66,14 @@ public sealed partial class SettingsPage : ContentPage
     {
         base.OnAppearing();
         RememberConversationSwitch.IsToggled = _voicePreferences.RetainNewCalls;
+        try
+        {
+            SelectedAgentLabel.Text = $"Current agent: {_agentSelection.Current}";
+        }
+        catch (OptionsValidationException)
+        {
+            SelectedAgentLabel.Text = "Enter the connection settings to select an agent.";
+        }
         if (_settings is null)
             return;
 
@@ -67,6 +86,85 @@ public sealed partial class SettingsPage : ContentPage
 
     private void OnRetentionToggled(object? sender, ToggledEventArgs e) =>
         _voicePreferences.RetainNewCalls = e.Value;
+
+    private async void OnLoadAgentsClicked(object? sender, EventArgs e)
+    {
+        LoadAgentsButton.IsEnabled = false;
+        SelectAgentButton.IsEnabled = false;
+        AgentsPicker.Items.Clear();
+        _agents = [];
+        AgentStatusLabel.Text = "Loading available agents...";
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        try
+        {
+            var client = _runtimeClientFactory();
+            _agents = await AgentDiscovery.GetAllAsync(client.GetAgentsAsync, timeout.Token);
+            foreach (var agent in _agents)
+                AgentsPicker.Items.Add($"{agent.DisplayName} ({agent.AgentName}) — voice: {(agent.VoiceEnabled ? "yes" : "no")}, text: {(agent.TextEnabled ? "yes" : "no")}");
+            AgentStatusLabel.Text = _agents.Count == 0
+                ? "No discoverable agents are available. Manual configuration remains available."
+                : "Choose an agent. Discovery does not guarantee provider availability.";
+        }
+        catch (OptionsValidationException)
+        {
+            AgentStatusLabel.Text = "Tutor connection settings are incomplete.";
+        }
+        catch (MsalException)
+        {
+            AgentStatusLabel.Text = "Sign-in failed or was cancelled.";
+        }
+        catch (OperationCanceledException)
+        {
+            AgentStatusLabel.Text = "Agent discovery timed out or was cancelled.";
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+        {
+            AgentStatusLabel.Text = "Your account is not allowed to discover agents.";
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+        {
+            AgentStatusLabel.Text = "This runtime does not support agent discovery. Use manual configuration.";
+        }
+        catch (HttpRequestException)
+        {
+            AgentStatusLabel.Text = "Could not read available agents from the runtime.";
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidDataException)
+        {
+            AgentStatusLabel.Text = "The runtime returned invalid agent information.";
+        }
+        finally
+        {
+            LoadAgentsButton.IsEnabled = true;
+        }
+        SemanticScreenReader.Default.Announce(AgentStatusLabel.Text);
+    }
+
+    private void OnAgentChanged(object? sender, EventArgs e)
+    {
+        var index = AgentsPicker.SelectedIndex;
+        SelectAgentButton.IsEnabled = index >= 0 && index < _agents.Count;
+        AgentDescriptionLabel.Text = SelectAgentButton.IsEnabled ? _agents[index].Description : string.Empty;
+    }
+
+    private void OnSelectAgentClicked(object? sender, EventArgs e)
+    {
+        var index = AgentsPicker.SelectedIndex;
+        if (index < 0 || index >= _agents.Count)
+            return;
+        var agent = _agents[index];
+        if (!_agentSelection.TrySelect(agent.AgentName))
+        {
+            AgentStatusLabel.Text = "End the active call before changing the agent.";
+            return;
+        }
+        SelectedAgentLabel.Text = $"Current agent: {agent.AgentName}";
+        CapabilityStatusLabel.Text = "Not checked for the selected agent.";
+        AgentStatusLabel.Text = agent.VoiceEnabled
+            ? "Agent selected. The next call will use it."
+            : "Agent selected, but voice is not available to this account.";
+        SemanticScreenReader.Default.Announce(AgentStatusLabel.Text);
+    }
 
     private async void OnCheckCapabilitiesClicked(object? sender, EventArgs e)
     {
@@ -155,8 +253,17 @@ public sealed partial class SettingsPage : ContentPage
             return;
         }
 
-        foreach (var (key, value) in values)
-            _preferences.Set(key, value);
+        if (!_agentSelection.TryUpdate(() =>
+        {
+            foreach (var (key, value) in values)
+                _preferences.Set(key, value);
+            var selectionKey = AgentSelection.SelectionKey(address!, values[TenantIdKey], values[ClientIdKey], values[AgentNameKey]);
+            _preferences.Set(selectionKey, values[AgentNameKey]);
+        }))
+        {
+            ShowStatus("End the active call before changing connection settings.");
+            return;
+        }
         _settings.Reload();
         CapabilityStatusLabel.Text = "Not checked. Reopen the app before checking if you already connected to the runtime.";
         // Sign-in and runtime settings may already have been read by a capability check or call.

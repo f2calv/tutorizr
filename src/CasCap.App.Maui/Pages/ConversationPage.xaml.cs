@@ -30,6 +30,7 @@ public sealed partial class ConversationPage : ContentPage
     private readonly TimeProvider _timeProvider;
     private readonly VoiceCallPreferences _voicePreferences;
     private readonly CallDiagnosticLog _diagnosticLog;
+    private readonly AgentSelection _agentSelection;
     private readonly TranscriptHistory _transcript = new();
     private readonly Stopwatch _callClock = new();
     private readonly IDispatcherTimer _elapsedTimer;
@@ -47,6 +48,8 @@ public sealed partial class ConversationPage : ContentPage
     private CancellationTokenSource? _connecting;
     private Task? _starting;
     private Task? _ending;
+    private bool _selectionHeld;
+    private string? _displayedAgentName;
 
     /// <summary>Initializes a new instance of the <see cref="ConversationPage"/> class.</summary>
     /// <param name="callService">Starts and ends calls through the Agent Runtime.</param>
@@ -54,9 +57,10 @@ public sealed partial class ConversationPage : ContentPage
     /// <param name="timeProvider">The device clock used to timestamp received transcripts.</param>
     /// <param name="voicePreferences">The saved voice preferences.</param>
     /// <param name="diagnosticLog">The local call setup log.</param>
+    /// <param name="agentSelection">Coordinates the selected agent and active calls.</param>
     public ConversationPage(
         TutorCallService callService, ILogger<ConversationPage> logger, TimeProvider timeProvider,
-        VoiceCallPreferences voicePreferences, CallDiagnosticLog diagnosticLog)
+        VoiceCallPreferences voicePreferences, CallDiagnosticLog diagnosticLog, AgentSelection agentSelection)
     {
         ArgumentNullException.ThrowIfNull(callService);
         ArgumentNullException.ThrowIfNull(logger);
@@ -68,6 +72,7 @@ public sealed partial class ConversationPage : ContentPage
         _timeProvider = timeProvider;
         _voicePreferences = voicePreferences;
         _diagnosticLog = diagnosticLog;
+        _agentSelection = agentSelection;
         _elapsedTimer = Dispatcher.CreateTimer();
         _elapsedTimer.Interval = TimeSpan.FromSeconds(1);
         _elapsedTimer.Tick += (_, _) => UpdateElapsedTime();
@@ -81,6 +86,13 @@ public sealed partial class ConversationPage : ContentPage
         base.OnAppearing();
         try
         {
+            var agentName = _callService.AgentName;
+            if (_displayedAgentName is not null && _displayedAgentName != agentName)
+            {
+                _transcript.Clear();
+                UpdateTranscriptActions();
+            }
+            _displayedAgentName = agentName;
             _callService.RestoreConversation();
             Render();
         }
@@ -166,6 +178,8 @@ public sealed partial class ConversationPage : ContentPage
     {
         if (_starting is { IsCompleted: false } || _ending is { IsCompleted: false })
             return;
+        _agentSelection.BeginCall();
+        _selectionHeld = true;
         _starting = StartCallAsync(resume, resume || _voicePreferences.RetainNewCalls);
         await _starting;
     }
@@ -632,6 +646,11 @@ public sealed partial class ConversationPage : ContentPage
     private void SetState(TutorCallState state)
     {
         _state = state;
+        if (_selectionHeld && state is TutorCallState.Disconnected or TutorCallState.Error or TutorCallState.Suspended)
+        {
+            _agentSelection.EndCall();
+            _selectionHeld = false;
+        }
         UpdateKeepAwake();
         if (state is not (TutorCallState.Listening or TutorCallState.Speaking))
             SetHearing(false);

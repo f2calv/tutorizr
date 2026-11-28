@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Options;
 using System.Net;
 
 namespace CasCap.Tests.Unit;
@@ -15,8 +14,7 @@ public sealed class VoiceCapabilityClientTests
         // Regression for an available capability route returning 404 through a prefixed runtime URL.
         using var handler = new CapabilityHandler();
         using var httpClient = new HttpClient(handler) { BaseAddress = new Uri(baseAddress) };
-        var client = new VoiceCapabilityClient(httpClient,
-            Options.Create(new TutorClientConfig { AgentName = "test-agent" }));
+        var client = new VoiceCapabilityClient(httpClient, new AgentSelection(() => "test-agent", _ => { }, name => name));
         var capabilities = await client.GetAsync(TestContext.Current.CancellationToken);
         Assert.Equal(expectedPath, handler.RequestPath);
         Assert.NotNull(capabilities);

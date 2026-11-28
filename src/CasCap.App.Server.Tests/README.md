@@ -20,11 +20,12 @@ tests use a temporary loopback host, synthetic Basic credentials and an offline 
 | [`TranscriptTextFlowTests`](Tests/Unit/TranscriptTextFlowTests.cs) | 5 | 11 | `Layout` |
 | [`TranscriptHistoryTests`](Tests/Unit/TranscriptHistoryTests.cs) | 3 | 3 | `Transcript` |
 | [`VoiceCapabilityClientTests`](Tests/Unit/VoiceCapabilityClientTests.cs) | 1 | 2 | `Routing` |
+| [`AgentDiscoveryTests`](Tests/Unit/AgentDiscoveryTests.cs) | 6 | 6 | `Routing` |
 | [`ToolActivityTests`](Tests/Unit/ToolActivityTests.cs) | 5 | 6 | `Diagnostics` |
-| **Total** | **36** | **59** | |
+| **Total** | **42** | **65** | |
 
 These are source-declared counts, not execution results. Twelve theories expand through 35
-`InlineData` rows; the other 24 methods are facts. There are no member/class data providers.
+`InlineData` rows; the other 30 methods are facts. There are no member/class data providers.
 
 ## Traits
 
@@ -37,7 +38,7 @@ These are source-declared counts, not execution results. Twelve theories expand 
 | `Scheduling` | Leitner box promotion, reset and term normalisation |
 | `Tools` | MCP tool behaviour against an in-memory store, and pinned tool hints |
 | `Layout` | Lossless word, paragraph and Unicode boundaries around the copy icon and timestamp |
-| `Routing` | Capability requests preserve the configured runtime URL path prefix |
+| `Routing` | Capability routes preserve the runtime prefix; discovery pagination and call-safe selection |
 | `Transcript` | Learner visibility, bounded history and clearing hidden messages |
 
 ## Skipped Tests
@@ -107,6 +108,7 @@ Tests/
 │   └── LearnerMcpPersistenceTests.cs
 └── Unit/
     ├── AppHostTests.cs
+    ├── AgentDiscoveryTests.cs
     ├── LearnerMcpContextTests.cs
     ├── TutorMcpQueryServiceTests.cs
     ├── TutorMcpToolAnnotationTests.cs
