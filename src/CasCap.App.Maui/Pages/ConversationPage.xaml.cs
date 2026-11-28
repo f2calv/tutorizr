@@ -504,6 +504,9 @@ public sealed partial class ConversationPage : ContentPage
         var root = message.RootElement;
         switch (root.GetProperty("type").GetString())
         {
+            case "media-diagnostic":
+                _diagnosticLog.RecordMedia(root);
+                break;
             case "transcript":
                 AddTranscript(root.GetProperty("speaker").GetString() == "tutor" ? "Tutor" : "You",
                     root.GetProperty("text").GetString() ?? string.Empty);

@@ -4,7 +4,7 @@
              x:Class="CasCap.Pages.TechnicalLogPage"
              Title="Technical Log">
     <Grid Padding="24" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="12">
-        <Label Text="Call setup results stay on this device until cleared. Optional tool activity is separate, in memory only, and contains no arguments or results." />
+        <Label Text="The latest 25 setup results and 200 media events stay on this device until cleared. No audio, transcripts or provider identifiers are recorded. Optional tool activity stays in memory only." />
         <HorizontalStackLayout Grid.Row="1" Spacing="8">
             <Button x:Name="CopyLogButton" Text="Copy log" Clicked="OnCopyClicked" />
             <Button x:Name="ClearLogButton" Text="Clear log" Clicked="OnClearClicked" />
@@ -18,6 +18,8 @@
             <VerticalStackLayout Spacing="12">
                 <Label Text="Call setup" FontAttributes="Bold" />
                 <Label x:Name="LogLabel" />
+                <Label Text="Audio diagnostics - newest first" FontAttributes="Bold" />
+                <Label x:Name="MediaLogLabel" />
                 <Label Text="Tool activity - latest opted-in call" FontAttributes="Bold" />
                 <Label x:Name="ToolStatusLabel" SemanticProperties.Description="Tool activity monitoring status" />
                 <Label x:Name="ToolActivityLabel" />

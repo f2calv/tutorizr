@@ -183,7 +183,10 @@ Optional Resume retains bounded conversation text in Agentizr for 24 hours, with
 it stores an opaque reference and the retention choice on the device. Retention is off by default,
 stays selected across restarts until changed, and is unavailable for
 knowledge-enabled calls. See the [retention boundaries](docs/architecture.md#optional-conversation-continuity).
-The Technical Log stores up to 25 call setup results on the device until cleared. Its separate
+The Technical Log stores up to 25 call setup results and 200 content-free audio diagnostic events
+on the device until cleared, with no audio or transcript recording. See the
+[diagnostic measurements and limitations](docs/architecture.md#optional-conversation-continuity).
+Its separate
 tool-activity switch is off on launch and enables live, payload-free metadata for the next call;
 that activity stays in memory only. Android app data, including preferences, is removed on uninstall.
 

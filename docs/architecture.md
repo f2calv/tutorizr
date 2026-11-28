@@ -228,11 +228,35 @@ Discovery requires a runtime and shared client package that support the agent li
 The **Technical Log** tab stores the last 25 call setup outcomes across app restarts,
 including the mode, stage, duration and HTTP status when available. It can be copied or cleared.
 It does not include credentials, endpoints, response bodies, transcripts or tool output.
+The same tab automatically retains the latest 200 content-free **audio diagnostics** events.
+These include response generation status, transcript arrival (not its text), audio-buffer
+start/stop/clear, microphone state, connection changes, remote-track events and browser playback
+state/errors. Call, response and item numbers are local aliases, not provider identifiers; call
+numbers are scoped to the current web-view instance and must be read alongside UTC timestamps.
+Audio-buffer elapsed time measures the observed server-event interval, not exact received audio
+duration or verified speaker playback. A generation-completed event can precede the buffer stopping.
+
+While media is open, WebRTC receiver statistics are sampled every two seconds without recording
+audio. Available counter deltas cover received/lost packets, concealed/received samples and sample
+duration; jitter and average jitter-buffer delay are also included. Missing browser fields remain
+absent, not zero. Counter resets establish a new baseline; lost-packet deltas can legitimately be
+negative. Routine quality snapshots are saved at most every thirty seconds, plus the latest sampled
+interval and its age at hang-up. They are receive-track measurements, not exact per-reply totals.
+Concealment of at least 5% of samples over an interval containing at least one second of samples
+produces a Warning on transition, with Information on recovery; it is not proof of an audible fault.
+Playback/provider errors, failed or incomplete responses, disconnected/failed connections,
+unexpected track endings and unavailable statistics are visible warnings. Ordinary interruptions
+are diagnostic events, not errors. Diagnostics never change response generation or audio playback.
+The device log is the durable destination, independent of logger filtering. Enabled events also
+reach the existing Debug-build logger, with routine events at Debug and call closure/recovery at
+Information; no global logging level is raised. No telemetry upload,
+audio/transcript storage, SDP, network addresses, device identities or raw provider errors are added.
+
 The separate tool activity switch is off on launch and applies to the next call. The app polls
 runtime-confirmed metadata every two seconds and displays the latest opted-in call in memory only.
 Each event shows the tool name, outcome, relative time and duration, never arguments or results.
 The view reports truncation, unavailable diagnostics and incomplete final snapshots. Copy includes
-both sections; Clear removes the device's setup entries and displayed activity without deleting the
+all three sections; Clear removes the device's setup/audio entries and displayed activity without deleting the
 runtime's temporary record or replaying cleared events on the next poll.
 On Android, uninstalling the app removes its saved preferences and log; backup is disabled.
 

@@ -2,7 +2,7 @@ using Microsoft.Maui.ApplicationModel.DataTransfer;
 
 namespace CasCap.Pages;
 
-/// <summary>Shows recent call setup diagnostics without conversational data.</summary>
+/// <summary>Shows bounded setup, media and optional tool diagnostics without conversational data.</summary>
 public sealed partial class TechnicalLogPage : ContentPage
 {
     private readonly CallDiagnosticLog _log;
@@ -51,6 +51,7 @@ public sealed partial class TechnicalLogPage : ContentPage
         {
             await Clipboard.Default.SetTextAsync(
                 $"Call setup{Environment.NewLine}{LogLabel.Text}{Environment.NewLine}{Environment.NewLine}"
+                + $"Audio diagnostics{Environment.NewLine}{MediaLogLabel.Text}{Environment.NewLine}{Environment.NewLine}"
                 + $"Tool activity{Environment.NewLine}{ToolStatusLabel.Text}{Environment.NewLine}{ToolActivityLabel.Text}");
         }
         catch (InvalidOperationException)
@@ -64,10 +65,12 @@ public sealed partial class TechnicalLogPage : ContentPage
         var text = string.Join(Environment.NewLine + Environment.NewLine, _log.GetEntries());
         var hasEntries = text.Length > 0;
         LogLabel.Text = hasEntries ? text : "No call setup results yet.";
+        var media = string.Join(Environment.NewLine + Environment.NewLine, _log.GetMediaEntries());
+        MediaLogLabel.Text = media.Length > 0 ? media : "No audio diagnostics yet.";
         ToolStatusLabel.Text = _toolActivity.Status;
         var activity = _toolActivity.GetText();
         ToolActivityLabel.Text = activity.Length > 0 ? activity : "No tool events received.";
-        CopyLogButton.IsEnabled = hasEntries || _toolActivity.HasEntries;
-        ClearLogButton.IsEnabled = hasEntries || _toolActivity.HasEntries;
+        CopyLogButton.IsEnabled = hasEntries || media.Length > 0 || _toolActivity.HasEntries;
+        ClearLogButton.IsEnabled = hasEntries || media.Length > 0 || _toolActivity.HasEntries;
     }
 }
