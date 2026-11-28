@@ -1,13 +1,13 @@
 using CasCap.AgentRuntime.Contracts.V1.Constants;
 using CasCap.Common.Abstractions;
 using CasCap.Common.Authentication;
+using CasCap.Constants;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using ModelContextProtocol.AspNetCore;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using System.Net;
@@ -127,6 +127,28 @@ public sealed class LearnerMcpPersistenceTests
         using var response = await http.SendAsync(request, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Empty(fixture.Keys);
+
+        using var browserRequest = new HttpRequestMessage(HttpMethod.Post, endpoint);
+        browserRequest.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
+            "Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes("synthetic:synthetic")));
+        browserRequest.Headers.Add("Origin", "https://browser.example.com");
+        using var browserResponse = await http.SendAsync(browserRequest, TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.Forbidden, browserResponse.StatusCode);
+        Assert.Empty(fixture.Keys);
+    }
+
+    [Fact]
+    public async Task DisabledRole_Returns404WithoutLearnerAccess()
+    {
+        var fixture = new RedisLearnerTestData();
+        await using var host = await StartHost(fixture, mcpEnabled: false);
+        using var http = new HttpClient();
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(host.Urls.Single() + "/mcp"));
+
+        using var response = await http.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Empty(fixture.Keys);
     }
 
     private static JsonElement Content(CallToolResult result)
@@ -155,29 +177,28 @@ public sealed class LearnerMcpPersistenceTests
         }), cancellationToken: TestContext.Current.CancellationToken);
     }
 
-    private static async Task<WebApplication> StartHost(RedisLearnerTestData fixture)
+    private static async Task<WebApplication> StartHost(RedisLearnerTestData fixture, bool mcpEnabled = true)
     {
         var builder = WebApplication.CreateBuilder();
         builder.Configuration.Sources.Clear();
-        builder.Configuration.AddInMemoryCollection();
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["CasCap:TutorConfig:MaxMistakes"] = "1",
+        });
         builder.Logging.ClearProviders();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Services.AddSingleton(Options.Create(new ApiAuthConfig { Username = "synthetic", Password = "synthetic" }));
         builder.Services.AddAuthentication(BasicAuthenticationHandler.SchemeName)
             .AddScheme<AuthenticationSchemeOptions, BasicAuthenticationHandler>(BasicAuthenticationHandler.SchemeName, null);
         builder.Services.AddAuthorization();
-        builder.Services.AddHttpContextAccessor();
-        builder.Services.AddSingleton(Options.Create(new TutorConfig { MaxMistakes = 1 }));
         builder.Services.AddSingleton<TimeProvider>(new ManualTimeProvider(new DateTimeOffset(2026, 1, 15, 9, 0, 0, TimeSpan.Zero)));
         builder.Services.AddSingleton(fixture.CreateConnection());
-        builder.Services.AddScoped<LearnerMcpContext>();
-        builder.Services.AddScoped<ILearnerStore, RedisLearnerStore>();
-        builder.Services.AddMcpServer().WithHttpTransport(options => options.SessionMode = HttpServerSessionMode.Stateless)
-            .WithTools<TutorMcpQueryService>();
+        var enabledFeatures = new HashSet<string>(mcpEnabled ? [FeatureNames.Mcp] : []);
+        AppHost.AddMcp(builder, enabledFeatures);
         var app = builder.Build();
         app.UseAuthentication();
         app.UseAuthorization();
-        app.MapMcp("/mcp").RequireAuthorization();
+        AppHost.MapMcp(app, new AppConfig { McpUrl = "/mcp" }, enabledFeatures);
         await app.StartAsync(TestContext.Current.CancellationToken);
         return app;
     }

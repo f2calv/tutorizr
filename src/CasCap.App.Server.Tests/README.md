@@ -16,16 +16,16 @@ tests use a temporary loopback host, synthetic Basic credentials and an offline 
 | [`TutorMcpToolAnnotationTests`](Tests/Unit/TutorMcpToolAnnotationTests.cs) | 2 | 2 | `Tools` |
 | [`TutorClientConfigTests`](Tests/Unit/TutorClientConfigTests.cs) | 2 | 6 | `Authentication` |
 | [`LearnerMcpContextTests`](Tests/Unit/LearnerMcpContextTests.cs) | 3 | 7 | `Authentication` |
-| [`LearnerMcpPersistenceTests`](Tests/Integration/LearnerMcpPersistenceTests.cs) | 2 | 2 | `Integration` |
+| [`LearnerMcpPersistenceTests`](Tests/Integration/LearnerMcpPersistenceTests.cs) | 3 | 3 | `Integration` |
 | [`TranscriptTextFlowTests`](Tests/Unit/TranscriptTextFlowTests.cs) | 5 | 11 | `Layout` |
 | [`TranscriptHistoryTests`](Tests/Unit/TranscriptHistoryTests.cs) | 3 | 3 | `Transcript` |
 | [`VoiceCapabilityClientTests`](Tests/Unit/VoiceCapabilityClientTests.cs) | 1 | 2 | `Routing` |
 | [`AgentDiscoveryTests`](Tests/Unit/AgentDiscoveryTests.cs) | 6 | 6 | `Routing` |
 | [`ToolActivityTests`](Tests/Unit/ToolActivityTests.cs) | 5 | 6 | `Diagnostics` |
-| **Total** | **42** | **65** | |
+| **Total** | **43** | **66** | |
 
 These are source-declared counts, not execution results. Twelve theories expand through 35
-`InlineData` rows; the other 30 methods are facts. There are no member/class data providers.
+`InlineData` rows; the other 31 methods are facts. There are no member/class data providers.
 
 ## Traits
 
@@ -59,7 +59,7 @@ dotnet test --project .\src\CasCap.App.Server.Tests\CasCap.App.Server.Tests.cspr
 For synthetic login-owned MCP persistence and its directly related regressions:
 
 ```powershell
-dotnet test --project .\src\CasCap.App.Server.Tests\CasCap.App.Server.Tests.csproj --configuration Debug --filter-class CasCap.Tests.Integration.LearnerMcpPersistenceTests CasCap.Tests.Unit.LearnerMcpContextTests CasCap.Tests.Unit.TutorMcpQueryServiceTests CasCap.Tests.Unit.TutorMcpToolAnnotationTests --minimum-expected-tests 21
+dotnet test --project .\src\CasCap.App.Server.Tests\CasCap.App.Server.Tests.csproj --configuration Debug --filter-class CasCap.Tests.Integration.LearnerMcpPersistenceTests CasCap.Tests.Unit.LearnerMcpContextTests CasCap.Tests.Unit.TutorMcpQueryServiceTests CasCap.Tests.Unit.TutorMcpToolAnnotationTests --minimum-expected-tests 22
 ```
 
 `global.json` selects Microsoft.Testing.Platform. The direct test dependencies are `xunit.v3`
@@ -78,7 +78,8 @@ selected invalid inputs and the seven learner-tool annotations.
 
 The MCP integration fixture exercises actual discovery, tool invocation and structured content
 across fresh client connections. It checks correction fields, separate-login profile/vocabulary/mistake
-isolation, missing identity and unauthenticated requests. Its shared Redis command fixture runs the
+isolation, missing identity, unauthenticated requests, browser Origin rejection and disabled-role
+404 responses through the actual AppHost registration and mapping helpers. Its shared Redis command fixture runs the
 real `RedisLearnerStore`, but is not evidence of real Redis persistence or transaction atomicity.
 No existing learner records, runtime definitions or retained conversations are accessed.
 These tests do not validate real Redis transactions, concurrent writes, health endpoints, gateway
