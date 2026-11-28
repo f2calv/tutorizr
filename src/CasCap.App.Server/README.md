@@ -37,6 +37,10 @@ Learner state belongs to the authenticated voice login; machine-only Signal runs
 
 ## MCP Contract
 
+[Feature composition](AppHost.Features.cs) registers the selected Comms role, followed by
+[MCP composition](AppHost.Mcp.cs). `AddBackgroundFeatures` then adds the supervisor and the existing
+metadata worker. MCP-only mode omits Comms and messaging tools but retains the learner services.
+
 The learner tools model language learning: CEFR levels, spaced-repetition vocabulary and categorised
 mistakes. They are not tied to a particular language; the German tutor is the first example definition
 using them. The CEFR target level is configurable.

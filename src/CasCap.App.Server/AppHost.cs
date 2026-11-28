@@ -44,6 +44,12 @@ public static partial class AppHost
             // Feature registration
             AddFeatures(builder, enabledFeatures);
 
+            // MCP registration
+            AddMcp(builder, enabledFeatures);
+
+            // Background feature registration
+            AddBackgroundFeatures(builder, enabledFeatures);
+
             // Web API registration
             AddWebApi(builder);
 
