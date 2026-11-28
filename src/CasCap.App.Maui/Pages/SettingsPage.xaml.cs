@@ -93,7 +93,7 @@ public sealed partial class SettingsPage : ContentPage
         SelectAgentButton.IsEnabled = false;
         AgentsPicker.Items.Clear();
         _agents = [];
-        AgentStatusLabel.Text = "Loading available agents...";
+        ShowAgentStatus("Loading available agents...");
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
         try
         {
@@ -101,37 +101,38 @@ public sealed partial class SettingsPage : ContentPage
             _agents = await AgentDiscovery.GetAllAsync(client.GetAgentsAsync, timeout.Token);
             foreach (var agent in _agents)
                 AgentsPicker.Items.Add($"{agent.DisplayName} ({agent.AgentName}) — voice: {(agent.VoiceEnabled ? "yes" : "no")}, text: {(agent.TextEnabled ? "yes" : "no")}");
-            AgentStatusLabel.Text = _agents.Count == 0
+            ShowAgentStatus(_agents.Count == 0
                 ? "No discoverable agents are available. Manual configuration remains available."
-                : "Choose an agent. Discovery does not guarantee provider availability.";
+                : "Choose an agent. Discovery does not guarantee provider availability.");
         }
         catch (OptionsValidationException)
         {
-            AgentStatusLabel.Text = "Tutor connection settings are incomplete.";
+            ShowAgentStatus("Tutor connection settings are incomplete.", isError: true);
         }
         catch (MsalException)
         {
-            AgentStatusLabel.Text = "Sign-in failed or was cancelled.";
+            ShowAgentStatus("Sign-in failed or was cancelled.", isError: true);
         }
         catch (OperationCanceledException)
         {
-            AgentStatusLabel.Text = "Agent discovery timed out or was cancelled.";
+            ShowAgentStatus("Agent discovery timed out or was cancelled.", isError: true);
         }
         catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
         {
-            AgentStatusLabel.Text = "Your account is not allowed to discover agents.";
+            ShowAgentStatus("Your account is not allowed to discover agents.", isError: true);
         }
         catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
         {
-            AgentStatusLabel.Text = "This runtime does not support agent discovery. Use manual configuration.";
+            ShowAgentStatus("Agent discovery returned HTTP 404. Check the runtime address and path, "
+                + "and whether discovery is exposed by the runtime. Manual configuration remains available.", isError: true);
         }
         catch (HttpRequestException)
         {
-            AgentStatusLabel.Text = "Could not read available agents from the runtime.";
+            ShowAgentStatus("Could not read available agents from the runtime.", isError: true);
         }
         catch (Exception ex) when (ex is JsonException or InvalidDataException)
         {
-            AgentStatusLabel.Text = "The runtime returned invalid agent information.";
+            ShowAgentStatus("The runtime returned invalid agent information.", isError: true);
         }
         finally
         {
@@ -155,14 +156,15 @@ public sealed partial class SettingsPage : ContentPage
         var agent = _agents[index];
         if (!_agentSelection.TrySelect(agent.AgentName))
         {
-            AgentStatusLabel.Text = "End the active call before changing the agent.";
+            ShowAgentStatus("End the active call before changing the agent.", isError: true);
+            SemanticScreenReader.Default.Announce(AgentStatusLabel.Text);
             return;
         }
         SelectedAgentLabel.Text = $"Current agent: {agent.AgentName}";
         CapabilityStatusLabel.Text = "Not checked for the selected agent.";
-        AgentStatusLabel.Text = agent.VoiceEnabled
+        ShowAgentStatus(agent.VoiceEnabled
             ? "Agent selected. The next call will use it."
-            : "Agent selected, but voice is not available to this account.";
+            : "Agent selected, but voice is not available to this account.");
         SemanticScreenReader.Default.Announce(AgentStatusLabel.Text);
     }
 
@@ -276,5 +278,14 @@ public sealed partial class SettingsPage : ContentPage
     {
         StatusLabel.Text = text;
         SemanticScreenReader.Default.Announce(text);
+    }
+
+    private void ShowAgentStatus(string text, bool isError = false)
+    {
+        AgentStatusLabel.Text = isError ? $"Error: {text}" : text;
+        if (isError)
+            AgentStatusLabel.SetAppThemeColor(Label.TextColorProperty, Color.FromArgb("#B3261E"), Color.FromArgb("#F2B8B5"));
+        else
+            AgentStatusLabel.ClearValue(Label.TextColorProperty);
     }
 }
