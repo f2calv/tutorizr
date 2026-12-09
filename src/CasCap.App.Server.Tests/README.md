@@ -21,11 +21,11 @@ tests use a temporary loopback host, synthetic Basic credentials and an offline 
 | [`TranscriptHistoryTests`](Tests/Unit/TranscriptHistoryTests.cs) | 3 | 3 | `Transcript` |
 | [`VoiceCapabilityClientTests`](Tests/Unit/VoiceCapabilityClientTests.cs) | 1 | 2 | `Routing` |
 | [`AgentDiscoveryTests`](Tests/Unit/AgentDiscoveryTests.cs) | 6 | 6 | `Routing` |
-| [`ToolActivityTests`](Tests/Unit/ToolActivityTests.cs) | 5 | 6 | `Diagnostics` |
-| **Total** | **43** | **66** | |
+| [`ToolActivityTests`](Tests/Unit/ToolActivityTests.cs) | 9 | 11 | `Diagnostics` |
+| **Total** | **47** | **71** | |
 
-These are source-declared counts, not execution results. Twelve theories expand through 35
-`InlineData` rows; the other 31 methods are facts. There are no member/class data providers.
+These are source-declared counts, not execution results. Thirteen theories expand through 37
+`InlineData` rows; the other 34 methods are facts. There are no member/class data providers.
 
 ## Traits
 
@@ -33,7 +33,7 @@ These are source-declared counts, not execution results. Twelve theories expand 
 | --- | --- |
 | `Hosting` | Unexpected startup failures return a non-success process result |
 | `Authentication` | Device scope parsing and learner-context authentication, header and key-pattern validation |
-| `Diagnostics` | Bounded tool metadata, snapshot ordering and visible monitoring failures |
+| `Diagnostics` | Bounded tool metadata, snapshot ordering, optional authentication failures and hang-up cleanup |
 | `Integration` | Fresh real MCP clients, per-login Redis command isolation and authentication failure without learner access |
 | `Scheduling` | Leitner box promotion, reset and term normalisation |
 | `Tools` | MCP tool behaviour against an in-memory store, and pinned tool hints |
@@ -62,8 +62,15 @@ For synthetic login-owned MCP persistence and its directly related regressions:
 dotnet test --project .\src\CasCap.App.Server.Tests\CasCap.App.Server.Tests.csproj --configuration Debug --filter-class CasCap.Tests.Integration.LearnerMcpPersistenceTests CasCap.Tests.Unit.LearnerMcpContextTests CasCap.Tests.Unit.TutorMcpQueryServiceTests CasCap.Tests.Unit.TutorMcpToolAnnotationTests --minimum-expected-tests 22
 ```
 
+For the 11 credential-free tool-activity cases:
+
+```powershell
+dotnet test --project .\src\CasCap.App.Server.Tests\CasCap.App.Server.Tests.csproj --configuration Debug --filter-class CasCap.Tests.Unit.ToolActivityTests --minimum-expected-tests 11
+```
+
 `global.json` selects Microsoft.Testing.Platform. The direct test dependencies are `xunit.v3`
-`4.0.3` and `Microsoft.Testing.Extensions.CodeCoverage` `18.12.0`.
+`4.0.3`, `Microsoft.Testing.Extensions.CodeCoverage` `18.12.0` and `Microsoft.Identity.Client`
+`4.92.0` for synthetic authentication failures.
 No cloud credentials, emulator or external services are needed. The project removes copied
 `appsettings.Local*.json` files from its output; the selected in-memory fixtures do not load
 application configuration. `AppHostTests` is not part of this selection: it invokes `AppHost.RunAsync`
@@ -86,6 +93,12 @@ These tests do not validate real Redis transactions, concurrent writes, health e
 delivery, deployed runtime policy or speech providers. Live two-call verification remains separate.
 The project links the platform-neutral MAUI configuration source to verify scope handling without
 MAUI workloads or MSAL sign-in. It does not verify live tokens, consent or interactive authentication.
+The linked application-owned activity monitor handles expected MSAL failures with content-free
+status, not a successful activity snapshot. Its ending boundary cancels and disposes observation
+before attempting hang-up, even when an unexpected observer failure must propagate. The fake HTTP
+transport exercises the actual runtime client's hang-up after authentication recovery and asserts
+one mutation attempt; uncertain hang-up failures are not automatically replayed. These tests cover
+observer cleanup, fault release and caller cancellation, not native page event handling.
 Focused verification passed all six `TutorClientConfigTests` cases, with zero failures or skips.
 Linked voice sources also test capability routing with a fake HTTP handler and floating-text splits
 with a deterministic measurement callback. These do not prove native font measurement, screen-reader

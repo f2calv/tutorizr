@@ -25,8 +25,7 @@ public sealed class TutorCallService(
     private string? _callId;
     private Guid? _conversationId;
     private string? _conversationKey;
-    private CancellationTokenSource? _activityCancellation;
-    private Task _activityTask = Task.CompletedTask;
+    private bool _monitoringActivity;
 
     /// <summary>Gets whether this configuration has a previously retained voice conversation.</summary>
     public bool CanResume => _conversationId is not null;
@@ -73,10 +72,9 @@ public sealed class TutorCallService(
                 if (response.ToolActivityEnabled)
                 {
                     var callId = response.CallId;
-                    _activityCancellation = new CancellationTokenSource();
-                    _activityTask = toolActivityMonitor.FollowAsync(
-                        token => clientFactory().GetRealtimeToolActivityAsync(AgentName, callId, token),
-                        _activityCancellation.Token);
+                    _monitoringActivity = true;
+                    toolActivityMonitor.Start(
+                        token => clientFactory().GetRealtimeToolActivityAsync(AgentName, callId, token));
                 }
                 else
                     toolActivityLog.SetStatus("This runtime did not enable tool activity. Update the runtime before retrying.");
@@ -99,21 +97,20 @@ public sealed class TutorCallService(
     {
         if (Interlocked.Exchange(ref _callId, null) is not { } callId)
             return null;
-        var activityCancellation = _activityCancellation;
-        _activityCancellation = null;
-        if (activityCancellation is not null)
-        {
-            await activityCancellation.CancelAsync();
-            await _activityTask;
-            activityCancellation.Dispose();
-            _activityTask = Task.CompletedTask;
-        }
+        var monitoringActivity = _monitoringActivity;
+        _monitoringActivity = false;
+        return await toolActivityMonitor.EndAsync(() => HangUpAsync(callId, monitoringActivity, cancellationToken));
+    }
+
+    private async Task<RealtimeCallSummaryResponse?> HangUpAsync(
+        string callId, bool monitoringActivity, CancellationToken cancellationToken)
+    {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(EndTimeout);
         try
         {
             var summary = await clientFactory().EndRealtimeCallAsync(AgentName, callId, timeout.Token);
-            if (activityCancellation is not null)
+            if (monitoringActivity)
                 await toolActivityMonitor.ReadAsync(
                     token => clientFactory().GetRealtimeToolActivityAsync(AgentName, callId, token),
                     cancellationToken);
@@ -121,7 +118,7 @@ public sealed class TutorCallService(
         }
         catch (HttpRequestException ex)
         {
-            if (activityCancellation is not null)
+            if (monitoringActivity)
                 toolActivityLog.SetStatus("Call hang-up could not be confirmed. Tool activity may be incomplete.");
             // The runtime still hangs up when the call reaches its maximum duration or loses control.
             if (logger.IsEnabled(LogLevel.Warning))
@@ -130,7 +127,7 @@ public sealed class TutorCallService(
         }
         catch (OperationCanceledException ex) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
-            if (activityCancellation is not null)
+            if (monitoringActivity)
                 toolActivityLog.SetStatus("Call hang-up timed out. Tool activity may be incomplete.");
             if (logger.IsEnabled(LogLevel.Warning))
                 logger.LogWarning(ex, "{ClassName} timed out ending the realtime call", nameof(TutorCallService));
