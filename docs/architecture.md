@@ -4,7 +4,7 @@ This drilldown opens the tutorizr host from the [System Context](../README.md#sy
 containers and components, then follows one learner turn and the spaced-repetition lifecycle.
 Tutorizr is a language-agnostic language-learning app using realtime AI models.
 Teaching behaviour, persona and language live in the tutor's agent definition in the
-[Agentizr agent runtime](https://github.com/f2calv/agentizr/blob/1.7.0/docs/architecture.md), not in
+[Agentizr agent runtime](https://github.com/f2calv/agentizr/blob/1.8.1/docs/architecture.md), not in
 this host, so the same containers support different languages; German is only the first example.
 
 ## Containers
@@ -49,7 +49,7 @@ instructions, tool arguments, results or provider credentials; it may opt into t
 ## Host Components
 
 The host owns the learner tools and their store. The communications pipeline and poll tools come
-from the [`CasCap.Comms.AI` package](https://github.com/f2calv/signalizr/blob/1.3.0/src/CasCap.Comms.AI/README.md)
+from the [`CasCap.Comms.AI` package](https://github.com/f2calv/signalizr/blob/1.3.2/src/CasCap.Comms.AI/README.md)
 published by signalizr; this repository only registers them. `AppHost` is the composition root that
 wires the components below by feature.
 
@@ -89,12 +89,12 @@ package.
 
 | Component | Responsibility | Code location | Provides | Requires |
 | --- | --- | --- | --- | --- |
-| MCP endpoint | Stateless Streamable HTTP with Basic authentication; rejects browser origins | `src/CasCap.App.Server/AppHost.WebApi.cs`, `AppHost.Endpoints.cs` | `/mcp`, `/healthz` | `ApiAuthConfig` |
+| MCP endpoint | Stateless Streamable HTTP with Basic authentication; rejects browser origins | `src/CasCap.App.Server/AppHost.Mcp.cs`, `AppHost.Endpoints.cs` | `/mcp`, `/healthz` | `ApiAuthConfig` |
 | Learner tools | Validates and bounds tool input, returns structured learner results | `Services/TutorMcpQueryService.cs`, `Models/` | Seven `[McpServerTool]` methods | `ILearnerStore`, Vocabulary schedule, `TimeProvider` |
 | Vocabulary schedule | Normalizes terms and computes Leitner review transitions | `Services/VocabularySchedule.cs` | `CreateNew`, `Review`, `Normalise` | None |
 | Learner store | Persists level, vocabulary and a bounded mistake window per login | `Abstractions/ILearnerStore.cs`, `Services/RedisLearnerStore.cs` | `ILearnerStore` | Redis, learner ownership |
 | Learner ownership | Requires authenticated runtime assertion and qualifies every key; request-scoped | `Services/LearnerMcpContext.cs` | Opaque learner ID, qualified keys | Authenticated HTTP context |
-| Comms pipeline | Subscribes to the chat group, deduplicates, runs agent turns and queues replies | `CasCap.Comms.AI` package, registered in `AppHost.Features.cs` | [`ICommsResponder`](https://github.com/f2calv/signalizr/blob/1.3.0/src/CasCap.Comms/Abstractions/ICommsResponder.cs) | Signal gateway, [`IAgentRuntimeClient`](https://github.com/f2calv/agentizr/blob/1.7.0/src/CasCap.AgentRuntime.Client/Abstractions/IAgentRuntimeClient.cs), Redis |
+| Comms pipeline | Subscribes to the chat group, deduplicates, runs agent turns and queues replies | `CasCap.Comms.AI` package, registered in `AppHost.Features.cs` | [`ICommsResponder`](https://github.com/f2calv/signalizr/blob/1.3.2/src/CasCap.Comms/Abstractions/ICommsResponder.cs) | Signal gateway, [`IAgentRuntimeClient`](https://github.com/f2calv/agentizr/blob/1.8.1/src/CasCap.AgentRuntime.Client/Abstractions/IAgentRuntimeClient.cs), Redis |
 | Poll tools | Creates and reads chat-group polls for the agent | `CasCap.Comms.AI` package, registered in `AppHost.Features.cs` when `Comms` is enabled | Poll `[McpServerTool]` methods | Signal gateway |
 | Voice call page | Signs in before media starts, manages call lifecycle, exchanges SDP and displays transient transcripts | `src/CasCap.App.Maui/Pages/ConversationPage.xaml.cs`, `Services/TutorCallService.cs`, `TutorApp.xaml.cs`, `Views/TranscriptMessageLayout.cs`, `Platforms/Android/TranscriptMessageLayout.Android.cs` | New, Resume, Mute and End | Agent Runtime realtime call methods, `MsalAccessTokenProvider`, window lifecycle and MAUI `DeviceDisplay` |
 | Call media | Opens the microphone, plays tutor audio, forwards transcripts and allows twenty seconds for a transient disconnect to recover | `src/CasCap.App.Maui/Resources/Raw/wwwroot/index.html` | `createOffer`, `acceptAnswer`, `setMuted`, `hangUp` | Platform microphone permission and WebRTC |
@@ -260,13 +260,13 @@ all three sections; Clear removes the device's setup/audio entries and displayed
 runtime's temporary record or replaying cleared events on the next poll.
 On Android, uninstalling the app removes its saved preferences and log; backup is disabled.
 
-Conversation continuity requires Agentizr server `1.7.0` or later. Release builds use the
-published `1.7.0` client and contracts; Debug uses the adjacent runtime checkout. Building the APK
-does not upgrade a deployed server. Leave retention and resume disabled against older servers.
-The capability lookup was added after the `1.7.0` server release, so that release returns HTTP 404
-for this lookup even when ordinary voice calls work.
-Tool activity also requires a runtime with the activity API and its database migration. Release
-clients need the corresponding published client and contracts packages; Debug uses adjacent sources.
+Release builds pin the verified Agent Runtime `1.8.1` client and contracts, including capability
+lookup, discovery, caller identity and tool activity; Debug uses the adjacent runtime checkout.
+Building the APK does not upgrade a deployed server. Use a compatible runtime with its required
+database migrations applied separately by an authorized operator. Leave retention, resume and
+activity disabled against older runtimes that do not support those endpoints.
+For learner ownership and existing shared progress, follow the
+[0.3.0 migration guide](authentication.md#upgrading-from-021-to-030).
 
 ### Verification
 

@@ -14,7 +14,7 @@ with Redis and without Key Vault or Signal. For full chat, set
 
 - A Signal gateway's REST/gRPC addresses, subscriber name and exact chat/monitor group names.
 - An accessible Agentizr runtime with the selected agent definition, session and execution identity.
-  The Comms pipeline calls it through [`IAgentRuntimeClient`](https://github.com/f2calv/agentizr/blob/1.6.0/src/CasCap.AgentRuntime.Client/Abstractions/IAgentRuntimeClient.cs).
+  The Comms pipeline calls it through [`IAgentRuntimeClient`](https://github.com/f2calv/agentizr/blob/1.8.1/src/CasCap.AgentRuntime.Client/Abstractions/IAgentRuntimeClient.cs).
 - A runtime MCP connection to this host, with matching Basic credentials. Learner tools additionally
   require the login-owned context described in the [authentication guide](../../docs/authentication.md#runtime-to-tutor-host).
 
@@ -76,12 +76,15 @@ Mistakes retain the newest configured window (500 by default) per login; learner
 The store and learner context are request-scoped; the Redis connection remains shared.
 All four key patterns end with `:{learner}`, replaced with the app-scoped opaque login identity.
 Old host-wide keys are deliberately unused and left untouched: no fallback, migration or deletion occurs.
+Upgrading from 0.2.1 requires the
+[0.3.0 learner-login and access migration](../../docs/authentication.md#upgrading-from-021-to-030);
+old shared-key progress is not automatically assigned to a learner.
 
 The store accepts cancellation tokens but its Redis calls do not pass them through. Reviews are
 read-modify-write operations, not concurrent-update-safe transactions across the entire tool call;
 retrying a non-idempotent tool can record another review or mistake.
 
-When Comms is enabled, [`MessagingMcpQueryService`](https://github.com/f2calv/signalizr/blob/1.3.0/src/CasCap.Comms.AI/Services/MessagingMcpQueryService.cs)
+When Comms is enabled, [`MessagingMcpQueryService`](https://github.com/f2calv/signalizr/blob/1.3.2/src/CasCap.Comms.AI/Services/MessagingMcpQueryService.cs)
 adds `create_poll`, `close_poll` and `get_poll_status`. Poll state is process-local and lost on restart.
 Tool annotations are metadata, not authorization: this host does not restrict write tools per client.
 The Agentizr runtime owns its tool allowlist and execution policy.
@@ -111,16 +114,16 @@ in place of `:`.
 | `CasCap:TutorConfig` | [`TutorConfig`](Models/_TutorConfig.cs): target `B1`, four learner-qualified Redis key patterns, `MaxMistakes=500` (1–100,000) per login; used by Mcp |
 | `CasCap:ApiAuthConfig` | [`ApiAuthConfig`](https://github.com/f2calv/CasCap.Common/blob/main/src/CasCap.Common.Abstractions/Models/_ApiAuthConfig.cs): MCP Basic credentials |
 | `CasCap:CachingConfig` | Redis connection required even in MCP-only mode |
-| `CasCap:CommsConfig` | [`CommsConfig`](https://github.com/f2calv/signalizr/blob/1.3.0/src/CasCap.Comms/Models/_CommsConfig.cs): groups, agent/session selection, communications stream and monitor behavior |
+| `CasCap:CommsConfig` | [`CommsConfig`](https://github.com/f2calv/signalizr/blob/1.3.2/src/CasCap.Comms/Models/_CommsConfig.cs): groups, agent/session selection, communications stream and monitor behavior |
 | `CasCap:SignalizrClientConfig` | [`SignalizrClientConfig`](https://github.com/f2calv/signalizr/blob/main/src/CasCap.Signalizr.Client/Models/_SignalizrClientConfig.cs): gateway REST/gRPC addresses and subscriber |
-| `CasCap:AgentRuntimeClientOptions` | [`AgentRuntimeClientOptions`](https://github.com/f2calv/agentizr/blob/1.6.0/src/CasCap.AgentRuntime.Client/Models/_AgentRuntimeClientOptions.cs): runtime address and request timeout |
-| `CasCap:AgentRuntimeAzureAuthConfig` | [`AgentRuntimeAzureAuthConfig`](https://github.com/f2calv/CasCap.Api.Azure/blob/2.1.0/src/CasCap.Api.Azure.Auth/Models/_AgentRuntimeAzureAuthConfig.cs): optional Entra authentication for runtime calls |
+| `CasCap:AgentRuntimeClientOptions` | [`AgentRuntimeClientOptions`](https://github.com/f2calv/agentizr/blob/1.8.1/src/CasCap.AgentRuntime.Client/Models/_AgentRuntimeClientOptions.cs): runtime address and request timeout |
+| `CasCap:AgentRuntimeAzureAuthConfig` | [`AgentRuntimeAzureAuthConfig`](https://github.com/f2calv/CasCap.Api.Azure/blob/2.1.1/src/CasCap.Api.Azure.Auth/Models/_AgentRuntimeAzureAuthConfig.cs): optional Entra authentication for runtime calls |
 | `CasCap:SpeechToTextConfig`, `CasCap:TextToSpeechConfig` | [`SpeechToTextConfig`](https://github.com/f2calv/CasCap.Api.Voice/blob/main/src/CasCap.Api.Voice/Models/_SpeechToTextConfig.cs), [`TextToSpeechConfig`](https://github.com/f2calv/CasCap.Api.Voice/blob/main/src/CasCap.Api.Voice/Models/_TextToSpeechConfig.cs): disabled by default |
 
 Do not reuse learner Redis keys across independent deployments. See the
-[Comms guide](https://github.com/f2calv/signalizr/blob/1.3.0/src/CasCap.Comms/README.md)
+[Comms guide](https://github.com/f2calv/signalizr/blob/1.3.2/src/CasCap.Comms/README.md)
 for group matching, duplicate suppression and queue behavior, the
-[AI responder guide](https://github.com/f2calv/signalizr/blob/1.3.0/src/CasCap.Comms.AI/README.md)
+[AI responder guide](https://github.com/f2calv/signalizr/blob/1.3.2/src/CasCap.Comms.AI/README.md)
 for chat commands/session behavior, and the
 [voice guide](https://github.com/f2calv/CasCap.Api.Voice/blob/main/src/CasCap.Api.Voice/README.md)
 for backend requirements and limits.
@@ -168,11 +171,12 @@ revisions. The Debug solution includes those sources.
 
 Release references pin the published shared hosting, caching, configuration, Azure authentication
 and Comms AI packages, so the Release build and the root Dockerfile need no adjacent checkouts.
-Login-owned MCP context requires the coordinated Agent Runtime contracts change: publish that
-package and advance the consumer pin before a Release deployment. The current Debug sources
-validate this integration; the existing `1.7.0` contracts release does not contain the new header contract.
+The verified Agent Runtime contracts `1.8.1` pin includes login-owned MCP context. Comms AI `1.3.2`
+brings the coordinated communications graph and Voice `0.3.1`; Azure authentication is `2.1.1` and
+the direct Common packages are `5.3.0`. Native Release validation proves the published graph
+independently of Debug's adjacent-source substitutions.
 
-The direct MCP package is `ModelContextProtocol.AspNetCore` `2.4.0`; other package versions are
+The direct MCP package is `ModelContextProtocol.AspNetCore` `2.4.1`; other package versions are
 centralized in [Directory.Packages.props](../../Directory.Packages.props). See the
 [test project](../CasCap.App.Server.Tests/README.md) for offline checks and their limits.
 
@@ -183,11 +187,11 @@ the internal packages; the MCP SDK remains a package in both configurations.
 
 ```mermaid
 graph LR
-    Host[CasCap.App.Server, net11.0] --> Azure[CasCap.Api.Azure.Auth 2.1.0]
-    Host --> Comms[CasCap.Comms.AI 1.3.0]
-    Host --> Cache[CasCap.Common.Caching 5.2.0]
-    Host --> Config[CasCap.Common.Configuration 5.2.0]
-    Host --> Hosting[CasCap.Common.Hosting.AspNetCore 5.2.0]
-    Host --> MCP[ModelContextProtocol.AspNetCore 2.4.0]
-    Host --> Contracts[CasCap.AgentRuntime.Contracts]
+    Host[CasCap.App.Server, net11.0] --> Azure[CasCap.Api.Azure.Auth 2.1.1]
+    Host --> Comms[CasCap.Comms.AI 1.3.2]
+    Host --> Cache[CasCap.Common.Caching 5.3.0]
+    Host --> Config[CasCap.Common.Configuration 5.3.0]
+    Host --> Hosting[CasCap.Common.Hosting.AspNetCore 5.3.0]
+    Host --> MCP[ModelContextProtocol.AspNetCore 2.4.1]
+    Host --> Contracts[CasCap.AgentRuntime.Contracts 1.8.1]
 ```

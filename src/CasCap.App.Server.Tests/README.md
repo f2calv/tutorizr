@@ -69,8 +69,8 @@ dotnet test --project .\src\CasCap.App.Server.Tests\CasCap.App.Server.Tests.cspr
 ```
 
 `global.json` selects Microsoft.Testing.Platform. The direct test dependencies are `xunit.v3`
-`4.0.3`, `Microsoft.Testing.Extensions.CodeCoverage` `18.12.0` and `Microsoft.Identity.Client`
-`4.92.0` for synthetic authentication failures.
+`4.0.4`, `Microsoft.Testing.Extensions.CodeCoverage` `18.12.0` and `Microsoft.Identity.Client`
+`4.93.0` for synthetic authentication failures.
 No cloud credentials, emulator or external services are needed. The project removes copied
 `appsettings.Local*.json` files from its output; the selected in-memory fixtures do not load
 application configuration. `AppHostTests` is not part of this selection: it invokes `AppHost.RunAsync`
@@ -99,7 +99,6 @@ before attempting hang-up, even when an unexpected observer failure must propaga
 transport exercises the actual runtime client's hang-up after authentication recovery and asserts
 one mutation attempt; uncertain hang-up failures are not automatically replayed. These tests cover
 observer cleanup, fault release and caller cancellation, not native page event handling.
-Focused verification passed all six `TutorClientConfigTests` cases, with zero failures or skips.
 Linked voice sources also test capability routing with a fake HTTP handler and floating-text splits
 with a deterministic measurement callback. These do not prove native font measurement, screen-reader
 behavior, Android background audio, clipboard handling or deployed endpoint responses.
@@ -108,8 +107,9 @@ append a first synthetic learner message and a long tutor response, then repeat 
 enlarged system fonts. Verify that the process remains alive and both messages render, scrolling
 back to the first message when necessary. This exercises the detached measurement label's native
 layout parameters; the platform-neutral text-flow tests cannot detect that failure.
-The MAUI Debug Android and Windows targets also built with zero warnings/errors. No sign-in,
-client installation or inference was performed.
+Native server tests compile the actual host and link the listed platform-neutral client sources.
+They do not replace the separate MAUI Android and Windows builds. No sign-in, client installation
+or inference is part of offline validation.
 
 ## Layout
 
@@ -124,6 +124,7 @@ Tests/
     ├── AppHostTests.cs
     ├── AgentDiscoveryTests.cs
     ├── LearnerMcpContextTests.cs
+    ├── ToolActivityTests.cs
     ├── TutorMcpQueryServiceTests.cs
     ├── TutorMcpToolAnnotationTests.cs
     ├── TranscriptTextFlowTests.cs

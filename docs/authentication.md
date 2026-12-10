@@ -8,6 +8,30 @@ token is mapped to a tenant and which permission each endpoint needs, is describ
 [Agentizr's authentication guide](https://github.com/f2calv/agentizr/blob/main/docs/authentication.md).
 Every identifier on this page is a placeholder.
 
+## Upgrading From 0.2.1 To 0.3.0
+
+0.3.0 introduces login-owned learner progress. Upgrade the runtime and tutor host together:
+the host pins Agent Runtime contracts/client `1.8.1`, Azure authentication `2.1.1`, Common `5.3.0`
+and Comms AI `1.3.2`. The Comms graph also consumes Voice `0.3.1`.
+
+- Register the public voice client and grant delegated `agent.realtime` access for each intended
+  learner. Allow the client registration in the runtime's tutor tenant. Learners sign in before
+  starting a lesson; a Signal account, device or shared host credential does not identify them.
+- Configure the runtime's trusted learner-tool source with `callerIdentityEnabled: true`,
+  matching endpoint Basic credentials and explicit tool allowlists. Calls without authenticated
+  login context fail before reading or writing progress, even when Basic authentication succeeds.
+- Replace custom learner-key settings with the four patterns ending in `:{learner}` described
+  below. Unqualified shared-key patterns fail configuration validation.
+- **Old shared-key progress is not automatically attributed to authenticated learners.**
+  Existing shared records remain untouched and unused. Each login initially sees a separate empty
+  profile unless its login-qualified records already exist; there is no shared-profile fallback.
+  Any historical attribution requires a separate, explicitly authorized migration after ownership
+  has been established. This upgrade performs no production data migration or deletion.
+
+An existing runtime registration may need additional consent for opted-in knowledge calls;
+ordinary voice calls still request only the configured realtime scope. Offline tests and native
+builds do not establish live consent, caller authorization or device audio behavior.
+
 ## Overview
 
 ```mermaid

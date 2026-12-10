@@ -6,7 +6,7 @@ model and session live in a tutor agent definition published to the runtime, rat
 hardcoded in the application. tutorizr supplies the live voice client and learner-progress tools.
 
 - **Admin/debug chat:** a .NET 11 host relays a Signal group's conversation, including transcribed
-  voice notes, to the runtime through the [Comms pipeline](https://github.com/f2calv/signalizr/blob/1.3.0/src/CasCap.Comms.AI/README.md).
+  voice notes, to the runtime through the [Comms pipeline](https://github.com/f2calv/signalizr/blob/1.3.2/src/CasCap.Comms.AI/README.md).
   Signal is not a learner identity and cannot access learner progress.
 - **Learner progress:** the same host exposes learner-progress tools over Model Context Protocol (MCP),
   backed by per-login Redis keys, which the runtime calls during a voice lesson.
@@ -24,11 +24,15 @@ tutor definition, model, word lists or exam material.
 | Unit | Purpose | Availability |
 | --- | --- | --- |
 | [Application host](src/CasCap.App.Server/README.md) | Signal communications and authenticated learner MCP tools | Release uses published packages; Debug uses adjacent sources |
-| [Host tests](src/CasCap.App.Server.Tests/README.md) | Offline tool, scheduling, identity, diagnostics and MCP transport checks | 36 methods, 59 source-declared cases |
+| [Host tests](src/CasCap.App.Server.Tests/README.md) | Offline tool, scheduling, identity, diagnostics and MCP transport checks | 47 methods, 71 source-declared cases |
 | [Live voice client](src/CasCap.App.Maui/Pages/ConversationPage.xaml.cs) | .NET MAUI on Android and Windows; New, optional Resume, Mute and End, foreground keep-awake and bounded WebRTC recovery | Resume requires matching runtime changes; see [voice lifecycle](docs/architecture.md#voice-call-lifecycle) |
 | [Kubernetes chart](charts/tutorizr/README.md) | Single-subscriber workload configuration | Published OCI chart; authentication required; defaults to zero replicas |
 
 ## Run the Learner Tools Locally
+
+For the planned **0.3.0** upgrade from 0.2.1, follow the
+[learner-login, access and progress migration](docs/authentication.md#upgrading-from-021-to-030)
+before connecting an existing deployment.
 
 Use a stable .NET 11 SDK and the [local Compose dependency](docker-compose.yml), or an existing dedicated
 development Redis instance. Release builds resolve every dependency from
@@ -71,13 +75,12 @@ and full chat prerequisites.
 
 Use a stable .NET 11 SDK with MAUI 11 tooling. The client targets `net11.0-android` (minimum API 29)
 and, on Windows only, `net11.0-windows10.0.19041.0` as an unpackaged development app. Its direct
-MAUI Controls dependency is `11.0.10`; Microsoft Extensions dependencies use `11.0.0`.
+MAUI Controls dependency is held at `11.0.10`; Microsoft Extensions dependencies use `11.0.1`.
 
 The voice client needs a runtime that brokers realtime calls and a public client registration, as
 described in the [authentication guide](docs/authentication.md#voice-client-sign-in). Release builds
-use the published `CasCap.AgentRuntime.Client`; Debug builds use an adjacent Agentizr checkout.
-Agent discovery requires a client package newer than the current `1.7.0` pin. Until that package is
-published and the pin updated, build the voice client in Debug.
+use the published `CasCap.AgentRuntime.Client` `1.8.1`; Debug builds use an adjacent Agentizr checkout.
+This pin includes agent discovery, login-owned tool context and optional tool-activity contracts.
 
 - **Windows:** set the settings in user secrets, or use the [Debug-only local JSON overlay](docs/authentication.md#client-configuration),
   then start the `Windows Machine` profile.
@@ -130,9 +133,9 @@ recovery, screen changes and explicit resumption.
 
 | Layer | Tied to a particular language? | Where it is defined |
 | --- | --- | --- |
-| Teaching behaviour, persona and curriculum | Yes, per tutor | The tutor's Agentizr agent definition, published with [`IAgentDefinitionAdminClient`](https://github.com/f2calv/agentizr/blob/1.7.0/src/CasCap.AgentRuntime.Client/Abstractions/IAgentDefinitionAdminClient.cs) |
-| Conversation turns and sessions | No | [`IAgentRuntimeClient`](https://github.com/f2calv/agentizr/blob/1.7.0/src/CasCap.AgentRuntime.Client/Abstractions/IAgentRuntimeClient.cs), called by the [Comms responder](https://github.com/f2calv/signalizr/blob/1.3.0/src/CasCap.Comms/Abstractions/ICommsResponder.cs) |
-| Chat, voice notes and live voice | No | Signal through [signalizr](https://github.com/f2calv/signalizr); speech through [`IVoiceTranscriptionService`](https://github.com/f2calv/CasCap.Api.Voice/blob/0.3.0/src/CasCap.Api.Voice/Abstractions/IVoiceTranscriptionService.cs) and [`IVoiceSynthesisService`](https://github.com/f2calv/CasCap.Api.Voice/blob/0.3.0/src/CasCap.Api.Voice/Abstractions/IVoiceSynthesisService.cs); the live voice client |
+| Teaching behaviour, persona and curriculum | Yes, per tutor | The tutor's Agentizr agent definition, published with [`IAgentDefinitionAdminClient`](https://github.com/f2calv/agentizr/blob/1.8.1/src/CasCap.AgentRuntime.Client/Abstractions/IAgentDefinitionAdminClient.cs) |
+| Conversation turns and sessions | No | [`IAgentRuntimeClient`](https://github.com/f2calv/agentizr/blob/1.8.1/src/CasCap.AgentRuntime.Client/Abstractions/IAgentRuntimeClient.cs), called by the [Comms responder](https://github.com/f2calv/signalizr/blob/1.3.2/src/CasCap.Comms/Abstractions/ICommsResponder.cs) |
+| Chat, voice notes and live voice | No | Signal through [signalizr](https://github.com/f2calv/signalizr); speech through [`IVoiceTranscriptionService`](https://github.com/f2calv/CasCap.Api.Voice/blob/0.3.1/src/CasCap.Api.Voice/Abstractions/IVoiceTranscriptionService.cs) and [`IVoiceSynthesisService`](https://github.com/f2calv/CasCap.Api.Voice/blob/0.3.1/src/CasCap.Api.Voice/Abstractions/IVoiceSynthesisService.cs); the live voice client |
 | Learner-progress tools | No; designed for language learning | [`TutorMcpQueryService`](src/CasCap.App.Server/Services/TutorMcpQueryService.cs) over [`ILearnerStore`](src/CasCap.App.Server/Abstractions/ILearnerStore.cs): CEFR levels, spaced-repetition terms and mistakes |
 
 The learner tools track vocabulary practice, recurring language mistakes and estimated proficiency
