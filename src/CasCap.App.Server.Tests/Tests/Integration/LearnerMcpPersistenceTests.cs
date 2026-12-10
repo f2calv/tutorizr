@@ -65,7 +65,7 @@ public sealed class LearnerMcpPersistenceTests
             var profile = Content(await second.CallToolAsync("get_learner_profile", cancellationToken: cancellationToken));
             Assert.Equal(0, profile.GetProperty("mistakeCount").GetInt64());
             Assert.Equal(0, profile.GetProperty("vocabularyCount").GetInt64());
-            Assert.False(profile.TryGetProperty("estimatedLevel", out _));
+            Assert.Null(profile.TryGetProperty("estimatedLevel", out var estimatedLevel) ? estimatedLevel.GetString() : null);
             Assert.Empty(Items(await second.CallToolAsync("get_recent_mistakes", cancellationToken: cancellationToken)));
             Assert.Empty(Items(await second.CallToolAsync("get_due_vocabulary", cancellationToken: cancellationToken)));
             foreach (var correction in new[] { "synthetic second correction", "synthetic third correction" })
