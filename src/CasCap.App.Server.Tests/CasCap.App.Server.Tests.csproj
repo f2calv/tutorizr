@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Identity.Client" />
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
@@ -16,6 +17,16 @@
   <ItemGroup>
     <ProjectReference Include="..\CasCap.App.Server\CasCap.App.Server.csproj" />
     <Compile Include="..\CasCap.App.Maui\Models\_TutorClientConfig.cs" Link="Models\_TutorClientConfig.cs" />
+    <Compile Include="..\CasCap.App.Maui\Models\CallPageJsonContext.cs" Link="Models\CallPageJsonContext.cs" />
+    <Compile Include="..\CasCap.App.Maui\Models\TranscriptMessage.cs" Link="Models\TranscriptMessage.cs" />
+    <Compile Include="..\CasCap.App.Maui\Models\VoiceCapabilities.cs" Link="Models\VoiceCapabilities.cs" />
+    <Compile Include="..\CasCap.App.Maui\Services\TranscriptHistory.cs" Link="Services\TranscriptHistory.cs" />
+    <Compile Include="..\CasCap.App.Maui\Services\TranscriptTextFlow.cs" Link="Services\TranscriptTextFlow.cs" />
+    <Compile Include="..\CasCap.App.Maui\Services\VoiceCapabilityClient.cs" Link="Services\VoiceCapabilityClient.cs" />
+    <Compile Include="..\CasCap.App.Maui\Services\AgentDiscovery.cs" Link="Services\AgentDiscovery.cs" />
+    <Compile Include="..\CasCap.App.Maui\Services\AgentSelection.cs" Link="Services\AgentSelection.cs" />
+    <Compile Include="..\CasCap.App.Maui\Services\ToolActivityLog.cs" Link="Services\ToolActivityLog.cs" />
+    <Compile Include="..\CasCap.App.Maui\Services\ToolActivityMonitor.cs" Link="Services\ToolActivityMonitor.cs" />
   </ItemGroup>
 
   <!-- The server's gitignored Local tier holds private deployment settings; host tests stay credential-free. -->

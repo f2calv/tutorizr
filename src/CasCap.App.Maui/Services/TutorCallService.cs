@@ -1,9 +1,6 @@
 using CasCap.AgentRuntime.Client.Abstractions;
-using CasCap.AgentRuntime.Client.Models;
 using CasCap.AgentRuntime.Contracts.V1;
 using Microsoft.Maui.Storage;
-using System.Security.Cryptography;
-using System.Text;
 
 namespace CasCap.Services;
 
@@ -15,28 +12,31 @@ namespace CasCap.Services;
 /// Creates the Agent Runtime client authenticated as the learner; deferred because creating it validates settings that a
 /// first run on a device has not entered yet.
 /// </param>
-/// <param name="config">The validated tutor client settings.</param>
 /// <param name="logger">The service logger.</param>
 public sealed class TutorCallService(
     Func<IAgentRuntimeClient> clientFactory,
-    IOptions<TutorClientConfig> config,
-    IOptions<AgentRuntimeClientOptions> runtimeConfig,
     Func<MsalAccessTokenProvider> tokenProviderFactory,
-    ILogger<TutorCallService> logger)
+    ILogger<TutorCallService> logger,
+    ToolActivityLog toolActivityLog,
+    ToolActivityMonitor toolActivityMonitor,
+    AgentSelection agentSelection)
 {
     private static readonly TimeSpan EndTimeout = TimeSpan.FromSeconds(10);
     private string? _callId;
     private Guid? _conversationId;
     private string? _conversationKey;
+    private bool _monitoringActivity;
 
     /// <summary>Gets whether this configuration has a previously retained voice conversation.</summary>
     public bool CanResume => _conversationId is not null;
 
+    /// <summary>Gets the current agent name.</summary>
+    public string AgentName => agentSelection.Current;
+
     /// <summary>Loads only the last opaque reference; voice transcripts are never persisted on the device.</summary>
     public void RestoreConversation()
     {
-        var profile = $"{runtimeConfig.Value.BaseAddress}|{config.Value.TenantId}|{config.Value.ClientId}|{config.Value.AgentName}";
-        _conversationKey = "voice-conversation-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(profile)));
+        _conversationKey = agentSelection.ConversationKey;
         _conversationId = Guid.TryParse(Preferences.Default.Get(_conversationKey, string.Empty), out var id) ? id : null;
     }
 
@@ -59,12 +59,26 @@ public sealed class TutorCallService(
         RestoreConversation();
         if (resume && _conversationId is null)
             throw new HttpRequestException("There is no retained conversation to resume.", null, System.Net.HttpStatusCode.Conflict);
+        var toolActivityEnabled = toolActivityLog.Enabled;
         var response = await clientFactory().CreateRealtimeCallAsync(
-            config.Value.AgentName!, sdpOffer, cancellationToken, resume ? _conversationId : null,
-            retainConversation || resume);
+            AgentName, sdpOffer, cancellationToken, resume ? _conversationId : null,
+            retainConversation || resume, toolActivityEnabled);
         _callId = response?.CallId;
         if (response is not null)
         {
+            if (toolActivityEnabled)
+            {
+                toolActivityLog.Begin();
+                if (response.ToolActivityEnabled)
+                {
+                    var callId = response.CallId;
+                    _monitoringActivity = true;
+                    toolActivityMonitor.Start(
+                        token => clientFactory().GetRealtimeToolActivityAsync(AgentName, callId, token));
+                }
+                else
+                    toolActivityLog.SetStatus("This runtime did not enable tool activity. Update the runtime before retrying.");
+            }
             _conversationId = response.ConversationId;
             if (_conversationId is { } id)
                 Preferences.Default.Set(_conversationKey!, id.ToString("D"));
@@ -83,14 +97,29 @@ public sealed class TutorCallService(
     {
         if (Interlocked.Exchange(ref _callId, null) is not { } callId)
             return null;
+        var monitoringActivity = _monitoringActivity;
+        _monitoringActivity = false;
+        return await toolActivityMonitor.EndAsync(() => HangUpAsync(callId, monitoringActivity, cancellationToken));
+    }
+
+    private async Task<RealtimeCallSummaryResponse?> HangUpAsync(
+        string callId, bool monitoringActivity, CancellationToken cancellationToken)
+    {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(EndTimeout);
         try
         {
-            return await clientFactory().EndRealtimeCallAsync(config.Value.AgentName!, callId, timeout.Token);
+            var summary = await clientFactory().EndRealtimeCallAsync(AgentName, callId, timeout.Token);
+            if (monitoringActivity)
+                await toolActivityMonitor.ReadAsync(
+                    token => clientFactory().GetRealtimeToolActivityAsync(AgentName, callId, token),
+                    cancellationToken);
+            return summary;
         }
         catch (HttpRequestException ex)
         {
+            if (monitoringActivity)
+                toolActivityLog.SetStatus("Call hang-up could not be confirmed. Tool activity may be incomplete.");
             // The runtime still hangs up when the call reaches its maximum duration or loses control.
             if (logger.IsEnabled(LogLevel.Warning))
                 logger.LogWarning(ex, "{ClassName} could not end the realtime call", nameof(TutorCallService));
@@ -98,6 +127,8 @@ public sealed class TutorCallService(
         }
         catch (OperationCanceledException ex) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
+            if (monitoringActivity)
+                toolActivityLog.SetStatus("Call hang-up timed out. Tool activity may be incomplete.");
             if (logger.IsEnabled(LogLevel.Warning))
                 logger.LogWarning(ex, "{ClassName} timed out ending the realtime call", nameof(TutorCallService));
             return null;

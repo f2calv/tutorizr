@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="CasCap.Pages.TechnicalLogPage"
+             Title="Technical Log">
+    <Grid Padding="24" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="12">
+        <Label Text="The latest 25 setup results and 200 media events stay on this device until cleared. No audio, transcripts or provider identifiers are recorded. Optional tool activity stays in memory only." />
+        <HorizontalStackLayout Grid.Row="1" Spacing="8">
+            <Button x:Name="CopyLogButton" Text="Copy log" Clicked="OnCopyClicked" />
+            <Button x:Name="ClearLogButton" Text="Clear log" Clicked="OnClearClicked" />
+        </HorizontalStackLayout>
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <Label Text="Tool activity for the next call (off on app launch)" VerticalOptions="Center" />
+            <Switch x:Name="ToolActivitySwitch" Grid.Column="1" Toggled="OnToolActivityToggled"
+                    SemanticProperties.Description="Enable runtime-confirmed tool activity for the next call" />
+        </Grid>
+        <ScrollView Grid.Row="3">
+            <VerticalStackLayout Spacing="12">
+                <Label Text="Call setup" FontAttributes="Bold" />
+                <Label x:Name="LogLabel" />
+                <Label Text="Audio diagnostics - newest first" FontAttributes="Bold" />
+                <Label x:Name="MediaLogLabel" />
+                <Label Text="Tool activity - latest opted-in call" FontAttributes="Bold" />
+                <Label x:Name="ToolStatusLabel" SemanticProperties.Description="Tool activity monitoring status" />
+                <Label x:Name="ToolActivityLabel" />
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

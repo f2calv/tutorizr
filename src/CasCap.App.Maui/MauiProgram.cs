@@ -1,4 +1,6 @@
 using CasCap.AgentRuntime.Client.Abstractions;
+using CasCap.AgentRuntime.Client.Models;
+using Microsoft.Maui.Storage;
 
 namespace CasCap;
 
@@ -20,10 +22,34 @@ public static partial class MauiProgram
         builder.Services.AddTransient<Func<MsalAccessTokenProvider>>(services =>
             services.GetRequiredService<MsalAccessTokenProvider>);
         builder.Services.AddTransient<BearerTokenHandler>();
-        builder.Services.AddAgentRuntimeClient().AddHttpMessageHandler<BearerTokenHandler>();
+        builder.Services.AddAgentRuntimeClient()
+            .AddHttpMessageHandler<BearerTokenHandler>()
+            .AddTypedClient<VoiceCapabilityClient>();
         builder.Services.AddTransient<Func<IAgentRuntimeClient>>(services => services.GetRequiredService<IAgentRuntimeClient>);
+        builder.Services.AddTransient<Func<VoiceCapabilityClient>>(services => services.GetRequiredService<VoiceCapabilityClient>);
+        builder.Services.AddSingleton(services =>
+        {
+            var config = services.GetRequiredService<IOptions<TutorClientConfig>>();
+            var runtime = services.GetRequiredService<IOptions<AgentRuntimeClientOptions>>();
+            var preferences = services.GetRequiredService<IPreferences>();
+            string Key() => AgentSelection.SelectionKey(
+                runtime.Value.BaseAddress, config.Value.TenantId!, config.Value.ClientId!, config.Value.AgentName!);
+            return new AgentSelection(
+                () => preferences.Get(Key(), config.Value.AgentName!),
+                name => preferences.Set(Key(), name),
+                name => AgentSelection.RetainedConversationKey(
+                    runtime.Value.BaseAddress, config.Value.TenantId!, config.Value.ClientId!, name));
+        });
         builder.Services.AddTransient<TutorCallService>();
         builder.Services.AddTransient<ConversationPage>();
+        builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddSingleton(Preferences.Default);
+        builder.Services.AddSingleton<VoiceCallPreferences>();
+        builder.Services.AddSingleton<CallDiagnosticLog>();
+        builder.Services.AddSingleton<ToolActivityLog>();
+        builder.Services.AddTransient<ToolActivityMonitor>();
+        builder.Services.AddTransient<SettingsPage>();
+        builder.Services.AddTransient<TechnicalLogPage>();
 
 #if DEBUG
         builder.Services.AddHybridWebViewDeveloperTools();

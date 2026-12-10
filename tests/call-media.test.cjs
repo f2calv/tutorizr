@@ -7,19 +7,32 @@ const vm = require('node:vm');
 const page = fs.readFileSync(path.join(__dirname,
     '..', 'src', 'CasCap.App.Maui', 'Resources', 'Raw', 'wwwroot', 'index.html'), 'utf8');
 const script = page.match(/<script>([\s\S]*?)<\/script>/)[1];
+const diagnosticsScript = fs.readFileSync(path.join(__dirname,
+    '..', 'src', 'CasCap.App.Maui', 'Resources', 'Raw', 'wwwroot', 'audio-diagnostics.js'), 'utf8');
 
 function harness() {
     let now = 0;
     let nextTimer = 0;
     const timers = new Map();
     const messages = [];
+    const diagnostics = [];
     const connections = [];
     const tracks = [];
-    const remote = {};
+    const handlers = new Map();
+    const remote = {
+        paused: false, muted: false, volume: 1, readyState: 4,
+        addEventListener(name, handler) { handlers.set(name, handler); },
+        removeEventListener(name) { handlers.delete(name); },
+    };
     const context = vm.createContext({
         console,
+        performance: { now: () => now },
+        Date: class extends Date { static now() { return now; } },
         document: { getElementById: () => remote },
-        window: { HybridWebView: { SendRawMessage: json => messages.push(JSON.parse(json)) } },
+        window: { HybridWebView: { SendRawMessage: json => {
+            const message = JSON.parse(json);
+            (message.type === 'media-diagnostic' ? diagnostics : messages).push(message);
+        } } },
         navigator: { mediaDevices: { getUserMedia: async () => {
             const track = { enabled: true, stopped: false, stop() { this.stopped = true; } };
             tracks.push(track);
@@ -28,10 +41,19 @@ function harness() {
         RTCPeerConnection: class {
             constructor() { connections.push(this); this.connectionState = 'new'; }
             addTrack() {}
-            createDataChannel() { return {}; }
+            createDataChannel() {
+                const sent = [];
+                this.channel = {
+                    readyState: 'open',
+                    sent,
+                    send: json => sent.push(JSON.parse(json)),
+                };
+                return this.channel;
+            }
             async createOffer() { return { sdp: 'synthetic-offer' }; }
             async setLocalDescription(offer) { this.localDescription = offer; }
             async setRemoteDescription() {}
+            async getStats() { return new Map(); }
             close() { this.connectionState = 'closed'; this.onconnectionstatechange?.(); }
         },
         AudioContext: class {
@@ -48,9 +70,13 @@ function harness() {
         },
         clearTimeout: id => timers.delete(id),
     });
+    vm.runInContext(diagnosticsScript, context);
     vm.runInContext(script, context);
     return {
-        context, messages, connections, tracks, remote,
+        context, messages, diagnostics, connections, tracks, remote, handlers,
+        providerEvent(event) {
+            connections.at(-1).channel.onmessage({ data: JSON.stringify(event) });
+        },
         state(value, connection = connections.at(-1)) {
             connection.connectionState = value;
             connection.onconnectionstatechange();
@@ -60,8 +86,58 @@ function harness() {
             for (const [id, timer] of timers)
                 if (timer.at <= now) { timers.delete(id); timer.callback(); }
         },
+        elapseWithoutTimers(milliseconds) { now += milliseconds; },
     };
 }
+
+test('speech pace waits for the active reply and only updates provider audio speed', async () => {
+    const h = harness();
+    await h.context.createOffer();
+    const { sent } = h.connections[0].channel;
+    h.providerEvent({ type: 'response.created', response: { id: 'reply' } });
+    const applied = h.context.setSpeechSpeed(0.8);
+    assert.equal(sent.length, 0);
+    h.providerEvent({ type: 'response.done', response: { id: 'reply' } });
+    assert.deepEqual(sent, [{
+        type: 'session.update',
+        event_id: 'speech-pace-1',
+        session: { type: 'realtime', audio: { output: { speed: 0.8 } } },
+    }]);
+    h.providerEvent({ type: 'session.updated', session: { audio: { output: { speed: 0.8 } } } });
+    assert.equal(await applied, 'confirmed');
+});
+
+test('speech pace accepts a provider acknowledgement with floating-point rounding', async () => {
+    const h = harness();
+    await h.context.createOffer();
+    const fast = h.context.setSpeechSpeed(1.2);
+    h.providerEvent({ type: 'session.updated', session: { audio: { output: { speed: 1.2000000476837158 } } } });
+    assert.equal(await fast, 'confirmed');
+});
+
+test('speech pace rejects provider errors and times out without acknowledgement', async () => {
+    const h = harness();
+    await h.context.createOffer();
+    const fast = h.context.setSpeechSpeed(1.2);
+    h.providerEvent({ type: 'error', error: { event_id: 'speech-pace-1' } });
+    assert.equal(await fast, 'rejected');
+
+    const normal = h.context.setSpeechSpeed(1);
+    h.providerEvent({ type: 'session.updated', session: { audio: { output: { speed: 1.2 } } } });
+    h.advance(15_000);
+    assert.equal(await normal, 'unconfirmed');
+});
+
+test('hang-up discards a queued pace update rather than sending it on the next call', async () => {
+    const h = harness();
+    await h.context.createOffer();
+    h.providerEvent({ type: 'response.created', response: { id: 'old-reply' } });
+    const queued = h.context.setSpeechSpeed(0.8);
+    h.context.hangUp();
+    assert.equal(await queued, 'not-sent');
+    await h.context.createOffer();
+    assert.deepEqual(h.connections.at(-1).channel.sent, []);
+});
 
 test('disconnect gets exactly twenty seconds, including duplicate notifications', async () => {
     const h = harness();
@@ -139,4 +215,212 @@ test('late SDP completion from an ended call cannot replace or close a newer cal
     assert.equal(h.tracks[0].stopped, true);
     assert.equal(h.tracks[1].stopped, false);
     assert.notEqual(h.connections[1].connectionState, 'closed');
+});
+
+test('brief app switches mute transmission, keep playback and preserve manual mute on return', async () => {
+    const h = harness();
+    await h.context.createOffer();
+    h.providerEvent({ type: 'output_audio_buffer.started' });
+    assert.equal(h.context.setForeground(false), true);
+    assert.equal(h.tracks[0].enabled, false);
+    h.advance(3_000);
+    assert.notEqual(h.connections[0].connectionState, 'closed');
+    assert.equal(h.context.setForeground(true), true);
+    assert.equal(h.tracks[0].enabled, true);
+    h.context.setMuted(true);
+    h.context.setForeground(false);
+    h.advance(3_000);
+    h.context.setForeground(true);
+    assert.equal(h.tracks[0].enabled, false);
+    h.advance(10_000);
+    assert.notEqual(h.connections[0].connectionState, 'closed');
+});
+
+test('duplicate background events cannot extend the ten-second idle grace or enable the microphone', async () => {
+    const h = harness();
+    await h.context.createOffer();
+    h.context.setForeground(false);
+    h.advance(5_000);
+    h.context.setForeground(false);
+    h.context.setMuted(false);
+    assert.equal(h.tracks[0].enabled, false);
+    h.advance(4_999);
+    assert.equal(h.tracks[0].stopped, false);
+    h.advance(1);
+    assert.equal(h.tracks[0].stopped, true);
+    assert.deepEqual(h.messages.at(-1), { type: 'state', value: 'suspended' });
+});
+
+test('background expiry waits for audible playback, not response generation completion', async () => {
+    const h = harness();
+    await h.context.createOffer();
+    h.providerEvent({ type: 'output_audio_buffer.started' });
+    h.context.setForeground(false);
+    h.advance(10_000);
+    h.providerEvent({ type: 'response.done', response: { id: 'reply' } });
+    assert.equal(h.tracks[0].stopped, false);
+    h.providerEvent({ type: 'output_audio_buffer.stopped' });
+    assert.equal(h.tracks[0].stopped, true);
+    assert.deepEqual(h.messages.at(-1), { type: 'state', value: 'suspended' });
+});
+
+test('returning after a delayed background timer enforces the deadline before unmuting', async () => {
+    const h = harness();
+    await h.context.createOffer();
+    h.context.setForeground(false);
+    h.elapseWithoutTimers(10_000);
+    assert.equal(h.context.setForeground(true), false);
+    assert.equal(h.tracks[0].enabled, false);
+    assert.equal(h.tracks[0].stopped, true);
+});
+
+test('hang-up cancels the old background deadline before the next call', async () => {
+    const h = harness();
+    await h.context.createOffer();
+    h.context.setForeground(false);
+    h.advance(5_000);
+    h.context.hangUp();
+    await h.context.createOffer();
+    h.advance(10_000);
+    assert.equal(h.tracks[1].enabled, true);
+    assert.equal(h.tracks[1].stopped, false);
+    assert.equal(h.messages.filter(message => message.value === 'suspended').length, 0);
+});
+
+test('diagnostics correlate response events without retaining transcripts, provider IDs or error payloads', async () => {
+    const h = harness();
+    await h.context.createOffer();
+    h.context.setMuted(true);
+    h.providerEvent({ type: 'response.created', response: { id: 'private-response' } });
+    h.providerEvent({ type: 'output_audio_buffer.started', response_id: 'private-response' });
+    h.advance(1_500);
+    h.providerEvent({
+        type: 'response.output_audio_transcript.done', response_id: 'private-response',
+        item_id: 'private-item', transcript: 'private transcript',
+    });
+    h.providerEvent({ type: 'response.done', response: { id: 'private-response', status: 'completed' } });
+    h.advance(1_000);
+    h.providerEvent({ type: 'output_audio_buffer.cleared', response_id: 'private-response' });
+    h.providerEvent({ type: 'error', error: { message: 'private error', code: 'private-code' } });
+    const cleared = h.diagnostics.find(event => event.event === 'audio-cleared');
+    assert.equal(cleared.response, 1);
+    assert.equal(cleared.bufferElapsedMs, 2_500);
+    assert.equal(cleared.matchingStart, true);
+    assert.equal(cleared.microphoneMuted, true);
+    const transcript = h.diagnostics.find(event => event.event === 'transcript-done');
+    assert.equal(transcript.response, 1);
+    assert.equal(transcript.item, 1);
+    assert.equal(h.diagnostics.find(event => event.event === 'response-done').status, 'completed');
+    assert.doesNotMatch(JSON.stringify(h.diagnostics), /private/);
+    assert.equal(h.diagnostics.filter(event => event.event === 'audio-stopped').length, 0);
+});
+
+test('diagnostics report playback errors and remove listeners at hang-up', async () => {
+    const h = harness();
+    await h.context.createOffer();
+    h.remote.error = { code: 3, message: 'private browser detail' };
+    h.handlers.get('error')();
+    assert.equal(h.diagnostics.at(-1).event, 'playback-error');
+    assert.equal(h.diagnostics.at(-1).errorCode, 3);
+    assert.doesNotMatch(JSON.stringify(h.diagnostics), /private/);
+    h.context.hangUp();
+    const count = h.diagnostics.length;
+    assert.equal(h.handlers.size, 0);
+    h.advance(60_000);
+    await Promise.resolve();
+    assert.equal(h.diagnostics.length, count);
+});
+
+test('quality warnings use counter deltas and do not repeat until recovery', async () => {
+    const h = harness();
+    await h.context.createOffer();
+    let samples = 0;
+    let concealed = 0;
+    let duration = 0;
+    h.connections[0].getStats = async () => new Map([['audio', {
+        id: 'private-stream', type: 'inbound-rtp', kind: 'audio',
+        totalSamplesReceived: samples, concealedSamples: concealed, totalSamplesDuration: duration,
+        packetsReceived: samples / 960, packetsLost: 0, jitter: 0.02,
+        jitterBufferDelay: duration * 48000 * 0.04, jitterBufferEmittedCount: samples,
+    }]]);
+    async function sample(missing) {
+        samples += 96000;
+        concealed += missing;
+        duration += 2;
+        h.advance(2_000);
+        await new Promise(setImmediate);
+    }
+    await sample(0); // Establish the stream baseline.
+    await sample(4799);
+    assert.equal(h.diagnostics.filter(event => event.event === 'quality-degraded').length, 0);
+    await sample(4800);
+    await sample(4800);
+    assert.equal(h.diagnostics.filter(event => event.event === 'quality-degraded').length, 1);
+    const degraded = h.diagnostics.find(event => event.event === 'quality-degraded');
+    assert.equal(degraded.totalSamplesReceived, 96000);
+    assert.equal(degraded.concealedSamples, 4800);
+    assert.equal(degraded.jitterMs, 20);
+    assert.ok(Math.abs(degraded.bufferDelayMs - 40) < 0.001);
+    await sample(0);
+    assert.equal(h.diagnostics.filter(event => event.event === 'quality-recovered').length, 1);
+    assert.doesNotMatch(JSON.stringify(h.diagnostics), /private-stream/);
+});
+
+test('late stats from a closed call cannot contaminate the next call', async () => {
+    const h = harness();
+    await h.context.createOffer();
+    let release;
+    h.connections[0].getStats = () => new Promise(resolve => { release = resolve; });
+    h.advance(2_000);
+    h.context.hangUp();
+    await h.context.createOffer();
+    const count = h.diagnostics.length;
+    release(new Map());
+    await new Promise(setImmediate);
+    assert.equal(h.diagnostics.length, count);
+});
+
+test('unavailable stats are reported once and do not stop the voice call', async () => {
+    const h = harness();
+    await h.context.createOffer();
+    h.connections[0].getStats = async () => { throw new Error('private browser error'); };
+    h.advance(2_000);
+    await new Promise(setImmediate);
+    h.advance(2_000);
+    await new Promise(setImmediate);
+    assert.equal(h.diagnostics.filter(event => event.event === 'stats-unavailable').length, 1);
+    h.providerEvent({ type: 'output_audio_buffer.started' });
+    assert.equal(h.messages.at(-1).value, 'speaking');
+    assert.notEqual(h.connections[0].connectionState, 'closed');
+    assert.doesNotMatch(JSON.stringify(h.diagnostics), /private browser error/);
+});
+
+test('missing fields and reset counters do not manufacture quality or recovery', async () => {
+    const h = harness();
+    await h.context.createOffer();
+    let stats = {
+        id: 'audio', type: 'inbound-rtp', kind: 'audio',
+        totalSamplesReceived: 100000, concealedSamples: 10000, totalSamplesDuration: 2,
+        packetsLost: 2,
+    };
+    h.connections[0].getStats = async () => new Map([['audio', { ...stats }]]);
+    async function sample() {
+        h.advance(2_000);
+        await new Promise(setImmediate);
+    }
+    await sample();
+    stats.totalSamplesReceived += 100000;
+    stats.concealedSamples += 10000;
+    stats.totalSamplesDuration += 2;
+    await sample();
+    assert.equal(h.diagnostics.filter(event => event.event === 'quality-degraded').length, 1);
+    stats = { id: 'audio', type: 'inbound-rtp', kind: 'audio', totalSamplesReceived: 1, packetsLost: 0 };
+    await sample();
+    h.context.hangUp();
+    assert.equal(h.diagnostics.filter(event => event.event === 'quality-recovered').length, 0);
+    const quality = h.diagnostics.findLast(event => event.event === 'quality');
+    assert.equal(quality.packetsLost, -2);
+    assert.equal(Object.hasOwn(quality, 'concealedSamples'), false);
+    assert.equal(Object.hasOwn(quality, 'totalSamplesReceived'), false);
+    assert.equal(Object.hasOwn(quality, 'totalSamplesDuration'), false);
 });

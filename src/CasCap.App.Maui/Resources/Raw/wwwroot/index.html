@@ -5,6 +5,7 @@
     <title>tutorizr call</title>
     <link rel="icon" href="data:,">
     <script src="_framework/hybridwebview.js"></script>
+    <script src="audio-diagnostics.js"></script>
     <script>
         // Owns the microphone, WebRTC media and the filtered event channel. The host exchanges SDP with the
         // Agent Runtime; this page never sees tokens, instructions or tool calls.
@@ -14,6 +15,19 @@
         let reconnectTimer = null;
         const reconnectGraceMilliseconds = 20_000;
         let mediaGeneration = 0;
+        let callForeground = true;
+        let manuallyMuted = false;
+        let audioPlaying = false;
+        let backgroundTimer = null;
+        let backgroundDeadline = null;
+        const backgroundGraceMilliseconds = 10_000;
+        let events = null;
+        let diagnostics = null;
+        const activeResponses = new Set();
+        let paceChange = null;
+        let paceRequestId = 0;
+        const paceTimeoutMilliseconds = 15_000;
+        const pacePrecision = 0.001;
 
         function notify(message) {
             window.HybridWebView.SendRawMessage(JSON.stringify(message));
@@ -48,7 +62,24 @@
         }
 
         function onProviderEvent(event) {
+            diagnostics?.provider(event);
             switch (event.type) {
+                case 'response.created':
+                    activeResponses.add(event.response.id);
+                    break;
+                case 'response.done':
+                    activeResponses.delete(event.response.id);
+                    sendPendingPace();
+                    break;
+                case 'session.updated':
+                    const speed = event.session?.audio?.output?.speed;
+                    if (paceChange?.sent && typeof speed === 'number' && Math.abs(speed - paceChange.speed) < pacePrecision)
+                        finishPaceChange('confirmed');
+                    break;
+                case 'error':
+                    if (paceChange?.sent && event.error?.event_id === paceChange.id)
+                        finishPaceChange('rejected');
+                    break;
                 case 'conversation.item.input_audio_transcription.completed':
                     notify({ type: 'transcript', speaker: 'learner', text: event.transcript ?? '' });
                     break;
@@ -56,14 +87,58 @@
                     notify({ type: 'transcript', speaker: 'tutor', text: event.transcript ?? '' });
                     break;
                 case 'output_audio_buffer.started':
+                    audioPlaying = true;
                     notify({ type: 'state', value: 'speaking' });
                     break;
                 case 'output_audio_buffer.stopped':
                 case 'output_audio_buffer.cleared':
+                    audioPlaying = false;
+                    if (!finishBackgroundIfDue())
+                        notify({ type: 'state', value: 'listening' });
+                    break;
                 case 'input_audio_buffer.speech_started':
                     notify({ type: 'state', value: 'listening' });
                     break;
             }
+        }
+
+        function finishPaceChange(result) {
+            const change = paceChange;
+            if (change === null)
+                return;
+            paceChange = null;
+            clearTimeout(change.timer);
+            change.resolve(result);
+        }
+
+        function sendPendingPace() {
+            if (paceChange === null || paceChange.sent || activeResponses.size !== 0 || events?.readyState !== 'open')
+                return;
+            try {
+                events.send(JSON.stringify({
+                    type: 'session.update',
+                    event_id: paceChange.id,
+                    session: { type: 'realtime', audio: { output: { speed: paceChange.speed } } },
+                }));
+                paceChange.sent = true;
+            } catch (error) {
+                if (error.name !== 'InvalidStateError' && error.name !== 'OperationError')
+                    throw error;
+                finishPaceChange('not-sent');
+            }
+        }
+
+        function setSpeechSpeed(speed) {
+            if (![0.8, 1, 1.2].includes(speed) || events === null || events.readyState === 'closed' || paceChange !== null)
+                return 'not-sent';
+            return new Promise(resolve => {
+                paceChange = {
+                    speed, resolve, id: `speech-pace-${++paceRequestId}`, sent: false,
+                    timer: setTimeout(() => finishPaceChange(paceChange.sent ? 'unconfirmed' : 'not-sent'),
+                        paceTimeoutMilliseconds),
+                };
+                sendPendingPace();
+            });
         }
 
         // Returns the SDP offer, or null when the microphone or peer connection cannot start.
@@ -81,13 +156,18 @@
                 microphone = stream;
                 const connection = new RTCPeerConnection();
                 peer = connection;
+                const remote = document.getElementById('remote');
+                diagnostics = createAudioDiagnostics(connection, remote, generation, notify);
                 connection.ontrack = event => {
-                    if (peer === connection)
-                        document.getElementById('remote').srcObject = event.streams[0];
+                    if (peer === connection) {
+                        remote.srcObject = event.streams[0];
+                        diagnostics?.track(event.track);
+                    }
                 };
                 connection.onconnectionstatechange = () => {
                     if (peer !== connection)
                         return;
+                    diagnostics?.emit('connection-state', { status: connection.connectionState });
                     if (connection.connectionState === 'disconnected') {
                         if (reconnectTimer !== null)
                             return;
@@ -109,7 +189,17 @@
                 };
                 microphone.getTracks().forEach(track => peer.addTrack(track, microphone));
                 meter = startMeter(microphone);
-                peer.createDataChannel('oai-events').onmessage = message => {
+                const channel = connection.createDataChannel('oai-events');
+                events = channel;
+                channel.onopen = () => {
+                    if (events === channel)
+                        sendPendingPace();
+                };
+                channel.onclose = () => {
+                    if (events === channel)
+                        finishPaceChange(paceChange?.sent ? 'unconfirmed' : 'not-sent');
+                };
+                channel.onmessage = message => {
                     if (peer === connection)
                         onProviderEvent(JSON.parse(message.data));
                 };
@@ -117,7 +207,7 @@
                 return peer === connection ? connection.localDescription.sdp : null;
             } catch (error) {
                 if (generation === mediaGeneration) {
-                    console.error(error);
+                    diagnostics?.emit('media-error');
                     hangUp();
                 }
                 return null;
@@ -130,18 +220,64 @@
                 await connection.setRemoteDescription({ type: 'answer', sdp: sdp });
                 return peer === connection;
             } catch (error) {
-                console.error(error);
+                if (peer === connection)
+                    diagnostics?.emit('media-error');
                 return false;
             }
         }
 
         function setMuted(muted) {
-            microphone?.getAudioTracks().forEach(track => { track.enabled = !muted; });
+            manuallyMuted = muted;
+            updateMicrophone();
+            diagnostics?.emit('microphone-state');
+            return true;
+        }
+
+        function updateMicrophone() {
+            microphone?.getAudioTracks().forEach(track => { track.enabled = callForeground && !manuallyMuted; });
+        }
+
+        function finishBackgroundIfDue() {
+            if (callForeground || backgroundDeadline === null || Date.now() < backgroundDeadline || audioPlaying)
+                return false;
+            notify({ type: 'state', value: 'suspended' });
+            hangUp();
+            return true;
+        }
+
+        function setForeground(foreground) {
+            if (peer === null)
+                return false;
+            // Enforce the deadline on return too, in case Android delayed a background timer.
+            if (foreground && finishBackgroundIfDue())
+                return false;
+            callForeground = foreground;
+            updateMicrophone();
+            diagnostics?.emit('foreground-state', { foreground });
+            if (foreground) {
+                clearTimeout(backgroundTimer);
+                backgroundTimer = null;
+                backgroundDeadline = null;
+            } else if (backgroundDeadline === null) {
+                backgroundDeadline = Date.now() + backgroundGraceMilliseconds;
+                backgroundTimer = setTimeout(finishBackgroundIfDue, backgroundGraceMilliseconds);
+            }
             return true;
         }
 
         function hangUp() {
+            diagnostics?.stop();
+            diagnostics = null;
             mediaGeneration++;
+            finishPaceChange(paceChange?.sent ? 'unconfirmed' : 'not-sent');
+            activeResponses.clear();
+            events = null;
+            clearTimeout(backgroundTimer);
+            backgroundTimer = null;
+            backgroundDeadline = null;
+            callForeground = true;
+            manuallyMuted = false;
+            audioPlaying = false;
             clearTimeout(reconnectTimer);
             reconnectTimer = null;
             meter?.stop();

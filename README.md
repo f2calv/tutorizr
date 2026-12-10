@@ -1,34 +1,38 @@
 # tutorizr
 
-tutorizr is a subject-agnostic, agentic tutor built on the [Agentizr agent runtime](https://github.com/f2calv/agentizr).
-The tutor is an Agentizr agent: its teaching behaviour, model and session live in an agent definition
-published to the runtime, so the same host can tutor any language, school subject, hobby or skill by
-publishing a different definition. tutorizr supplies the parts a runtime does not own: the channels
-a learner reaches the tutor through and the learner-progress tools the tutor calls.
+tutorizr is a language-agnostic language-learning app powered by realtime AI models through the
+[Agentizr agent runtime](https://github.com/f2calv/agentizr). Its teaching behaviour, language,
+model and session live in a tutor agent definition published to the runtime, rather than being
+hardcoded in the application. tutorizr supplies the live voice client and learner-progress tools.
 
-- **Chat and voice notes:** a .NET 11 host relays a Signal group's conversation, including transcribed
-  voice notes, to the runtime through the [Comms pipeline](https://github.com/f2calv/signalizr/blob/1.3.0/src/CasCap.Comms.AI/README.md).
+- **Admin/debug chat:** a .NET 11 host relays a Signal group's conversation, including transcribed
+  voice notes, to the runtime through the [Comms pipeline](https://github.com/f2calv/signalizr/blob/1.3.2/src/CasCap.Comms.AI/README.md).
+  Signal is not a learner identity and cannot access learner progress.
 - **Learner progress:** the same host exposes learner-progress tools over Model Context Protocol (MCP),
-  backed by Redis, which the runtime calls during a lesson.
+  backed by per-login Redis keys, which the runtime calls during a voice lesson.
 - **Live voice:** a .NET 11 MAUI client for Android and Windows holds continuous, interruptible voice calls through Agentizr's
   brokered realtime calls ([agentizr#29](https://github.com/f2calv/agentizr/pull/29)): the runtime applies
   the tutor definition and runs its tools, while audio flows over WebRTC between the client and Azure OpenAI.
 
-The first example tutor is a German language tutor, and today's learner tools model language
-learning: levels on the CEFR scale, spaced-repetition vocabulary and categorised mistakes. Nothing in
-the runtime integration, channels or voice path is specific to German or to languages. This
-repository ships no tutor definition, model, word lists or exam material.
+The first example tutor teaches German; the application is not tied to German or any one language.
+Its learner tools model language learning: CEFR levels, spaced-repetition vocabulary and categorised
+mistakes. Realtime voice currently uses Azure OpenAI through Agentizr. This repository ships no
+tutor definition, model, word lists or exam material.
 
 ## Projects
 
 | Unit | Purpose | Availability |
 | --- | --- | --- |
 | [Application host](src/CasCap.App.Server/README.md) | Signal communications and authenticated learner MCP tools | Release uses published packages; Debug uses adjacent sources |
-| [Host tests](src/CasCap.App.Server.Tests/README.md) | Offline tool, scheduling and annotation checks | 15 methods, 22 source-declared cases |
+| [Host tests](src/CasCap.App.Server.Tests/README.md) | Offline tool, scheduling, identity, diagnostics and MCP transport checks | 47 methods, 71 source-declared cases |
 | [Live voice client](src/CasCap.App.Maui/Pages/ConversationPage.xaml.cs) | .NET MAUI on Android and Windows; New, optional Resume, Mute and End, foreground keep-awake and bounded WebRTC recovery | Resume requires matching runtime changes; see [voice lifecycle](docs/architecture.md#voice-call-lifecycle) |
 | [Kubernetes chart](charts/tutorizr/README.md) | Single-subscriber workload configuration | Published OCI chart; authentication required; defaults to zero replicas |
 
 ## Run the Learner Tools Locally
+
+For the planned **0.3.0** upgrade from 0.2.1, follow the
+[learner-login, access and progress migration](docs/authentication.md#upgrading-from-021-to-030)
+before connecting an existing deployment.
 
 Use a stable .NET 11 SDK and the [local Compose dependency](docker-compose.yml), or an existing dedicated
 development Redis instance. Release builds resolve every dependency from
@@ -59,7 +63,10 @@ $env:ASPNETCORE_ENVIRONMENT = "Development"
 dotnet run --project .\src\CasCap.App.Server\CasCap.App.Server.csproj --configuration Debug --no-launch-profile -- --urls http://localhost:5080
 ```
 
-An MCP client can then connect to `http://localhost:5080/mcp` with HTTP Basic authentication.
+An MCP client can then discover tools at `http://localhost:5080/mcp` with HTTP Basic authentication.
+Learner invocations also require trusted runtime login context; see the
+[ownership contract](docs/authentication.md#runtime-to-tutor-host). For offline persistence verification,
+use the [synthetic MCP tests](src/CasCap.App.Server.Tests/README.md#running), not an existing learner's account.
 `/healthz` is anonymous. This path starts no Signal subscriber and requires no cloud provider.
 The [host README](src/CasCap.App.Server/README.md) gives the tool contract, configuration precedence
 and full chat prerequisites.
@@ -68,17 +75,23 @@ and full chat prerequisites.
 
 Use a stable .NET 11 SDK with MAUI 11 tooling. The client targets `net11.0-android` (minimum API 29)
 and, on Windows only, `net11.0-windows10.0.19041.0` as an unpackaged development app. Its direct
-MAUI Controls dependency is `11.0.10`; Microsoft Extensions dependencies use `11.0.0`.
+MAUI Controls dependency is held at `11.0.10`; Microsoft Extensions dependencies use `11.0.1`.
 
 The voice client needs a runtime that brokers realtime calls and a public client registration, as
 described in the [authentication guide](docs/authentication.md#voice-client-sign-in). Release builds
-use the published `CasCap.AgentRuntime.Client` `1.7.0`, including realtime conversation continuity; Debug builds use
-an adjacent Agentizr checkout.
+use the published `CasCap.AgentRuntime.Client` `1.8.1`; Debug builds use an adjacent Agentizr checkout.
+This pin includes agent discovery, login-owned tool context and optional tool-activity contracts.
 
-- **Windows:** set the settings in user secrets, then start the `Windows Machine` profile.
+- **Windows:** set the settings in user secrets, or use the [Debug-only local JSON overlay](docs/authentication.md#client-configuration),
+  then start the `Windows Machine` profile.
 - **Android:** deploy a Debug build to an emulator or phone, or build a sideload APK with
   `./build-apk.ps1 -Install` when packaging and device deployment are intended. Enter the settings on the app's
   **Settings** tab.
+  For unpublished adjacent sources, use `./build-apk.ps1 -Configuration Debug` with an updated
+  shared APK helper; Release remains the default. Set an optional local output folder in
+  `build-apk.local.psd1` using the [example](build-apk.local.psd1.example); `-OutputDirectory`
+  overrides it. The signed APK is copied there after local staging. Both platforms share speech pace, capability
+  checks and Technical Log. Windows-local JSON settings are never included in the APK.
 
 ## System Context
 
@@ -94,12 +107,12 @@ flowchart LR
     classDef person fill:#ede9fe,stroke:#6d28d9,color:#2e1065
     classDef external fill:#fef3c7,stroke:#d97706,color:#78350f
 
-    learners([Learners in a Signal group]):::person <-->|Signal| gateway[Signal gateway]:::external
+    admins([Administrators in a Signal group]):::person <-->|Signal| gateway[Signal gateway]:::external
     voiceLearner([Learner on a phone or PC]):::person <-->|speech| client
     gateway -->|"gRPC deliveries"| tutorizr[tutorizr<br/>tutor host]:::system
     tutorizr -->|"REST replies"| gateway
     tutorizr -->|"streamed agent runs"| runtime[Agentizr agent runtime<br/>tutor definition, sessions]:::external
-    runtime -->|"learner tools over MCP"| tutorizr
+    runtime -->|"MCP tools; learner calls carry login context"| tutorizr
     tutorizr -.->|"optional transcription and speech"| speech[Speech providers]:::external
     client[tutorizr live voice client<br/>proof of concept]:::system <-->|"realtime audio"| realtime[Azure OpenAI realtime model]:::external
     client -->|"call setup and hang-up"| runtime
@@ -111,22 +124,23 @@ subscriber for the group, with non-overlapping rollouts. When both features are 
 also exposes the shared poll tools; MCP-only mode exposes just the seven learner tools.
 
 The live voice client sends its WebRTC offer and optional voice-conversation reference to Agentizr's
-brokered realtime calls; the runtime applies the tutor definition and calls the same learner tools
-as the chat path. The [voice lifecycle](docs/architecture.md#voice-call-lifecycle) explains connection
+brokered realtime calls; the runtime applies the tutor definition and calls login-owned learner tools.
+Signal remains an admin/debug path without learner ownership.
+The [voice lifecycle](docs/architecture.md#voice-call-lifecycle) explains connection
 recovery, screen changes and explicit resumption.
 
-## Subjects and the Example Tutor
+## Languages and the Example Tutor
 
-| Layer | Subject-specific? | Where it is defined |
+| Layer | Tied to a particular language? | Where it is defined |
 | --- | --- | --- |
-| Teaching behaviour, persona and curriculum | Yes, per tutor | The tutor's Agentizr agent definition, published with [`IAgentDefinitionAdminClient`](https://github.com/f2calv/agentizr/blob/1.7.0/src/CasCap.AgentRuntime.Client/Abstractions/IAgentDefinitionAdminClient.cs) |
-| Conversation turns and sessions | No | [`IAgentRuntimeClient`](https://github.com/f2calv/agentizr/blob/1.7.0/src/CasCap.AgentRuntime.Client/Abstractions/IAgentRuntimeClient.cs), called by the [Comms responder](https://github.com/f2calv/signalizr/blob/1.3.0/src/CasCap.Comms/Abstractions/ICommsResponder.cs) |
-| Chat, voice notes and live voice | No | Signal through [signalizr](https://github.com/f2calv/signalizr); speech through [`IVoiceTranscriptionService`](https://github.com/f2calv/CasCap.Api.Voice/blob/0.3.0/src/CasCap.Api.Voice/Abstractions/IVoiceTranscriptionService.cs) and [`IVoiceSynthesisService`](https://github.com/f2calv/CasCap.Api.Voice/blob/0.3.0/src/CasCap.Api.Voice/Abstractions/IVoiceSynthesisService.cs); the live voice client |
-| Learner-progress tools | Language learning today | [`TutorMcpQueryService`](src/CasCap.App.Server/Services/TutorMcpQueryService.cs) over [`ILearnerStore`](src/CasCap.App.Server/Abstractions/ILearnerStore.cs): CEFR levels, spaced-repetition terms and mistakes |
+| Teaching behaviour, persona and curriculum | Yes, per tutor | The tutor's Agentizr agent definition, published with [`IAgentDefinitionAdminClient`](https://github.com/f2calv/agentizr/blob/1.8.1/src/CasCap.AgentRuntime.Client/Abstractions/IAgentDefinitionAdminClient.cs) |
+| Conversation turns and sessions | No | [`IAgentRuntimeClient`](https://github.com/f2calv/agentizr/blob/1.8.1/src/CasCap.AgentRuntime.Client/Abstractions/IAgentRuntimeClient.cs), called by the [Comms responder](https://github.com/f2calv/signalizr/blob/1.3.2/src/CasCap.Comms/Abstractions/ICommsResponder.cs) |
+| Chat, voice notes and live voice | No | Signal through [signalizr](https://github.com/f2calv/signalizr); speech through [`IVoiceTranscriptionService`](https://github.com/f2calv/CasCap.Api.Voice/blob/0.3.1/src/CasCap.Api.Voice/Abstractions/IVoiceTranscriptionService.cs) and [`IVoiceSynthesisService`](https://github.com/f2calv/CasCap.Api.Voice/blob/0.3.1/src/CasCap.Api.Voice/Abstractions/IVoiceSynthesisService.cs); the live voice client |
+| Learner-progress tools | No; designed for language learning | [`TutorMcpQueryService`](src/CasCap.App.Server/Services/TutorMcpQueryService.cs) over [`ILearnerStore`](src/CasCap.App.Server/Abstractions/ILearnerStore.cs): CEFR levels, spaced-repetition terms and mistakes |
 
-Spaced repetition and mistake tracking suit any subject with facts to recall, such as a second
-language, anatomy terms or chess openings. The CEFR level scale is language-specific; a tutor for
-another kind of subject uses the tools without relying on levels, or needs a further tool set.
+The learner tools track vocabulary practice, recurring language mistakes and estimated proficiency
+on the CEFR scale. CEFR is language-specific, not German-specific; the target level is configurable.
+Language and curriculum belong to the tutor definition, while the host persists learner progress.
 
 ## Voice and Data Boundaries
 
@@ -145,9 +159,39 @@ The separate communications pipeline can disclose content to the operator's moni
 
 The live voice client streams microphone audio to Azure OpenAI only while a session is active and
 shows transcripts transiently. It neither logs nor stores audio or transcripts on the device.
+The Tutor page distinguishes learner and tutor messages, shows concise connection progress and an
+elapsed timer from audio connection until hang-up (including reconnecting time). Use **Copy** on a
+message or **Copy conversation** in the page menu to copy visible text without speaker prefixes.
+**Show my transcript** is off by default; hidden learner messages remain in memory and can be shown
+later. **Clear messages** clears both visible and hidden messages, not the ongoing call or retained Resume context. Clipboard
+content leaves the app's transient transcript boundary; clear it when using a shared device.
+Each bubble shows the device-local time when its completed transcript arrived, as `HH:mm:ss`; copied text
+does not include the time.
+On Android, the client requests microphone and notification permission and starts a foreground
+service for each lesson when notification permission is granted. Its ongoing notification offers
+Mute and End, and Android media controls offer microphone mute/unmute and end actions on supported
+lock screens. Muting does not stop tutor audio. Lock-screen availability depends on the device and
+its notification settings. The microphone can remain on while the screen is locked or another app is
+visible. This WebView-based background mode is
+experimental and requires physical-device validation: Android or the WebView can still interrupt
+the call. If lesson notifications are disabled, Android falls back to foreground-only calls. On Windows,
+brief app switches pause the microphone and allow a ten-second return
+grace period. See the [voice lifecycle](docs/architecture.md#voice-call-lifecycle).
+
+During a call, **Speech pace** offers Slow (0.8x), Normal (1.0x), and Fast (1.2x).
+Tutorizr highlights your selection and requests the change between replies. If the provider
+doesn't confirm a sent request, the selection remains highlighted but is marked as not verified.
+The setting applies only to the current call and does not change the tutor's language level.
 Optional Resume retains bounded conversation text in Agentizr for 24 hours, with caller isolation;
-it stores only an opaque reference on the device. Retention is off by default and unavailable for
+it stores an opaque reference and the retention choice on the device. Retention is off by default,
+stays selected across restarts until changed, and is unavailable for
 knowledge-enabled calls. See the [retention boundaries](docs/architecture.md#optional-conversation-continuity).
+The Technical Log stores up to 25 call setup results and 200 content-free audio diagnostic events
+on the device until cleared, with no audio or transcript recording. See the
+[diagnostic measurements and limitations](docs/architecture.md#optional-conversation-continuity).
+Its separate
+tool-activity switch is off on launch and enables live, payload-free metadata for the next call;
+that activity stays in memory only. Android app data, including preferences, is removed on uninstall.
 
 ## License
 

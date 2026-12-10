@@ -1,26 +1,41 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:CasCap.Models"
+             xmlns:views="clr-namespace:CasCap.Views"
              x:Class="CasCap.Pages.ConversationPage"
              Title="Tutor">
-    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto" Padding="24" RowSpacing="16">
-        <Label Text="Live tutor" Style="{StaticResource PageTitleLabelStyle}" SemanticProperties.HeadingLevel="Level1" />
-        <Label Grid.Row="1" Style="{StaticResource IntroLabelStyle}"
-               Text="Voice streams to Azure OpenAI through Agentizr. The screen stays awake during foreground calls. Optional Resume retains bounded conversation text on the server for 24 hours, never audio or device transcripts." />
-        <VerticalStackLayout Grid.Row="2" Spacing="4">
-            <Label x:Name="StateLabel" Style="{StaticResource SectionTitleLabelStyle}" />
+    <ContentPage.ToolbarItems>
+        <ToolbarItem x:Name="CopyConversationItem" Text="Copy conversation"
+                     Order="Secondary" Clicked="OnCopyConversationClicked" IsEnabled="False" />
+        <ToolbarItem x:Name="ClearMessagesItem" Text="Clear messages"
+                     Order="Primary" Clicked="OnClearMessagesClicked" IsEnabled="False" />
+    </ContentPage.ToolbarItems>
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Padding="24" RowSpacing="16">
+        <VerticalStackLayout Spacing="4">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Label x:Name="StateLabel" Style="{StaticResource SectionTitleLabelStyle}" />
+                <Label Grid.Column="1" x:Name="ElapsedLabel" IsVisible="False"
+                       VerticalOptions="Center" SemanticProperties.Description="Elapsed call time" />
+            </Grid>
             <HorizontalStackLayout x:Name="MicrophoneIndicator" Spacing="8" IsVisible="False">
                 <Ellipse x:Name="MicrophoneDot" WidthRequest="14" HeightRequest="14" Fill="Gray" VerticalOptions="Center" />
                 <Label x:Name="MicrophoneLabel" VerticalOptions="Center" />
             </HorizontalStackLayout>
             <Label x:Name="DetailLabel" Style="{StaticResource IntroLabelStyle}" />
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                <Switch x:Name="RememberConversationSwitch" />
-                <Label Grid.Column="1" Text="Allow 24-hour conversation resume (not available with knowledge tools)"
-                       VerticalOptions="Center" />
-            </Grid>
+            <Button x:Name="CopyErrorButton" Text="Copy error" Clicked="OnCopyErrorClicked"
+                    IsVisible="False" HorizontalOptions="Start" />
+            <VerticalStackLayout x:Name="SpeechPaceControls" Spacing="4" IsVisible="False">
+                <Label Text="Speech pace" />
+                <HorizontalStackLayout Spacing="8">
+                    <Button x:Name="SlowPaceButton" Text="Slow" Clicked="OnSpeechPaceClicked" />
+                    <Button x:Name="NormalPaceButton" Text="Normal" Clicked="OnSpeechPaceClicked" />
+                    <Button x:Name="FastPaceButton" Text="Fast" Clicked="OnSpeechPaceClicked" />
+                </HorizontalStackLayout>
+                <Label x:Name="SpeechPaceLabel" />
+            </VerticalStackLayout>
         </VerticalStackLayout>
-        <Grid Grid.Row="3" ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
+        <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
             <Button x:Name="StartButton" Text="New" Clicked="OnStartClicked"
                     SemanticProperties.Hint="Signs you in if needed and starts a live call with the tutor" />
             <Button Grid.Column="1" x:Name="ResumeButton" Text="Resume" Clicked="OnResumeClicked"
@@ -30,11 +45,37 @@
             <Button Grid.Column="3" x:Name="EndButton" Text="End" Clicked="OnEndClicked"
                     SemanticProperties.Hint="Ends the call and releases the microphone" />
         </Grid>
-        <ScrollView Grid.Row="4" x:Name="TranscriptScroll">
-            <Label x:Name="TranscriptLabel" />
-        </ScrollView>
+        <Grid Grid.Row="2" ColumnDefinitions="Auto,*" ColumnSpacing="8">
+            <Switch x:Name="ShowLearnerTranscriptSwitch" Toggled="OnShowLearnerTranscriptToggled"
+                    SemanticProperties.Description="Show my transcript"
+                    SemanticProperties.Hint="Shows or hides your transcribed messages in this conversation" />
+            <Label Grid.Column="1" Text="Show my transcript" VerticalOptions="Center" />
+        </Grid>
+        <CollectionView Grid.Row="3" x:Name="TranscriptView" SelectionMode="None"
+                        ItemsUpdatingScrollMode="KeepLastItemInView">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:TranscriptMessage">
+                    <Grid>
+                        <Border Margin="0,4,12,4" Padding="12" StrokeThickness="0"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource TutorBubbleLight}, Dark={StaticResource TutorBubbleDark}}">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="12" />
+                            </Border.StrokeShape>
+                            <Border.Triggers>
+                                <DataTrigger TargetType="Border" Binding="{Binding IsLearner}" Value="True">
+                                    <Setter Property="Margin" Value="12,4,0,4" />
+                                    <Setter Property="BackgroundColor"
+                                            Value="{AppThemeBinding Light={StaticResource LearnerBubbleLight}, Dark={StaticResource LearnerBubbleDark}}" />
+                                </DataTrigger>
+                            </Border.Triggers>
+                            <views:TranscriptMessageLayout CopyClicked="OnCopyMessageClicked" />
+                        </Border>
+                    </Grid>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
         <!-- Hosts the WebRTC media engine; it has no visible content. -->
-        <HybridWebView Grid.Row="5" x:Name="CallView" HeightRequest="1"
+        <HybridWebView Grid.Row="4" x:Name="CallView" HeightRequest="1"
                        RawMessageReceived="OnCallViewRawMessageReceived"
                        WebViewInitialized="OnCallViewInitialized" />
     </Grid>

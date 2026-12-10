@@ -1,11 +1,36 @@
 # Authentication
 
-tutorizr has three authenticated connections: the live voice client signs a learner in and calls the
+tutorizr's realtime language-learning path has three authenticated connections: the live voice
+client signs a learner in and calls the
 Agentizr runtime for them, the tutor host calls the runtime as itself, and the runtime calls the
 host's learner tools. This page covers the tutorizr side of each. The runtime side, including how a
 token is mapped to a tenant and which permission each endpoint needs, is described in
 [Agentizr's authentication guide](https://github.com/f2calv/agentizr/blob/main/docs/authentication.md).
 Every identifier on this page is a placeholder.
+
+## Upgrading From 0.2.1 To 0.3.0
+
+0.3.0 introduces login-owned learner progress. Upgrade the runtime and tutor host together:
+the host pins Agent Runtime contracts/client `1.8.1`, Azure authentication `2.1.1`, Common `5.3.0`
+and Comms AI `1.3.2`. The Comms graph also consumes Voice `0.3.1`.
+
+- Register the public voice client and grant delegated `agent.realtime` access for each intended
+  learner. Allow the client registration in the runtime's tutor tenant. Learners sign in before
+  starting a lesson; a Signal account, device or shared host credential does not identify them.
+- Configure the runtime's trusted learner-tool source with `callerIdentityEnabled: true`,
+  matching endpoint Basic credentials and explicit tool allowlists. Calls without authenticated
+  login context fail before reading or writing progress, even when Basic authentication succeeds.
+- Replace custom learner-key settings with the four patterns ending in `:{learner}` described
+  below. Unqualified shared-key patterns fail configuration validation.
+- **Old shared-key progress is not automatically attributed to authenticated learners.**
+  Existing shared records remain untouched and unused. Each login initially sees a separate empty
+  profile unless its login-qualified records already exist; there is no shared-profile fallback.
+  Any historical attribution requires a separate, explicitly authorized migration after ownership
+  has been established. This upgrade performs no production data migration or deletion.
+
+An existing runtime registration may need additional consent for opted-in knowledge calls;
+ordinary voice calls still request only the configured realtime scope. Offline tests and native
+builds do not establish live consent, caller authorization or device audio behavior.
 
 ## Overview
 
@@ -97,6 +122,26 @@ validated when the first call starts. On Windows they are read from .NET user se
 which stores them in app preferences, so an APK built in public CI carries none of them. None of these
 values is a secret, but they identify a directory and a registration, so keep them out of tracked files.
 
+Windows Debug also uses the shared
+[`AddStandardConfiguration`](https://github.com/f2calv/CasCap.Common/blob/main/src/CasCap.Common.Configuration/Extensions/ConfigurationBuilderExtensions.cs)
+loader. Its client-local base file is empty; it does not load the server's root settings.
+Copy [the placeholder example](../src/CasCap.App.Maui/appsettings.Local.Development.json.example)
+to `src/CasCap.App.Maui/appsettings.Local.Development.json` and replace every placeholder with
+the approved voice-client registration and runtime settings:
+
+```powershell
+Copy-Item .\src\CasCap.App.Maui\appsettings.Local.Development.json.example .\src\CasCap.App.Maui\appsettings.Local.Development.json
+```
+
+The local file is gitignored and copied only to Windows Debug build output, never to publish
+output, NuGet packages or Android assets. Do not distribute the Debug output directory.
+The standard loader applies JSON sources first, then user secrets and unprefixed environment
+variables; `tutorizr__` environment variables are added last and override all earlier sources.
+An optional client-local `appsettings.Local.json` can supply overrides shared across environments.
+Rebuild and restart after changing a local file; cached clients do not support live settings changes.
+Windows Release keeps its existing user-secret and prefixed-environment configuration path.
+No client secret, password, certificate or realtime provider key belongs in this client.
+
 | Key | Purpose |
 | --- | --- |
 | `TutorClientConfig:TenantId` | Directory of the public client registration |
@@ -168,7 +213,23 @@ The `Mcp` role exposes the learner tools at `/mcp`. The endpoint requires Basic 
 `CasCap:ApiAuthConfig` and rejects any request with an `Origin` header with `403`, because the
 runtime sends none and a browser always does. The runtime holds the matching credential as a
 tenant MCP credential and sends it only on calls to this host, both for chat runs and for realtime
-call tools.
+call tools. Learner calls additionally require a login identity captured by the runtime during
+realtime call setup, independently of conversation retention.
+
+Enable `callerIdentityEnabled: true` on the learner `ToolSource` in the runtime definition, with
+its endpoint credential and explicit learner-tool allowlists. This is opt-in per trusted source;
+the runtime does not send caller identity to other MCP endpoints. It requires validated delegated
+`scp`, issuer and subject claims, preferring Entra `oid` over client-specific `sub`. The runtime
+hashes a versioned, unambiguous tuple of app tenant, issuer and subject into a lowercase SHA-256
+`X-AgentRuntime-Caller-Id` header, captured once for the call. The login is not a tool argument,
+email address, conversation ID or device ID.
+
+Tutorizr trusts this header only after Basic authentication and requires exactly one 64-character
+lowercase hex value. The runtime credential is the assertion trust boundary: anyone holding it
+can impersonate a caller, so keep it secret and use HTTPS outside isolated loopback.
+Each Redis key ends with this opaque identity. Missing identity fails the learner tool before any
+learner data command; there is no shared profile fallback. Signal's machine identity is admin/debug-only
+and cannot access learner state. Old shared keys are left untouched and unused.
 
 ```mermaid
 sequenceDiagram
@@ -177,17 +238,21 @@ sequenceDiagram
     participant Mcp as Tutor host /mcp
     participant Tools as Learner tools
 
-    Runtime->>Mcp: Tool call, Authorization: Basic credentials
+    Runtime->>Mcp: Tool call, Basic credentials and opaque login context
     alt Credentials invalid
         Mcp-->>Runtime: 401 Unauthorized
     else Origin header present
         Mcp-->>Runtime: 403 Forbidden
     else Authorized
-        Mcp->>Tools: Invoke tool
-        Tools-->>Mcp: Structured result
-        Mcp-->>Runtime: Tool result
+        alt Learner identity missing or malformed
+            Mcp-->>Runtime: Learner tool error; no learner data access
+        else Valid learner identity
+            Mcp->>Tools: Invoke tool with request-owned learner context
+            Tools-->>Mcp: Structured result
+            Mcp-->>Runtime: Tool result
+        end
     end
 ```
 
-The tools trust the runtime to have authorized the learner or the chat group; they never log
+The tools trust the runtime to have authorized the login; they never log
 learner content, and they bound list sizes and text lengths themselves.

@@ -15,12 +15,16 @@ Everything below is specific to this repository.
 - Use the .NET 11 SDK selected in `global.json` and C# 15. The server and its application-only
   tests remain single-targeted on .NET 11.
 - Keep the voice client on `net11.0-android` with minimum API 29, application ID
-  `io.github.f2calv.tutorizr` and MAUI `11.0.10`. Add the unpackaged
+  `io.github.f2calv.tutorizr` and the MAUI baseline held below. Add the unpackaged
   `net11.0-windows10.0.19041.0` target only on Windows for development. Keep its existing
   permissions and device-entered configuration; never package sign-in or runtime settings.
-- tutorizr is a subject-agnostic tutor on the Agentizr agent runtime; the German language tutor is
-  only the first example. Keep subject-specific wording out of the host, channels, voice path and
-  documentation; only the learner tool set may model a subject family, and it says so explicitly.
+- Windows Debug uses the shared `CasCap.Common.Configuration` loader with client-local
+  `appsettings.Local*.json` overlays. Keep them gitignored and excluded from publish, pack and
+  Android output; do not link the server's root settings into the voice client.
+- tutorizr is a language-agnostic language-learning app powered by realtime AI models through
+  the Agentizr agent runtime; German is only the first example. Keep language and curriculum
+  in the tutor definition, not hardcoded in the host or voice path. CEFR proficiency, vocabulary
+  practice and language-mistake tracking are intentional learner-tool concepts.
 - tutorizr is a Comms host for one Agent Runtime tenant. It owns the tutor's MCP tools and its
   learner store; the Agent Runtime owns definitions, providers, sessions and credentials.
 - Keep the tutor's teaching behaviour in its Agent Runtime definition, not in host code. Tools
@@ -35,6 +39,12 @@ Everything below is specific to this repository.
 - Fail a tool with `McpException` rather than returning an empty default, and bound list sizes
   and text lengths server-side.
 - Never log learner content: vocabulary, mistakes, transcripts or chat text.
+
+## Package Holds
+
+- Keep `Microsoft.Maui.Controls` at `11.0.10` for the approved client platform baseline.
+  Reassess in a dedicated MAUI upgrade with native Android and Windows validation; newer stable
+  Controls releases are not an automatic release-train update.
 
 ## Content
 
