@@ -4,7 +4,7 @@ Offline .NET 11 tests for the tutorizr host, plus one separately gated live boot
 xUnit v3 on Microsoft.Testing.Platform. The tool and scheduling tests use an in-memory store without a running
 web host, Redis instance, Signal gateway or Agentizr runtime. The separate host-startup test loads
 application configuration and is explicitly live and opt-in. MCP integration
-tests use a temporary loopback host, synthetic Basic credentials and an offline Redis command fixture.
+tests use a temporary loopback host, per-test generated Basic credentials and an offline Redis command fixture.
 
 ## Tests
 

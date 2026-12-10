@@ -140,29 +140,32 @@ function createAudioDiagnostics(connection, remote, call, notify) {
         return { streams, ...totals };
     }
 
+    function reportQuality(snapshot) {
+        latestQuality = { ...snapshot, sampledAt: performance.now() };
+        if (statsFailed) {
+            emit('stats-recovered');
+            statsFailed = false;
+        }
+        // A warning indicates concealed receive samples, not a proven audible cutoff.
+        const comparable = snapshot.totalSamplesDuration >= 1 && snapshot.totalSamplesReceived > 0
+            && Number.isFinite(snapshot.concealedSamples);
+        const bad = comparable && snapshot.concealedSamples / snapshot.totalSamplesReceived >= 0.05;
+        const changed = comparable && bad !== degraded;
+        const reportDue = performance.now() - lastQualityReport >= 30_000;
+        if (changed || reportDue) {
+            emit(changed ? bad ? 'quality-degraded' : 'quality-recovered' : 'quality', snapshot);
+            if (comparable)
+                degraded = bad;
+            lastQualityReport = performance.now();
+        }
+    }
+
     async function sample() {
         try {
             const report = await connection.getStats();
             if (stopped)
                 return;
-            const snapshot = quality(report);
-            latestQuality = { ...snapshot, sampledAt: performance.now() };
-            if (statsFailed) {
-                emit('stats-recovered');
-                statsFailed = false;
-            }
-            // A warning indicates concealed receive samples, not a proven audible cutoff.
-            const comparable = snapshot.totalSamplesDuration >= 1 && snapshot.totalSamplesReceived > 0
-                && Number.isFinite(snapshot.concealedSamples);
-            const bad = comparable && snapshot.concealedSamples / snapshot.totalSamplesReceived >= 0.05;
-            const changed = comparable && bad !== degraded;
-            const reportDue = performance.now() - lastQualityReport >= 30_000;
-            if (changed || reportDue) {
-                emit(changed ? bad ? 'quality-degraded' : 'quality-recovered' : 'quality', snapshot);
-                if (comparable)
-                    degraded = bad;
-                lastQualityReport = performance.now();
-            }
+            reportQuality(quality(report));
         } catch {
             if (!stopped && !statsFailed) {
                 emit('stats-unavailable');

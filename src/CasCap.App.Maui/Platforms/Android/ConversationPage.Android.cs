@@ -40,9 +40,9 @@ public sealed partial class ConversationPage
         return true;
     }
 
-    private partial void StopBackgroundCall() => LessonForegroundService.Stop();
+    partial void StopBackgroundCall() => LessonForegroundService.Stop();
 
-    private partial void UpdateBackgroundCallMute(bool muted) => LessonForegroundService.SetMuted(muted);
+    partial void UpdateBackgroundCallMute(bool muted) => LessonForegroundService.SetMuted(muted);
 
     private async void OnBackgroundCallAction(string action)
     {

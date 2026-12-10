@@ -17,7 +17,4 @@ public sealed partial class ConversationPage
 
     private partial Task<bool> StartBackgroundCallAsync(CancellationToken cancellationToken) => Task.FromResult(false);
 
-    private partial void StopBackgroundCall() { }
-
-    private partial void UpdateBackgroundCallMute(bool muted) { }
 }

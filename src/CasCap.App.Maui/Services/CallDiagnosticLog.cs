@@ -71,26 +71,15 @@ public sealed class CallDiagnosticLog
             return;
         }
         var fields = new List<string>();
-        foreach (var field in NumericFields)
-            if (message.TryGetProperty(field, out var value) && value.ValueKind == JsonValueKind.Number
-                && value.TryGetDouble(out var number) && double.IsFinite(number)
-                && (number >= 0 || field == "packetsLost"))
-                fields.Add(FormattableString.Invariant($"{field}={number:F3}"));
-        foreach (var field in BooleanFields)
-            if (message.TryGetProperty(field, out var value) && value.ValueKind is JsonValueKind.True or JsonValueKind.False)
-                fields.Add($"{field}={value.GetBoolean()}");
+        AddNumericFields(message, fields);
+        AddBooleanFields(message, fields);
         var statusName = message.TryGetProperty("status", out var status) && status.ValueKind == JsonValueKind.String
             ? status.GetString() : null;
         if (statusName is "completed" or "cancelled" or "failed" or "incomplete" or "unknown"
                 or "new" or "connecting" or "connected" or "disconnected" or "closed")
             fields.Add($"status={statusName}");
 
-        var level = eventName is "quality-degraded" or "media-error" or "provider-error" or "playback-error"
-            or "stats-unavailable" or "track-ended"
-            || (eventName == "response-done" && statusName is "failed" or "incomplete")
-            || (eventName == "connection-state" && statusName is "failed" or "disconnected") ? LogLevel.Warning
-            : eventName is "media-closed" or "quality-recovered" or "stats-recovered" ? LogLevel.Information
-            : LogLevel.Debug;
+        var level = GetMediaLevel(eventName, statusName);
         var details = string.Join(" ", fields);
         if (_mediaEntries.Count == MediaCapacity)
             _mediaEntries.Dequeue();
@@ -102,6 +91,33 @@ public sealed class CallDiagnosticLog
                 nameof(CallDiagnosticLog), eventName, details);
         Changed?.Invoke(this, EventArgs.Empty);
     }
+
+    private static void AddNumericFields(JsonElement message, List<string> fields)
+    {
+        foreach (var field in NumericFields)
+            if (message.TryGetProperty(field, out var value) && value.ValueKind == JsonValueKind.Number
+                && value.TryGetDouble(out var number) && double.IsFinite(number)
+                && (number >= 0 || field == "packetsLost"))
+                fields.Add(FormattableString.Invariant($"{field}={number:F3}"));
+    }
+
+    private static void AddBooleanFields(JsonElement message, List<string> fields)
+    {
+        foreach (var field in BooleanFields)
+            if (message.TryGetProperty(field, out var value) && value.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                fields.Add($"{field}={value.GetBoolean()}");
+    }
+
+    private static LogLevel GetMediaLevel(string eventName, string? statusName) =>
+        eventName switch
+        {
+            "quality-degraded" or "media-error" or "provider-error" or "playback-error"
+                or "stats-unavailable" or "track-ended" => LogLevel.Warning,
+            "response-done" when statusName is "failed" or "incomplete" => LogLevel.Warning,
+            "connection-state" when statusName is "failed" or "disconnected" => LogLevel.Warning,
+            "media-closed" or "quality-recovered" or "stats-recovered" => LogLevel.Information,
+            _ => LogLevel.Debug,
+        };
 
     /// <summary>Records a client-side call setup outcome without exception messages or response bodies.</summary>
     public void RecordSetup(bool resume, bool retain, TimeSpan elapsed, string stage, string outcome, Exception? error = null)

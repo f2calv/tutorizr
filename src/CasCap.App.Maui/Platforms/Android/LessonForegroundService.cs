@@ -101,8 +101,7 @@ public sealed class LessonForegroundService : Service
                 if (OperatingSystem.IsAndroidVersionAtLeast(30))
                     types |= ForegroundService.TypeMicrophone;
                 StartForeground(NotificationId, BuildNotification(), types);
-                _instance = this;
-                started.TrySetResult(true);
+                CompleteStart(this, started);
             }
             catch (Exception ex) when (ex is Java.Lang.SecurityException or Java.Lang.IllegalStateException
                 or InvalidOperationException)
@@ -135,15 +134,25 @@ public sealed class LessonForegroundService : Service
         }
         _mediaCallback?.Dispose();
         _mediaCallback = null;
-        if (_instance == this)
-        {
-            _instance = null;
-            _started = null;
-            var action = _action;
-            _action = null;
-            action?.Invoke(StoppedAction);
-        }
+        ReleaseService(this);
         base.OnDestroy();
+    }
+
+    private static void CompleteStart(LessonForegroundService service, TaskCompletionSource<bool> started)
+    {
+        _instance = service;
+        started.TrySetResult(true);
+    }
+
+    private static void ReleaseService(LessonForegroundService service)
+    {
+        if (_instance != service)
+            return;
+        _instance = null;
+        _started = null;
+        var action = _action;
+        _action = null;
+        action?.Invoke(StoppedAction);
     }
 
     /// <inheritdoc/>

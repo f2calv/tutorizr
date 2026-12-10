@@ -282,63 +282,58 @@ public sealed partial class ConversationPage : ContentPage
             DetailLabel.Text = _callClock.IsRunning ? string.Empty : "Waiting for audio connection...";
             outcome = "Setup completed";
         }
-        catch (OptionsValidationException ex)
+        catch (Exception ex) when (IsHandledSetupFailure(ex, stage))
         {
             error = ex;
-            await FailAsync("Tutor settings are incomplete. Enter them on the Settings tab, in user secrets on Windows, or in the Windows Debug client's appsettings.Local.Development.json.");
-        }
-        catch (MsalException ex)
-        {
-            error = ex;
-            await FailAsync("Sign-in failed or was cancelled.");
-        }
-        catch (HttpRequestException ex)
-        {
-            error = ex;
-            await FailAsync(ex.StatusCode switch
-            {
-                HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => "Your account is not allowed to start tutor calls.",
-                HttpStatusCode.TooManyRequests => "The tutor is busy with other calls; please try again shortly.",
-                HttpStatusCode.Conflict when resume => "The runtime rejected Resume. The conversation may be expired, "
-                    + "busy, tied to another account, or incompatible with the current tutor or collection policy. Try New with retention off.",
-                HttpStatusCode.Conflict when retain => "The runtime rejected retention for this new call. "
-                    + "Check tutor capabilities in Settings, or turn retention off and try New.",
-                _ => "Could not start the call through the Agent Runtime. See Technical Log for details.",
-            });
-        }
-        catch (OperationCanceledException ex)
-        {
-            error = ex;
-            if (_state != TutorCallState.Disconnecting)
-                await FailAsync("Connecting took too long; please try again.");
-            else
-                outcome = "Setup cancelled";
-        }
-        catch (TimeoutException ex)
-        {
-            error = ex;
-            await FailAsync(MediaFailureMessage);
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            error = ex;
-            await FailAsync("Microphone permission is needed to start a lesson.");
-        }
-        catch (InvalidOperationException ex) when (stage == "Background call service")
-        {
-            error = ex;
-            await FailAsync("Could not start the Android background lesson. Return to the app and try again.");
-        }
-        catch (Exception ex) when (ex is InvalidDataException or JsonException)
-        {
-            error = ex;
-            await FailAsync("The call setup response could not be read. See Technical Log for details.");
+            outcome = await HandleSetupFailureAsync(ex, resume, retain, outcome);
         }
         finally
         {
             _connecting = null;
             _diagnosticLog.RecordSetup(resume, retain, Stopwatch.GetElapsedTime(started), stage, outcome, error);
         }
+    }
+
+    private static bool IsHandledSetupFailure(Exception error, string stage) =>
+        error is OptionsValidationException or MsalException or HttpRequestException or OperationCanceledException
+            or TimeoutException or UnauthorizedAccessException or InvalidDataException or JsonException
+        || (error is InvalidOperationException && stage == "Background call service");
+
+    private async Task<string> HandleSetupFailureAsync(Exception error, bool resume, bool retain, string outcome)
+    {
+        if (error is OperationCanceledException)
+            return await HandleSetupCancellationAsync(outcome);
+        await FailAsync(error switch
+        {
+            OptionsValidationException => "Tutor settings are incomplete. Enter them on the Settings tab, in user secrets on Windows, or in the Windows Debug client's appsettings.Local.Development.json.",
+            MsalException => "Sign-in failed or was cancelled.",
+            HttpRequestException request => GetRuntimeSetupFailureMessage(request, resume, retain),
+            TimeoutException => MediaFailureMessage,
+            UnauthorizedAccessException => "Microphone permission is needed to start a lesson.",
+            InvalidOperationException => "Could not start the Android background lesson. Return to the app and try again.",
+            _ => "The call setup response could not be read. See Technical Log for details.",
+        });
+        return outcome;
+    }
+
+    private static string GetRuntimeSetupFailureMessage(HttpRequestException error, bool resume, bool retain) =>
+        error.StatusCode switch
+        {
+            HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => "Your account is not allowed to start tutor calls.",
+            HttpStatusCode.TooManyRequests => "The tutor is busy with other calls; please try again shortly.",
+            HttpStatusCode.Conflict when resume => "The runtime rejected Resume. The conversation may be expired, "
+                + "busy, tied to another account, or incompatible with the current tutor or collection policy. Try New with retention off.",
+            HttpStatusCode.Conflict when retain => "The runtime rejected retention for this new call. "
+                + "Check tutor capabilities in Settings, or turn retention off and try New.",
+            _ => "Could not start the call through the Agent Runtime. See Technical Log for details.",
+        };
+
+    private async Task<string> HandleSetupCancellationAsync(string outcome)
+    {
+        if (_state == TutorCallState.Disconnecting)
+            return "Setup cancelled";
+        await FailAsync("Connecting took too long; please try again.");
+        return outcome;
     }
 
     private async void OnCopyErrorClicked(object? sender, EventArgs e)
@@ -516,27 +511,31 @@ public sealed partial class ConversationPage : ContentPage
                 break;
             case "state" when _state is TutorCallState.Listening or TutorCallState.Speaking
                 or TutorCallState.Reconnecting or TutorCallState.Connecting:
-                var value = root.GetProperty("value").GetString();
-                if (value == "connected" && !_callClock.IsRunning)
-                {
-                    _callClock.Start();
-                    _elapsedTimer.Start();
-                    ElapsedLabel.IsVisible = true;
-                    UpdateElapsedTime();
-                    DetailLabel.Text = string.Empty;
-                }
-                if (value == "suspended")
-                    await FinishSuspendingAsync();
-                else if (value == "failed")
-                    await EndCallAsync(connectionLost: true);
-                else if (_state == TutorCallState.Connecting)
-                    break;
-                else if (value == "reconnecting")
-                    SetState(TutorCallState.Reconnecting);
-                else if (_state != TutorCallState.Reconnecting || value == "connected")
-                    SetState(value == "speaking" ? TutorCallState.Speaking : TutorCallState.Listening);
+                await HandleMediaStateAsync(root.GetProperty("value").GetString());
                 break;
         }
+    }
+
+    private async Task HandleMediaStateAsync(string? value)
+    {
+        if (value == "connected" && !_callClock.IsRunning)
+        {
+            _callClock.Start();
+            _elapsedTimer.Start();
+            ElapsedLabel.IsVisible = true;
+            UpdateElapsedTime();
+            DetailLabel.Text = string.Empty;
+        }
+        if (value == "suspended")
+            await FinishSuspendingAsync();
+        else if (value == "failed")
+            await EndCallAsync(connectionLost: true);
+        else if (_state == TutorCallState.Connecting)
+            return;
+        else if (value == "reconnecting")
+            SetState(TutorCallState.Reconnecting);
+        else if (_state != TutorCallState.Reconnecting || value == "connected")
+            SetState(value == "speaking" ? TutorCallState.Speaking : TutorCallState.Listening);
     }
 
     private void OnCallViewInitialized(object? sender, WebViewInitializedEventArgs e) => AllowMicrophone(e);
@@ -696,7 +695,7 @@ public sealed partial class ConversationPage : ContentPage
 
     private partial Task<bool> StartBackgroundCallAsync(CancellationToken cancellationToken);
 
-    private partial void StopBackgroundCall();
+    partial void StopBackgroundCall();
 
-    private partial void UpdateBackgroundCallMute(bool muted);
+    partial void UpdateBackgroundCallMute(bool muted);
 }

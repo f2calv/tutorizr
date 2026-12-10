@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using System.Net;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
@@ -20,6 +21,14 @@ namespace CasCap.Tests.Integration;
 [Trait("Category", "Integration")]
 public sealed class LearnerMcpPersistenceTests
 {
+    private readonly ApiAuthConfig _apiAuth = new()
+    {
+        Username = "synthetic",
+        Password = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)),
+    };
+    private string BasicCredentials =>
+        Convert.ToBase64String(Encoding.UTF8.GetBytes($"{_apiAuth.Username}:{_apiAuth.Password}"));
+
     [Fact]
     public async Task FreshCalls_PersistCorrectionAndIsolateAllLearnerState()
     {
@@ -130,7 +139,7 @@ public sealed class LearnerMcpPersistenceTests
 
         using var browserRequest = new HttpRequestMessage(HttpMethod.Post, endpoint);
         browserRequest.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
-            "Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes("synthetic:synthetic")));
+            "Basic", BasicCredentials);
         browserRequest.Headers.Add("Origin", "https://browser.example.com");
         using var browserResponse = await http.SendAsync(browserRequest, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.Forbidden, browserResponse.StatusCode);
@@ -161,11 +170,11 @@ public sealed class LearnerMcpPersistenceTests
     private static JsonElement[] Items(CallToolResult result) =>
         Content(result).EnumerateArray().ToArray();
 
-    private static Task<McpClient> Connect(Uri endpoint, string? id)
+    private Task<McpClient> Connect(Uri endpoint, string? id)
     {
         var headers = new Dictionary<string, string>
         {
-            ["Authorization"] = "Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes("synthetic:synthetic")),
+            ["Authorization"] = "Basic " + BasicCredentials,
         };
         if (id is not null)
             headers[McpCallerHeaders.CallerId] = id;
@@ -177,7 +186,7 @@ public sealed class LearnerMcpPersistenceTests
         }), cancellationToken: TestContext.Current.CancellationToken);
     }
 
-    private static async Task<WebApplication> StartHost(RedisLearnerTestData fixture, bool mcpEnabled = true)
+    private async Task<WebApplication> StartHost(RedisLearnerTestData fixture, bool mcpEnabled = true)
     {
         var builder = WebApplication.CreateBuilder();
         builder.Configuration.Sources.Clear();
@@ -187,7 +196,7 @@ public sealed class LearnerMcpPersistenceTests
         });
         builder.Logging.ClearProviders();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
-        builder.Services.AddSingleton(Options.Create(new ApiAuthConfig { Username = "synthetic", Password = "synthetic" }));
+        builder.Services.AddSingleton(Options.Create(_apiAuth));
         builder.Services.AddAuthentication(BasicAuthenticationHandler.SchemeName)
             .AddScheme<AuthenticationSchemeOptions, BasicAuthenticationHandler>(BasicAuthenticationHandler.SchemeName, null);
         builder.Services.AddAuthorization();
