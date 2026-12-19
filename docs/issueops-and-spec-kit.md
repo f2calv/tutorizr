@@ -1,6 +1,6 @@
 # IssueOps and Spec Kit in Tutorizr
 
-**Proposed pilot, not live automation.** GitHub records the need and the decision.
+**Manual Spec Kit pilot. IssueOps is proposed, not live.** GitHub records the need and the decision.
 Spec Kit helps turn a substantial change into reviewable work. IssueOps lets a maintainer
 request one step from GitHub. Neither tool requires the other.
 The [delivery milestone](https://github.com/f2calv/tutorizr/milestone/2) tracks adoption.
@@ -114,9 +114,10 @@ specification before requesting a plan. The issue stays open throughout.
 
 ## Portability without native Windows tooling
 
-Choose the environment and the generated script language separately. For
-[#57](https://github.com/f2calv/tutorizr/issues/57), agree one helper variant supported by
-the pinned Specify release. Bash (`sh`), Python (`py`) and PowerShell (`ps`) are examples,
+Choose the environment and the generated script language separately.
+[#57](https://github.com/f2calv/tutorizr/issues/57) uses
+[Specify 1.5.1, Copilot skills and Bash](../.specify/init-options.json).
+Bash (`sh`), Python (`py`) and PowerShell (`ps`) are examples,
 not prerequisites to install together. PowerShell is optional. A later supported variant
 should not require changes to issue forms, labels or approval steps.
 
@@ -124,11 +125,47 @@ Keep the CLI, its isolated Python runtime and the selected interpreter inside th
 environment. Contributors should not need to install project tooling on native Windows or
 regenerate shared scripts to match their personal shell.
 
-| Proposed environment | What the demonstration should establish |
+| Environment | Pilot evidence on a Windows host |
 | --- | --- |
-| Docker Dev Container (preferred) | Rebuild a disposable environment and reproduce the workflow with only source and intentional outputs retained. |
-| Podman Dev Container | Use the same project definition and selected helpers; record any engine-specific differences. |
-| Native WSL | Run the same scripts and Linux tools inside the distribution without a container engine. WSL persists unless explicitly recreated. |
+| Docker Dev Container | Dev Containers CLI 0.92.0 started the [planning profile](../.devcontainer/spec-kit/devcontainer.json) as `vscode`. Its creation hook installed Specify with pipx and Python 3.12.11. |
+| Podman Dev Container | Dev Containers CLI 0.92.0 used Podman 5.8.10 with a rootless WSL server (5.8.11, Linux amd64). The same profile installed Specify and `vscode` could create and remove a file in the mounted feature directory. |
+| Native WSL | Ubuntu ran the same checks without Docker, using isolated uv 0.9.18 and Python 3.12.12 rather than replacing system Python. |
+
+### Reproduce the planning check
+
+From the repository root, use one of these routes:
+
+- Docker: run `devcontainer up --workspace-folder . --config .devcontainer/spec-kit/devcontainer.json`
+  with the Dev Containers CLI, then attach to that container and open the mounted repository.
+  Omitting the config selects the [application profile](../.devcontainer/devcontainer.json).
+  Decide before the adoption PR whether to keep these separate or extend the application profile.
+- Podman: start the rootless machine and use the same command with `--docker-path podman`
+  after `up`. Pass the same engine and profile options to `devcontainer exec`.
+- WSL: in Ubuntu with Linux Git, Bash and uv, run `uv tool install --python 3.12 'specify-cli==1.5.1'`
+  and `export PATH="$(uv tool dir --bin):$PATH"`. Open the repository in WSL.
+
+Run inside the selected Linux environment. The scaffold is already present; do not reinitialize it.
+
+```bash
+specify integration status
+specify workflow list
+SPECIFY_FEATURE_DIRECTORY=specs/001-button-contrast SPECIFY_FEATURE_NO_PERSIST=1 \
+  bash .specify/scripts/bash/check-prerequisites.sh --json --require-tasks --include-tasks
+```
+
+All three runs reported Copilot with no missing or modified managed files, listed Full SDD Cycle
+1.0.2 and returned `tasks.md` in the selected directory. Two concurrent WSL processes each
+selected a different populated fixture three times without creating `.specify/feature.json`.
+Set both variables per process: the directory alone can update the shared selection.
+This does not protect files from simultaneous edits.
+
+In a fresh VS Code Copilot Chat session, type `/speckit-` and check for the
+[generated skills](../.github/skills/), including specify, plan and tasks, without submitting.
+VS Code Copilot Chat displayed all nine generated `/speckit-` commands alongside the
+shared `/spec-kit-bootstrap` and `/spec-kit-guide` skills. This confirms discovery in the
+observed workspace, not separate editor checks in each environment. Neither discovery
+nor non-interactive initialization proves unattended execution. The full cycle includes
+implementation and was not started.
 
 For each route record the host OS, execution OS, architecture, helper variant, tool versions, command discovery
 and result for the same sample issue. Use portable paths and avoid Windows-only modules.
@@ -144,7 +181,26 @@ This is a tooling demonstration, not evidence that every MAUI target builds on e
 | [Pause and resume](https://github.com/f2calv/tutorizr/issues/56) | Specify the interaction first. What happens to a partial answer, a dropped call or an expired session? | Link the agreed scenarios to the plan, PR and observed lesson behaviour. |
 | [Tutor organization](https://github.com/f2calv/tutorizr/issues/51) | Investigate before implementing. | Compare the options, including keeping one tutor, then record a decision. |
 
-These are proposed routes, not completed experiments. The
+### One issue, two possible routes
+
+For the planning exercise, follow [#55](https://github.com/f2calv/tutorizr/issues/55) from
+[AC1](../specs/001-button-contrast/spec.md) through the
+[measurement plan](../specs/001-button-contrast/plan.md) to
+[T001 and T002](../specs/001-button-contrast/tasks.md). First measure the actual colours,
+then trace their source before proposing a correction. These documents were written manually.
+No task was executed and the reported colour pair remains unconfirmed.
+
+For a similar, already reproduced single-style defect, give Copilot the issue, measured
+pair and affected state. Request only the approved style change, then repeat the device
+checks. No Spec Kit files or action label are needed.
+
+For either route, associate the feature branch with the issue under **Development** on
+GitHub once published. Link the issue and any specification from the PR, attach evidence
+and use `Refs #55` rather than a closing keyword if acceptance is pending. The planning
+branch belongs to #57, not to the eventual #55 fix.
+
+The [Tutorizr constitution](../.specify/memory/constitution.md) was adapted once from a
+generic starter. Future amendments belong to this project; there is no ongoing sync. The
 [shared issue guidance](https://github.com/f2calv/.github/blob/main/.github/skills/github-issues-and-pull-requests/SKILL.md#issues)
 owns form selection, readiness and completion. Installing Spec Kit does not make it mandatory
 for a small fix. The same review and verification obligations still apply.
@@ -153,8 +209,8 @@ for a small fix. The same review and verification obligations still apply.
 
 1. [Prepare Spec Kit manually](https://github.com/f2calv/tutorizr/issues/57). Compare the
    [central bootstrap guidance](https://github.com/f2calv/.github/blob/main/.github/skills/spec-kit-bootstrap/SKILL.md)
-   for a Docker or Podman Dev Container with native WSL once both examples are available.
-   Demonstrate one issue through specification, plan and tasks before automating it.
+   with the pilot evidence above. Portable examples are pending shared publication.
+   Record any environment-specific gaps before automating.
 2. [Pilot IssueOps](https://github.com/f2calv/tutorizr/issues/58). Show who approved the
    action, what the agent received, where it stopped and how a reviewer can inspect the result.
    A public issue is input, not permission to run code on a workstation.
