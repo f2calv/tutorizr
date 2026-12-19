@@ -27,13 +27,14 @@ repos:
   - id: check-added-large-files
     args: [--maxkb=150]
   - id: end-of-file-fixer
+    exclude: ^\.specify/workflows/workflow-registry\.json$
   - id: trailing-whitespace
 - repo: https://gitlab.com/bmares/check-json5
   rev: v1.0.1
   hooks:
   - id: check-json5
 - repo: https://github.com/rbubley/mirrors-prettier
-  rev: v3.10.2
+  rev: v3.10.3
   hooks:
   #JSON formatting; indentation and line endings come from .editorconfig. Tool-written
   #manifests and lockfiles are left to the tools that generate them.
@@ -42,6 +43,7 @@ repos:
     exclude: |
       (?x)(
         (^|/)devcontainer-lock\.json$|
+        ^\.specify/(init-options|integration|integrations/[^/]+\.manifest|memory/\.constitution-template|workflows/workflow-registry)\.json$|
         (^|/)package-lock\.json$|
         (^|/)\.config/dotnet-tools\.json$
       )
@@ -49,4 +51,6 @@ repos:
   rev: v0.50.1
   hooks:
   - id: markdownlint
+    # Keep upstream generator output intact; lint the project constitution and feature specs.
+    exclude: ^(\.github/skills/speckit-[^/]+/|\.specify/templates/)
     args: ["--disable", "MD013", "--disable", "MD034", "--"]

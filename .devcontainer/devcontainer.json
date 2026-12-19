@@ -8,6 +8,10 @@
     "ghcr.io/devcontainers/features/dotnet:2": {
       "version": "11.0"
     },
+    "ghcr.io/devcontainers/features/python:1": {
+      "version": "os-provided",
+      "toolsToInstall": "specify-cli==1.5.1"
+    },
     "ghcr.io/devcontainers-extra/features/pre-commit:2": {},
     "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {},
     "ghcr.io/devcontainers/features/powershell:2": {},
@@ -23,13 +27,15 @@
     }
   },
   "containerEnv": {
-    "XDG_DATA_HOME": "/home/vscode/.nuget/share"
+    "XDG_DATA_HOME": "/home/vscode/.nuget/share",
+    "PIPX_MAN_DIR": "/home/vscode/.nuget/share/man"
   },
   "customizations": {
     "vscode": {
       "settings": {},
       "extensions": [
         "editorconfig.editorconfig",
+        "esbenp.prettier-vscode",
         "ms-azuretools.vscode-containers",
         "ms-vscode-remote.vscode-remote-extensionpack",
         "davidanson.vscode-markdownlint",
