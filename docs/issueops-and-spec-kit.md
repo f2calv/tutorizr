@@ -127,20 +127,27 @@ regenerate shared scripts to match their personal shell.
 
 | Environment | Pilot evidence on a Windows host |
 | --- | --- |
-| Docker Dev Container | Dev Containers CLI 0.92.0 started the [planning profile](../.devcontainer/spec-kit/devcontainer.json) as `vscode`. Its creation hook installed Specify with pipx and Python 3.12.11. |
-| Podman Dev Container | Dev Containers CLI 0.92.0 used Podman 5.8.10 with a rootless WSL server (5.8.11, Linux amd64). The same profile installed Specify and `vscode` could create and remove a file in the mounted feature directory. |
+| Docker Dev Container | Dev Containers CLI 0.92.0 built the .NET tooling with Python 3.12.3 and Specify 1.5.1. |
+| Podman Dev Container | Podman 5.8.10 with a rootless WSL server (5.8.11, Linux amd64) built the same tooling with `--buildkit never`. The default build left `/tmp` unwritable for package installation. |
 | Native WSL | Ubuntu ran the same checks without Docker, using isolated uv 0.9.18 and Python 3.12.12 rather than replacing system Python. |
 
 ### Reproduce the planning check
 
-From the repository root, use one of these routes:
+The [application profile](../.devcontainer/devcontainer.json) uses the official Python
+Feature to install Specify at build time. Both image checks ran offline as `vscode` after
+the build, with copied pilot files, .NET 10 and 11 SDKs and pre-commit available. They
+excluded host mounts and Docker-outside-of-Docker. They do not verify the full profile's
+host integration or Docker socket compatibility under Podman.
 
-- Docker: run `devcontainer up --workspace-folder . --config .devcontainer/spec-kit/devcontainer.json`
-  with the Dev Containers CLI, then attach to that container and open the mounted repository.
-  Omitting the config selects the [application profile](../.devcontainer/devcontainer.json).
-  Decide before the adoption PR whether to keep these separate or extend the application profile.
-- Podman: start the rootless machine and use the same command with `--docker-path podman`
-  after `up`. Pass the same engine and profile options to `devcontainer exec`.
+From the repository root, choose one route. Review the sibling workspace, Kubernetes
+configuration and Docker socket access before opening the full container. Use WSL if
+those permissions are inappropriate.
+
+- Docker: rebuild and reopen the repository in VS Code Dev Containers.
+- Podman: start the rootless machine. For the tooling build use
+  `devcontainer build --docker-path podman --buildkit never --workspace-folder .`
+  with a configuration excluding Docker-outside-of-Docker. Use the resulting image
+  with a copy of the pilot files for the checks below.
 - WSL: in Ubuntu with Linux Git, Bash and uv, run `uv tool install --python 3.12 'specify-cli==1.5.1'`
   and `export PATH="$(uv tool dir --bin):$PATH"`. Open the repository in WSL.
 
