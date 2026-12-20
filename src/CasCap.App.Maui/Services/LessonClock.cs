@@ -10,6 +10,8 @@ public sealed class LessonClock(TimeProvider time)
     private TimeSpan _elapsed;
     private bool _active;
     private ITimer? _timer;
+    private long? _quietSince;
+    internal bool PromptActive { get; private set; }
     internal bool AudioAvailable { get; private set; }
 
     internal int Generation { get; private set; }
@@ -58,6 +60,29 @@ public sealed class LessonClock(TimeProvider time)
         _timer ??= time.CreateTimer(_ => tick(generation), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
     }
 
+    private void UpdateQuiet()
+    {
+        if (_active && Connected && AudioAvailable && !Muted && !InputSpeaking && !OutputPlaying && !ExternalSound)
+            _quietSince ??= time.GetTimestamp();
+        else
+        {
+            _quietSince = null;
+            PromptActive = false;
+        }
+    }
+
+    internal bool Inactive(int generation) => generation == Generation && _quietSince is { } start
+        && time.GetElapsedTime(start) >= TimeSpan.FromSeconds(90);
+
+    internal bool TakePrompt(int generation)
+    {
+        if (generation != Generation || PromptActive || _quietSince is not { } start
+            || time.GetElapsedTime(start).TotalSeconds is < 60 or >= 90)
+            return false;
+        PromptActive = true;
+        return true;
+    }
+
     internal bool TakePeriodic(int generation, bool countdownDue = false)
     {
         var seconds = (int)Elapsed.TotalSeconds;
@@ -91,6 +116,7 @@ public sealed class LessonClock(TimeProvider time)
         Muted = muted || !confirmed;
         if (Muted)
             InputSpeaking = ExternalSound = false;
+        UpdateQuiet();
     }
 
     internal bool Apply(int generation, long sequence, string? value)
@@ -115,9 +141,10 @@ public sealed class LessonClock(TimeProvider time)
             case "input-stop": InputSpeaking = false; break;
             case "sound": ExternalSound = !Muted && Connected; break;
             case "quiet": ExternalSound = false; break;
-            case "failed" or "suspended": break;
+            case "failed" or "suspended": Connected = false; break;
             default: return false;
         }
+        UpdateQuiet();
         return true;
     }
 
@@ -130,6 +157,7 @@ public sealed class LessonClock(TimeProvider time)
         _elapsed = Elapsed;
         _connectedAt = null;
         _active = Connected = InputSpeaking = OutputPlaying = ExternalSound = false;
+        UpdateQuiet();
         Generation++;
     }
 }

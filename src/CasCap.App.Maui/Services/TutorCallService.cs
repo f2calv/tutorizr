@@ -193,8 +193,13 @@ public sealed class TutorCallService(
     /// ended and what it used; <see langword="null"/> when there was no call or the runtime no longer knows it.
     /// </summary>
     /// <param name="cancellationToken">Cancels the hang-up request.</param>
-    public async Task<RealtimeCallSummaryResponse?> EndAsync(CancellationToken cancellationToken)
+    /// <param name="inactivity">Whether the local quiet period expired.</param>
+    /// <param name="connectionLost">Whether media failed independently of learner End.</param>
+    public async Task<RealtimeCallSummaryResponse?> EndAsync(
+        CancellationToken cancellationToken, bool inactivity = false, bool connectionLost = false)
     {
+        var negotiated = Negotiated;
+        var deadlineDue = Clock.Remaining <= TimeSpan.Zero;
         Clock.Stop();
         Audio.Stop();
         _controls = null;
@@ -205,24 +210,54 @@ public sealed class TutorCallService(
             return null;
         var monitoringActivity = _monitoringActivity;
         _monitoringActivity = false;
-        return await toolActivityMonitor.EndAsync(() => HangUpAsync(callId, monitoringActivity, cancellationToken));
+        var ending = HangUpAsync(callId, negotiated, inactivity, deadlineDue || connectionLost, monitoringActivity, cancellationToken);
+        return await toolActivityMonitor.EndAsync(() => ending);
     }
 
     private async Task<RealtimeCallSummaryResponse?> HangUpAsync(
-        string callId, bool monitoringActivity, CancellationToken cancellationToken)
+        string callId, bool negotiated, bool inactivity, bool readOnly, bool monitoringActivity, CancellationToken cancellationToken)
     {
         using var deadline = new CancellationTokenSource(EndTimeout, time);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
         try
         {
-            var summary = await clientFactory().EndRealtimeCallAsync(AgentName, callId, timeout.Token);
+            var client = clientFactory();
+            RealtimeCallSummaryResponse? summary;
+#if DEBUG
+            if (negotiated)
+            {
+                summary = readOnly
+                    ? await client.GetRealtimeSummaryAsync(AgentName, callId, timeout.Token)
+                    : inactivity
+                        ? await client.EndInactiveRealtimeCallAsync(AgentName, callId, timeout.Token)
+                        : await client.EndRealtimeCallAsync(AgentName, callId, timeout.Token);
+                while (summary is null)
+                {
+                    await Task.Delay(TimeSpan.FromMilliseconds(250), time, timeout.Token);
+                    summary = await client.GetRealtimeSummaryAsync(AgentName, callId, timeout.Token);
+                }
+            }
+            else
+#endif
+            {
+                summary = await client.EndRealtimeCallAsync(AgentName, callId, timeout.Token);
+            }
             if (monitoringActivity)
-                await toolActivityMonitor.ReadAsync(
-                    token => clientFactory().GetRealtimeToolActivityAsync(AgentName, callId, token),
-                    cancellationToken);
+            {
+                try
+                {
+                    await toolActivityMonitor.ReadAsync(
+                        token => client.GetRealtimeToolActivityAsync(AgentName, callId, token), timeout.Token);
+                }
+                catch (OperationCanceledException) when (deadline.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+                {
+                    toolActivityLog.SetStatus("Final tool activity timed out. Activity may be incomplete.");
+                }
+            }
             return summary;
         }
-        catch (HttpRequestException ex)
+        catch (Exception ex) when (ex is HttpRequestException or Microsoft.Identity.Client.MsalException
+            or System.Text.Json.JsonException or InvalidDataException)
         {
             if (monitoringActivity)
                 toolActivityLog.SetStatus("Call hang-up could not be confirmed. Tool activity may be incomplete.");

@@ -24,6 +24,7 @@
             </HorizontalStackLayout>
             <Label x:Name="DetailLabel" Style="{StaticResource IntroLabelStyle}" />
             <Label x:Name="TimeNotice" IsVisible="False" />
+            <Label x:Name="QuietNotice" Text="Still there?" IsVisible="False" Style="{StaticResource SectionTitleLabelStyle}" />
             <Label x:Name="AudioNotice" IsVisible="False" />
             <Button x:Name="RestoreAudioButton" Text="Restore playback" IsVisible="False"
                     MinimumHeightRequest="48" Clicked="OnRestoreAudioClicked" />

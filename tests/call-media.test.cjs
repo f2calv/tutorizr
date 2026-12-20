@@ -18,6 +18,8 @@ function harness() {
     const diagnostics = [];
     const connections = [];
     const tracks = [];
+    let sample;
+    let residual = 0;
     const handlers = new Map();
     const remote = {
         paused: false, muted: false, volume: 1, readyState: 4,
@@ -57,11 +59,11 @@ function harness() {
             close() { this.connectionState = 'closed'; this.onconnectionstatechange?.(); }
         },
         AudioContext: class {
-            createAnalyser() { return { fftSize: 512 }; }
+            createAnalyser() { return { fftSize: 512, getFloatTimeDomainData: data => data.fill(residual) }; }
             createMediaStreamSource() { return { connect() {} }; }
             close() {}
         },
-        setInterval: () => 1,
+        setInterval: callback => { sample = callback; return 1; },
         clearInterval() {},
         setTimeout: (callback, delay) => {
             const id = ++nextTimer;
@@ -74,6 +76,7 @@ function harness() {
     vm.runInContext(script, context);
     return {
         context, messages, diagnostics, connections, tracks, remote, handlers,
+        input(level) { residual = level; sample(); },
         providerEvent(event) {
             connections.at(-1).channel.onmessage({ data: JSON.stringify(event) });
         },
@@ -90,10 +93,54 @@ function harness() {
     };
 }
 
+test('post-cancellation activity uses the route floor, not provider speech or a notice blackout', async () => {
+    const h = harness();
+    await h.context.createOffer(3);
+    await h.context.acceptAnswer('answer', 3, true);
+    h.state('connected');
+    h.context.admit(3);
+    const floor = 1 / 512;
+    for (let i = 0; i < 50; i++)
+        h.input(floor);
+    h.input(floor * 0.99);
+    h.input(floor);
+    const activity = () => h.messages.filter(m => m.type === 'microphone').map(m => m.hearing);
+    assert.deepEqual(activity(), []);
+    h.input(floor * 1.01);
+    h.input(floor * 1.01);
+    assert.deepEqual(activity(), [true]);
+    h.advance(350);
+    h.input(floor);
+    assert.deepEqual(activity(), [true, false]);
+    assert.equal(h.messages.some(m => m.value === 'input-start'), false);
+    assert.deepEqual(h.connections[0].channel.sent, []);
+});
+
+test('local stop closes capture and silences playback before the remote summary', async () => {
+    const h = harness();
+    await h.context.createOffer(3);
+    await h.context.acceptAnswer('answer', 3, true);
+    h.state('connected');
+    h.context.admit(3);
+    assert.equal(h.context.stopMedia(2), false);
+    assert.equal(h.context.stopMedia(3), true);
+    assert.equal(h.tracks[0].stopped, true);
+    assert.equal(h.remote.muted, true);
+    assert.equal(h.connections[0].connectionState, 'connected');
+    h.context.admit(3);
+    assert.equal(h.tracks[0].enabled, false);
+    h.context.hangUp(3);
+    assert.equal(h.connections[0].connectionState, 'closed');
+});
+
 test('time tones have distinct pitches and the same low gain without changing tutor volume', async () => {
     const h = harness();
     await h.context.createOffer(3);
+    await h.context.acceptAnswer('answer', 3, true);
     h.state('connected');
+    h.context.admit(3);
+    for (let i = 0; i < 50; i++)
+        h.input(1 / 512);
     const trace = [];
     h.context.AudioContext = class {
         state = 'running';
@@ -107,6 +154,10 @@ test('time tones have distinct pitches and the same low gain without changing tu
         close() {}
     };
     assert.equal(h.context.playCue(false, 3), true);
+    h.input(1 / 512);
+    assert.equal(h.messages.some(m => m.type === 'microphone'), false);
+    h.input(1 / 256);
+    assert.equal(h.messages.at(-1).hearing, true);
     assert.equal(h.context.playCue(true, 3), true);
     assert.deepEqual(trace, [0.025, 0, [520, 0.12], 0.025, 0, [880, 0.12]]);
     assert.equal(h.remote.volume, 1);

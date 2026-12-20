@@ -431,6 +431,8 @@ public sealed partial class ConversationPage : ContentPage
             if (generation != CallGeneration)
                 return;
             Clock.SetMuted(muted, confirmed: !muted || !_callService.Negotiated);
+            if (muted)
+                CancelPrompt();
             _muted = muted;
             UpdateBackgroundCallMute(muted);
             Render();
@@ -559,18 +561,26 @@ public sealed partial class ConversationPage : ContentPage
                 AddTranscript(root.GetProperty("speaker").GetString() == "tutor" ? "Tutor" : "You",
                     root.GetProperty("text").GetString() ?? string.Empty);
                 break;
-            case "microphone" when _state is TutorCallState.Listening or TutorCallState.Speaking:
+            case "microphone" when Clock.Connected:
                 var hearing = root.GetProperty("hearing").GetBoolean();
                 if (Clock.Apply(generation, sequence, hearing ? "sound" : "quiet"))
+                {
+                    if (hearing)
+                        CancelPrompt();
                     SetHearing(Clock.ExternalSound);
+                }
                 break;
             case "state" when _state is TutorCallState.Listening or TutorCallState.Speaking
                 or TutorCallState.Reconnecting or TutorCallState.Connecting:
                 var value = root.GetProperty("value").GetString();
                 var wasConnected = Clock.Connected;
                 var first = !Clock.IsRunning;
-                if (Clock.Apply(generation, sequence, value) && value is not ("input-start" or "input-stop"))
+                if (Clock.Apply(generation, sequence, value))
                 {
+                    if (!Clock.PromptActive)
+                        CancelPrompt();
+                    if (value is "input-start" or "input-stop")
+                        break;
                     if (_callService.Negotiated && value == "reconnecting" && wasConnected)
                         _callService.Observe("disconnected");
                     if (_callService.Negotiated && value == "connected" && !wasConnected)
@@ -641,9 +651,52 @@ public sealed partial class ConversationPage : ContentPage
         }
     }
 
+    private CancellationTokenSource? _prompt;
+
+    private void CancelPrompt()
+    {
+        QuietNotice.IsVisible = false;
+        _prompt?.Cancel();
+    }
+
+    private async Task PromptAsync(int generation)
+    {
+        using var prompt = new CancellationTokenSource();
+        _prompt = prompt;
+        QuietNotice.IsVisible = true;
+        try
+        {
+            await _callService.Audio.PromptAsync(prompt.Token);
+        }
+        catch (OperationCanceledException) when (prompt.IsCancellationRequested)
+        {
+            // Activity or teardown invalidated the notice.
+        }
+        catch (Exception ex) when (ex is NotSupportedException or InvalidOperationException or System.Runtime.InteropServices.COMException)
+        {
+            _logger.LogWarning(ex, "{ClassName} could not play the local prompt", nameof(ConversationPage));
+            if (!prompt.IsCancellationRequested)
+                await LoseAudioAsync(generation);
+        }
+        finally
+        {
+            if (_prompt == prompt)
+                _prompt = null;
+        }
+    }
+
     private async Task TickAsync(int generation)
     {
-        if (generation != CallGeneration || !Clock.TakePeriodic(generation))
+        if (generation != CallGeneration || !_callService.Negotiated)
+            return;
+        if (Clock.Remaining <= TimeSpan.Zero || Clock.Inactive(generation))
+        {
+            await EndCallAsync(inactivity: Clock.Inactive(generation));
+            return;
+        }
+        if (Clock.TakePrompt(generation))
+            _ = PromptAsync(generation);
+        if (!Clock.TakePeriodic(generation))
             return;
         TimeNotice.Text = $"{(int)Clock.Elapsed.TotalMinutes} minutes of practice";
         TimeNotice.IsVisible = true;
@@ -656,6 +709,7 @@ public sealed partial class ConversationPage : ContentPage
         if (generation != CallGeneration || !Clock.AudioAvailable)
             return;
         Clock.LoseRoute();
+        CancelPrompt();
         var closing = AudioCommandAsync("setRoute", false, generation);
         var notify = !_muted || _changingMute && !_callService.PendingMute;
         _muted = true;
@@ -731,35 +785,49 @@ public sealed partial class ConversationPage : ContentPage
     partial void AllowMicrophone(WebViewInitializedEventArgs e);
 
     // Also runs when media drops, so the runtime's summary explains a hang-up it made itself.
-    private Task EndCallAsync(bool connectionLost = false)
+    private Task EndCallAsync(bool connectionLost = false, bool inactivity = false)
     {
         if (_ending is not { IsCompleted: false })
-            _ending = EndCallCoreAsync(connectionLost);
+            _ending = EndCallCoreAsync(connectionLost, inactivity);
         return _ending;
     }
 
-    private async Task EndCallCoreAsync(bool connectionLost)
+    private async Task EndCallCoreAsync(bool connectionLost, bool inactivity)
     {
         var generation = CallGeneration;
+        var negotiated = _callService.Negotiated;
         StopCallTimer();
         var wasActive = _state is TutorCallState.Listening or TutorCallState.Speaking or TutorCallState.Connecting
             or TutorCallState.Reconnecting;
         SetState(TutorCallState.Disconnecting);
         _mediaOpen = false;
-        var closing = HangUpViewAsync(generation);
+        var closing = HangUpViewAsync(generation, negotiated ? "stopMedia" : "hangUp");
         if (_connecting is { } connecting)
             await connecting.CancelAsync();
         if (_starting is { IsCompleted: false } starting)
             await starting;
-        var ending = _callService.EndAsync(CancellationToken.None);
-        await closing;
+        var ending = _callService.EndAsync(CancellationToken.None, inactivity, connectionLost);
+        var mediaStopped = await closing;
+        if (!mediaStopped && negotiated)
+            mediaStopped = await HangUpViewAsync(generation);
         StopBackgroundCall();
         _backgroundCallActive = false;
-        var summary = await ending;
         if (wasActive)
+            DetailLabel.Text = mediaStopped ? "Microphone off. End reason not yet confirmed."
+                : "Microphone shutdown not confirmed. Close the app to stop capture.";
+        RealtimeCallSummaryResponse? summary;
+        try
         {
-            var prefix = connectionLost ? "The call connection was lost. " : string.Empty;
-            DetailLabel.Text = summary is null ? "The call connection was lost." : prefix + Describe(summary);
+            summary = await ending;
+        }
+        finally
+        {
+            if (negotiated)
+                mediaStopped = await HangUpViewAsync(generation) || mediaStopped;
+        }
+        if (wasActive && mediaStopped)
+        {
+            DetailLabel.Text = summary is null ? "Microphone off. End reason not yet confirmed." : Describe(summary);
         }
         if (_state != TutorCallState.Error)
             SetState(TutorCallState.Disconnected);
@@ -770,6 +838,9 @@ public sealed partial class ConversationPage : ContentPage
         var ending = summary.EndReason switch
         {
             RealtimeCallEndReason.ClientRequested => "Call ended.",
+#if DEBUG
+            RealtimeCallEndReason.Inactivity => "The call ended after 90 seconds of quiet.",
+#endif
             RealtimeCallEndReason.MaximumDuration => "The call reached its time limit.",
             RealtimeCallEndReason.HostShutdown => "The tutor service restarted and ended the call.",
             _ => "The call connection was lost.",
@@ -793,18 +864,21 @@ public sealed partial class ConversationPage : ContentPage
         SetState(TutorCallState.Error);
     }
 
-    private async Task HangUpViewAsync(int generation)
+    private async Task<bool> HangUpViewAsync(int generation, string command = "hangUp")
     {
         try
         {
-            await CallView.InvokeJavaScriptAsync("hangUp", CallPageJsonContext.Default.Boolean,
-                [generation], [CallPageJsonContext.Default.Int32]).WaitAsync(HangUpTimeout);
+            if (await CallView.InvokeJavaScriptAsync(command, CallPageJsonContext.Default.Boolean,
+                [generation], [CallPageJsonContext.Default.Int32]).WaitAsync(HangUpTimeout))
+                return true;
+            _logger.LogWarning("{ClassName} media shutdown rejected", nameof(ConversationPage));
         }
-        catch (Exception ex) when (ex is TimeoutException or ObjectDisposedException)
+        catch (Exception ex) when (ex is TimeoutException or InvalidOperationException or JsonException)
         {
             // Ending the runtime call matters more than confirming the web view released the microphone.
             _logger.LogWarning(ex, "{ClassName} web view did not confirm hang-up", nameof(ConversationPage));
         }
+        return false;
     }
 
     private void AddTranscript(string speaker, string text)
@@ -821,6 +895,7 @@ public sealed partial class ConversationPage : ContentPage
 
     private void StopCallTimer()
     {
+        CancelPrompt();
         RestoreAudioButton.IsVisible = TimeNotice.IsVisible = AudioNotice.IsVisible = false;
         _elapsedTimer.Stop();
         Clock.Stop();

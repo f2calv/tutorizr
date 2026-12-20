@@ -93,16 +93,21 @@ Noise at 89 seconds cancels the old stop; app echo does not. No inactivity stop 
 
 ### Tests for User Story 2
 
-- [ ] T025 [P] [US2] Cover SC-002 in `src/CasCap.App.Maui.Tests/QuietPeriodTests.cs`, including sustained background sound, coughs, playback, notice echo, prompt cancellation, 120 seconds muted and overlapping mute and outage.
-- [ ] T026 [P] [US2] Cover negotiated inactivity End, legacy End, duplicate requests, pending remote completion and mandatory deadline precedence in `agentizr/src/CasCap.App.Server.Tests/Tests/Integration/RealtimeCallProtocolTests.cs`.
+- [X] T025 [P] [US2] Cover SC-002 in `src/CasCap.App.Maui.Tests/Tests/Unit/QuietPeriodTests.cs` and `tests/call-media.test.cjs`, including sustained background sound, coughs, playback, post-cancellation input, prompt cancellation, 120 seconds muted and overlapping mute and outage.
+- [X] T026 [P] [US2] Cover negotiated inactivity End, legacy End, duplicate requests, pending remote completion and mandatory deadline precedence in `agentizr/src/CasCap.App.Server.Tests/Tests/Integration/RealtimeCallProtocolTests.cs`.
 
 ### Implementation for User Story 2
 
-- [ ] T027 [US2] Add the negotiated inactivity reason to `agentizr/src/CasCap.AgentRuntime.Contracts/V1/RealtimeCallEndReason.cs` and propagate it through `agentizr/src/CasCap.AgentRuntime.Client/AgentRuntimeClient.cs`, `agentizr/src/CasCap.Backend/Controllers/RealtimeCallsController.cs`, `agentizr/src/CasCap.Backend/Services/RealtimeCallService.cs` and `agentizr/src/CasCap.Backend/Services/RealtimeCallRegistry.cs`. Return pending rather than an invented final reason across replicas.
-- [ ] T028 [US2] Separate external sound activity from conversational speech in `src/CasCap.App.Maui/Resources/Raw/wwwroot/index.html` and `src/CasCap.App.Maui/Models/CallPageJsonContext.cs`. Use echo-controlled input independent of diagnostics; exclude local notices without suppressing genuine concurrent sound or changing Resume timing.
-- [ ] T029 [US2] Implement FR-004 in `src/CasCap.App.Maui/Services/LessonClock.cs` using [data-model.md](data-model.md#records-and-ownership): `Quiet period.Call generation`, `Quiet period.quiet start`, `Quiet period.prompt delivered`. Invalidate old callbacks on input, playback, mute, loss and End; begin afresh only when eligible.
-- [ ] T030 [US2] Add local spoken inactivity prompts to `src/CasCap.App.Maui/Platforms/Android/LessonAudio.cs` and `src/CasCap.App.Maui/Platforms/Windows/LessonAudio.cs` through `src/CasCap.App.Maui/Services/ILessonAudio.cs`. Pair with accessible visible text in `src/CasCap.App.Maui/Pages/ConversationPage.xaml` and cancel on resumed activity.
-- [ ] T031 [US2] Connect quiet expiry to immediate local hang-up and bounded summary reconciliation in `src/CasCap.App.Maui/Services/TutorCallService.cs` and `src/CasCap.App.Maui/Pages/ConversationPage.xaml.cs`. Distinguish inactivity, expiry, explicit End, connection loss and unconfirmed status.
+- [X] T027 [US2] Add the negotiated inactivity reason to `agentizr/src/CasCap.AgentRuntime.Contracts/V1/RealtimeCallEndReason.cs` and propagate it through `agentizr/src/CasCap.AgentRuntime.Client/AgentRuntimeClient.cs`, `agentizr/src/CasCap.Backend/Controllers/RealtimeCallsController.cs`, `agentizr/src/CasCap.Backend/Services/RealtimeCallService.cs` and `agentizr/src/CasCap.Backend/Services/RealtimeCallRegistry.cs`. Return pending rather than an invented final reason across replicas.
+- [X] T028 [US2] Separate external sound activity from conversational speech in `src/CasCap.App.Maui/Resources/Raw/wwwroot/index.html`. Reuse existing microphone messages and echo-controlled input independent of diagnostics; exclude local notices without suppressing genuine concurrent sound or changing Resume timing.
+- [X] T029 [US2] Implement FR-004 in `src/CasCap.App.Maui/Services/LessonClock.cs` using [data-model.md](data-model.md#records-and-ownership): `Quiet period.Call generation`, `Quiet period.quiet start`, `Quiet period.prompt delivered`. Invalidate old callbacks on input, playback, mute, loss and End; begin afresh only when eligible.
+- [X] T030 [US2] Use shared MAUI text-to-speech for Android and Windows through `src/CasCap.App.Maui/Services/ILessonAudio.cs`. Pair with accessible visible text in `src/CasCap.App.Maui/Pages/ConversationPage.xaml` and cancel on resumed activity.
+- [X] T031 [US2] Connect quiet expiry to immediate local hang-up and bounded summary reconciliation in `src/CasCap.App.Maui/Services/TutorCallService.cs` and `src/CasCap.App.Maui/Pages/ConversationPage.xaml.cs`. Distinguish inactivity, expiry, explicit End, connection loss and unconfirmed status.
+
+Debug evidence: Agentizr `a6a0095` passed 30 runtime, 27 HTTP and 8 local store tests.
+Tutorizr passed 13 clock/control and 26 bridge tests; Windows and Android built cleanly.
+Synthetic samples start after echo cancellation. Exercise prompt interruption and end feedback
+first in Windows MAUI, then check real speaker echo and locked-screen audio on Android.
 
 **Checkpoint**: SC-002 and the inactivity part of SC-004 are observable without waiting for a provider limit.
 
