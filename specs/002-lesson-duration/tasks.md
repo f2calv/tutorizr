@@ -22,9 +22,9 @@ New files are named where proposed. Field citations use the record and field lab
 
 **Purpose**: Establish the agreed scope and a repeatable development environment.
 
-- [ ] T001 Confirm reviewer disposition in `specs/002-lesson-duration/checklists/lesson-lifecycle.md` and recheck the five delivery issues against `specs/002-lesson-duration/spec.md` before coding. Do not infer approval from the planning commit.
-- [ ] T002 [P] Add `src/CasCap.App.Maui.Tests/CasCap.App.Maui.Tests.csproj` to `tutorizr.Debug.slnx` and `tutorizr.Release.slnx` using the existing .NET 11, xUnit v3 and Microsoft.Testing.Platform conventions. Provide a controllable clock and fake audio sink in `src/CasCap.App.Maui.Tests/CallFixture.cs`.
-- [ ] T003 [P] Extend the synthetic provider fixture in `agentizr/src/CasCap.Backend.Tests/Tests/Unit/RealtimeCallTests.cs` with controllable time, speech and playback events, delayed or missing item confirmations and a record of requested turns.
+- [X] T001 Confirm reviewer disposition in `specs/002-lesson-duration/checklists/lesson-lifecycle.md` and recheck the five delivery issues against `specs/002-lesson-duration/spec.md` before coding. Requirements reviewed against #64-#68; proceed by explicit instruction with reviewer markers unchanged.
+- [X] T002 [P] Add `src/CasCap.App.Maui.Tests/CasCap.App.Maui.Tests.csproj` to `tutorizr.Debug.slnx` and `tutorizr.Release.slnx` using the existing .NET 11, xUnit v3 and Microsoft.Testing.Platform conventions. Provide a controllable clock and fake audio sink in `src/CasCap.App.Maui.Tests/CallFixture.cs`.
+- [X] T003 [P] Extend the synthetic provider fixture in `agentizr/src/CasCap.Backend.Tests/Tests/Unit/RealtimeCallTests.cs` with controllable time, speech and playback events, delayed or missing item confirmations and a record of requested turns.
 
 **Checkpoint**: Resolve material review conflicts before implementation. Use synthetic inputs only.
 

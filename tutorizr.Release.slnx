@@ -10,5 +10,6 @@
   <Folder Name="/tutorizr/">
     <Project Path="src/CasCap.App.Server/CasCap.App.Server.csproj" />
     <Project Path="src/CasCap.App.Server.Tests/CasCap.App.Server.Tests.csproj" />
+    <Project Path="src/CasCap.App.Maui.Tests/CasCap.App.Maui.Tests.csproj" />
   </Folder>
 </Solution>
