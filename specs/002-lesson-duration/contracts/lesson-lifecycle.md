@@ -63,6 +63,8 @@ Proposed `POST /calls/{callId}/lifecycle` example, generated from a confirmed lo
   another caller. Preserve 403 for denied capabilities and 429 for capacity. Bound control
   acknowledgement to five seconds. For an unconfirmed mute on a still-valid call, keep
   local capture disabled and stay connected. Show delivery status and offer Retry and End.
+  HTTP 202 indicates unknown delivery; only a correlated rejection before application returns
+  422. A 409 is a transition conflict, not proof that the provider rejected the item.
   Retry reconciles the same sequence and item ID, never duplicates a tutor update and never
   unmutes. Look up the owner result first. Only proven rejection before application permits
   resending the same item. Timeout, lost acknowledgement or unavailable owner evidence

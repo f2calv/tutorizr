@@ -90,6 +90,53 @@ function harness() {
     };
 }
 
+test('time tones have distinct pitches and the same low gain without changing tutor volume', async () => {
+    const h = harness();
+    await h.context.createOffer(3);
+    h.state('connected');
+    const trace = [];
+    h.context.AudioContext = class {
+        state = 'running';
+        currentTime = 0;
+        createOscillator() {
+            return { frequency: {}, connect() {}, start() {}, stop(end) { trace.push([this.frequency.value, end]); } };
+        }
+        createGain() {
+            return { connect() {}, gain: { setValueAtTime() {}, linearRampToValueAtTime(value) { trace.push(value); } } };
+        }
+        close() {}
+    };
+    assert.equal(h.context.playCue(false, 3), true);
+    assert.equal(h.context.playCue(true, 3), true);
+    assert.deepEqual(trace, [0.025, 0, [520, 0.12], 0.025, 0, [880, 0.12]]);
+    assert.equal(h.remote.volume, 1);
+    h.context.hangUp();
+    assert.equal(h.context.playCue(false, 3), false);
+});
+
+test('negotiated media needs owner confirmation after every connection and separate route restoration', async () => {
+    const h = harness();
+    await h.context.createOffer(4);
+    await h.context.acceptAnswer('answer', 4, true);
+    h.state('connected');
+    assert.equal(h.tracks[0].enabled, false);
+    h.context.admit(4);
+    assert.equal(h.tracks[0].enabled, true);
+    h.state('disconnected');
+    h.state('connected');
+    assert.equal(h.tracks[0].enabled, false);
+    h.context.admit(4);
+    h.context.setRoute(false, 4);
+    assert.equal(h.remote.muted, true);
+    assert.equal(h.tracks[0].enabled, false);
+    assert.equal(h.context.playCue(false, 4), false);
+    h.context.setRoute(true, 4);
+    assert.equal(h.remote.muted, false);
+    assert.equal(h.tracks[0].enabled, false);
+    h.context.setMuted(false, 4);
+    assert.equal(h.tracks[0].enabled, true);
+});
+
 test('outgoing audio needs a matching answer and connected media, including on reconnect', async () => {
     const h = harness();
     await h.context.createOffer(9);

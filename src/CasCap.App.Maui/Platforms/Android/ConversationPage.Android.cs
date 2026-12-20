@@ -36,13 +36,18 @@ public sealed partial class ConversationPage
             return false;
         }
         cancellationToken.ThrowIfCancellationRequested();
-        await LessonForegroundService.StartAsync(OnBackgroundCallAction, cancellationToken);
+        var generation = CallGeneration;
+        await LessonForegroundService.StartAsync(action =>
+        {
+            if (generation == CallGeneration)
+                OnBackgroundCallAction(action);
+        }, cancellationToken);
         return true;
     }
 
     partial void StopBackgroundCall() => LessonForegroundService.Stop();
 
-    partial void UpdateBackgroundCallMute(bool muted) => LessonForegroundService.SetMuted(muted);
+    partial void UpdateBackgroundCallMute(bool muted) => LessonForegroundService.SetMuted(muted, _callService.PendingMute);
 
     private async void OnBackgroundCallAction(string action)
     {

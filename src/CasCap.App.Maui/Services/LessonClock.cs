@@ -9,6 +9,8 @@ public sealed class LessonClock(TimeProvider time)
     private TimeSpan? _allowance;
     private TimeSpan _elapsed;
     private bool _active;
+    private ITimer? _timer;
+    internal bool AudioAvailable { get; private set; }
 
     internal int Generation { get; private set; }
     internal bool IsRunning => _connectedAt.HasValue;
@@ -32,6 +34,7 @@ public sealed class LessonClock(TimeProvider time)
         _sequence = 0;
         _allowance = null;
         Muted = false;
+        AudioAvailable = true;
         MuteConfirmed = true;
         LastPeriodicIndex = LastCountdownIndex = -1;
         return ++Generation;
@@ -48,6 +51,28 @@ public sealed class LessonClock(TimeProvider time)
         _anchor = now;
         _allowance = left;
     }
+
+    internal void Schedule(Action<int> tick)
+    {
+        var generation = Generation;
+        _timer ??= time.CreateTimer(_ => tick(generation), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+    }
+
+    internal bool TakePeriodic(int generation, bool countdownDue = false)
+    {
+        var seconds = (int)Elapsed.TotalSeconds;
+        return seconds >= 300 && AdvanceCue(generation, false, seconds / 300)
+            && seconds % 300 < 2 && !countdownDue && AudioAvailable && Remaining != TimeSpan.Zero;
+    }
+
+    internal void LoseRoute()
+    {
+        AudioAvailable = false;
+        OutputPlaying = false;
+        SetMuted(true, confirmed: false);
+    }
+
+    internal void RestoreRoute() => AudioAvailable = true;
 
     internal bool AdvanceCue(int generation, bool countdown, int index)
     {
@@ -76,13 +101,15 @@ public sealed class LessonClock(TimeProvider time)
         switch (value)
         {
             case "connected":
+                if (_connectedAt.HasValue && !Connected)
+                    LastPeriodicIndex = Math.Max(LastPeriodicIndex, (int)Elapsed.TotalMinutes / 5);
                 _connectedAt ??= time.GetTimestamp();
                 Connected = true;
                 break;
             case "reconnecting":
                 Connected = InputSpeaking = OutputPlaying = ExternalSound = false;
                 break;
-            case "speaking": OutputPlaying = true; break;
+            case "speaking": OutputPlaying = AudioAvailable; break;
             case "listening": OutputPlaying = false; break;
             case "input-start": InputSpeaking = !Muted && Connected; break;
             case "input-stop": InputSpeaking = false; break;
@@ -98,6 +125,8 @@ public sealed class LessonClock(TimeProvider time)
     {
         if (!_active)
             return;
+        _timer?.Dispose();
+        _timer = null;
         _elapsed = Elapsed;
         _connectedAt = null;
         _active = Connected = InputSpeaking = OutputPlaying = ExternalSound = false;

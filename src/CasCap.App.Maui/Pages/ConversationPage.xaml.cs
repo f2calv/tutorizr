@@ -192,6 +192,7 @@ public sealed partial class ConversationPage : ContentPage
         Exception? error = null;
         StopCallTimer();
         var generation = Clock.Begin();
+        TimeNotice.IsVisible = AudioNotice.IsVisible = RestoreAudioButton.IsVisible = false;
         ElapsedLabel.IsVisible = false;
         DetailLabel.Text = "Signing in...";
         if (!resume)
@@ -226,6 +227,16 @@ public sealed partial class ConversationPage : ContentPage
                 SetState(TutorCallState.Suspended);
                 return;
             }
+            stage = "Lesson limit";
+            if (await _callService.PreviewAsync(timeout.Token) is { } preview
+                && !await DisplayAlertAsync("Lesson limit", preview, "Continue", "Cancel"))
+            {
+                Clock.Stop();
+                DetailLabel.Text = "Call cancelled.";
+                SetState(TutorCallState.Disconnected);
+                return;
+            }
+            timeout.Token.ThrowIfCancellationRequested();
             stage = "Background call service";
             _authenticating = true;
             try
@@ -256,8 +267,6 @@ public sealed partial class ConversationPage : ContentPage
                 await FailAsync(MediaFailureMessage);
                 return;
             }
-            _mediaOpen = true;
-            UpdateBackgroundCallMute(_muted);
             stage = "Agent Runtime call setup";
             DetailLabel.Text = resume ? "Resuming the conversation..." : "Connecting to the tutor...";
             var answer = await _callService.StartAsync(offer, timeout.Token, resume, retain);
@@ -270,15 +279,22 @@ public sealed partial class ConversationPage : ContentPage
             }
             stage = "Audio connection";
             DetailLabel.Text = "Connecting audio...";
+            if (_callService.Negotiated)
+                _callService.Audio.Start(() => Dispatcher.Dispatch(async () => await LoseAudioAsync(generation)));
             if (!await CallView.InvokeJavaScriptAsync(
-                "acceptAnswer", CallPageJsonContext.Default.Boolean, [answer, generation],
-                [CallPageJsonContext.Default.String, CallPageJsonContext.Default.Int32])
+                "acceptAnswer", CallPageJsonContext.Default.Boolean, [answer, generation, _callService.Negotiated],
+                [CallPageJsonContext.Default.String, CallPageJsonContext.Default.Int32, CallPageJsonContext.Default.Boolean])
                 .WaitAsync(MediaTimeout, timeout.Token))
             {
                 await FailAsync(MediaFailureMessage);
                 return;
             }
             timeout.Token.ThrowIfCancellationRequested();
+            if (!_callService.Negotiated)
+            {
+                _mediaOpen = true;
+                UpdateBackgroundCallMute(_muted);
+            }
             SetState(TutorCallState.Listening);
             DetailLabel.Text = Clock.IsRunning ? string.Empty : "Waiting for audio connection...";
             outcome = "Setup completed";
@@ -308,6 +324,8 @@ public sealed partial class ConversationPage : ContentPage
         {
             OptionsValidationException => "Tutor settings are incomplete. Enter them on the Settings tab, in user secrets on Windows, or in the Windows Debug client's appsettings.Local.Development.json.",
             MsalException => "Sign-in failed or was cancelled.",
+            HttpRequestException { StatusCode: HttpStatusCode.Conflict } when _callService.Reviewed
+                => "The lesson limit or eligibility changed. Start again to review it.",
             HttpRequestException request => GetRuntimeSetupFailureMessage(request, resume, retain),
             TimeoutException => MediaFailureMessage,
             UnauthorizedAccessException => "Microphone permission is needed to start a lesson.",
@@ -395,7 +413,16 @@ public sealed partial class ConversationPage : ContentPage
         var generation = CallGeneration;
         try
         {
-            var muted = !_muted;
+            var retry = _callService.PendingMute;
+            var muted = retry || !_muted;
+            if (!muted && !Clock.AudioAvailable)
+                return;
+            if (!muted && _callService.Negotiated)
+            {
+                _callService.Observe("unmuted");
+                if (!await ConfirmAsync(generation) || !Clock.AudioAvailable || generation != CallGeneration)
+                    return;
+            }
             if (!await CallView.InvokeJavaScriptAsync(
                 "setMuted", CallPageJsonContext.Default.Boolean, [muted, generation],
                 [CallPageJsonContext.Default.Boolean, CallPageJsonContext.Default.Int32])
@@ -403,10 +430,27 @@ public sealed partial class ConversationPage : ContentPage
                 throw new InvalidOperationException("The call media did not accept the microphone change.");
             if (generation != CallGeneration)
                 return;
-            Clock.SetMuted(muted, confirmed: true);
+            Clock.SetMuted(muted, confirmed: !muted || !_callService.Negotiated);
             _muted = muted;
             UpdateBackgroundCallMute(muted);
             Render();
+            if (muted && _callService.Negotiated)
+            {
+                if (!retry)
+                    _callService.Observe("muted");
+                if (!Clock.Connected)
+                {
+                    DetailLabel.Text = "Microphone muted. Tutor not notified yet.";
+                    Render();
+                    return;
+                }
+                if (await ConfirmAsync(generation) && generation == CallGeneration)
+                {
+                    Clock.SetMuted(true, confirmed: true);
+                    DetailLabel.Text = string.Empty;
+                    Render();
+                }
+            }
         }
         catch (Exception ex) when (ex is TimeoutException or ObjectDisposedException or InvalidOperationException)
         {
@@ -507,6 +551,9 @@ public sealed partial class ConversationPage : ContentPage
         {
             case "media-diagnostic":
                 _diagnosticLog.RecordMedia(root);
+                if (_callService.Negotiated && root.TryGetProperty("event", out var diagnostic)
+                    && diagnostic.GetString() == "playback-error")
+                    await LoseAudioAsync(generation);
                 break;
             case "transcript":
                 AddTranscript(root.GetProperty("speaker").GetString() == "tutor" ? "Tutor" : "You",
@@ -520,10 +567,139 @@ public sealed partial class ConversationPage : ContentPage
             case "state" when _state is TutorCallState.Listening or TutorCallState.Speaking
                 or TutorCallState.Reconnecting or TutorCallState.Connecting:
                 var value = root.GetProperty("value").GetString();
+                var wasConnected = Clock.Connected;
+                var first = !Clock.IsRunning;
                 if (Clock.Apply(generation, sequence, value) && value is not ("input-start" or "input-stop"))
+                {
+                    if (_callService.Negotiated && value == "reconnecting" && wasConnected)
+                        _callService.Observe("disconnected");
+                    if (_callService.Negotiated && value == "connected" && !wasConnected)
+                    {
+                        _callService.Observe(first ? "connected" : "reconnected");
+                        Clock.Schedule(id => Dispatcher.Dispatch(async () => await TickAsync(id)));
+                        if (!Clock.AudioAvailable && first)
+                            _callService.Observe("muted");
+                        if (!_callService.PendingMute && !await ConfirmAsync(generation) && !_callService.PendingMute)
+                            return;
+                        if (generation != CallGeneration || !Clock.Connected)
+                            return;
+                        _mediaOpen = true;
+                        UpdateBackgroundCallMute(_muted);
+                    }
                     await HandleMediaStateAsync(value);
+                }
                 break;
         }
+    }
+
+    private async Task<bool> ConfirmAsync(int generation)
+    {
+        var rejected = false;
+        try
+        {
+            if (await _callService.ConfirmAsync() && generation == CallGeneration)
+            {
+                if (!Clock.Connected)
+                    return false;
+                if (await CallView.InvokeJavaScriptAsync("admit", CallPageJsonContext.Default.Boolean,
+                    [generation], [CallPageJsonContext.Default.Int32]).WaitAsync(HangUpTimeout))
+                    return generation == CallGeneration;
+            }
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or TimeoutException
+            or InvalidDataException or JsonException or InvalidOperationException)
+        {
+            rejected = ex is HttpRequestException { StatusCode: HttpStatusCode.UnprocessableEntity };
+            if (_logger.IsEnabled(Microsoft.Extensions.Logging.LogLevel.Warning))
+                _logger.LogWarning("{ClassName} could not confirm a lesson control: {Failure}", nameof(ConversationPage), ex.GetType().Name);
+        }
+        if (generation != CallGeneration)
+            return false;
+        if (_callService.PendingMute)
+        {
+            DetailLabel.Text = rejected ? "Microphone muted. Tutor not notified yet." : "Microphone muted. Tutor confirmation pending.";
+            Render();
+            return false;
+        }
+        await EndCallAsync();
+        DetailLabel.Text = "The tutor could not confirm the connection. The call ended safely.";
+        return false;
+    }
+
+    private async Task<bool> AudioCommandAsync(string command, bool value, int generation)
+    {
+        try
+        {
+            return await CallView.InvokeJavaScriptAsync(command, CallPageJsonContext.Default.Boolean,
+                [value, generation], [CallPageJsonContext.Default.Boolean, CallPageJsonContext.Default.Int32]).WaitAsync(HangUpTimeout);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or TimeoutException or ObjectDisposedException)
+        {
+            if (_logger.IsEnabled(Microsoft.Extensions.Logging.LogLevel.Warning))
+                _logger.LogWarning("{ClassName} could not confirm local audio", nameof(ConversationPage));
+            return false;
+        }
+    }
+
+    private async Task TickAsync(int generation)
+    {
+        if (generation != CallGeneration || !Clock.TakePeriodic(generation))
+            return;
+        TimeNotice.Text = $"{(int)Clock.Elapsed.TotalMinutes} minutes of practice";
+        TimeNotice.IsVisible = true;
+        if (!await AudioCommandAsync("playCue", false, generation) && Clock.Connected)
+            await LoseAudioAsync(generation);
+    }
+
+    private async Task LoseAudioAsync(int generation)
+    {
+        if (generation != CallGeneration || !Clock.AudioAvailable)
+            return;
+        Clock.LoseRoute();
+        var closing = AudioCommandAsync("setRoute", false, generation);
+        var notify = !_muted || _changingMute && !_callService.PendingMute;
+        _muted = true;
+        UpdateBackgroundCallMute(true);
+        AudioNotice.Text = "Audio output changed or unavailable. Playback stopped and microphone muted.";
+        AudioNotice.IsVisible = true;
+        Render();
+        if (Vibration.Default.IsSupported)
+            Vibration.Default.Vibrate(TimeSpan.FromMilliseconds(180));
+        if (!await closing)
+        {
+            if (generation == CallGeneration)
+                await EndCallAsync();
+            return;
+        }
+        if (generation != CallGeneration)
+            return;
+        RestoreAudioButton.IsVisible = true;
+        if (notify && Clock.IsRunning)
+        {
+            _callService.Observe("muted");
+            if (Clock.Connected && await ConfirmAsync(generation))
+                Clock.SetMuted(true, confirmed: true);
+            if (generation == CallGeneration)
+                Render();
+        }
+    }
+
+    private async void OnRestoreAudioClicked(object? sender, EventArgs e)
+    {
+        var generation = CallGeneration;
+        if (!_mediaOpen || _changingMute)
+            return;
+        if (!await AudioCommandAsync("setRoute", true, generation))
+        {
+            if (generation == CallGeneration)
+                AudioNotice.Text = "Playback is still unavailable. Check the output device and retry.";
+            return;
+        }
+        if (generation != CallGeneration)
+            return;
+        Clock.RestoreRoute();
+        AudioNotice.IsVisible = RestoreAudioButton.IsVisible = false;
+        Render();
     }
 
     private async Task HandleMediaStateAsync(string? value)
@@ -533,7 +709,8 @@ public sealed partial class ConversationPage : ContentPage
             _elapsedTimer.Start();
             ElapsedLabel.IsVisible = true;
             UpdateElapsedTime();
-            DetailLabel.Text = string.Empty;
+            if (!_callService.PendingMute)
+                DetailLabel.Text = string.Empty;
         }
         if (value == "suspended")
             await FinishSuspendingAsync();
@@ -644,6 +821,7 @@ public sealed partial class ConversationPage : ContentPage
 
     private void StopCallTimer()
     {
+        RestoreAudioButton.IsVisible = TimeNotice.IsVisible = AudioNotice.IsVisible = false;
         _elapsedTimer.Stop();
         Clock.Stop();
         UpdateElapsedTime();
@@ -653,6 +831,9 @@ public sealed partial class ConversationPage : ContentPage
     {
         var elapsed = Clock.Elapsed;
         ElapsedLabel.Text = $"Call {(int)elapsed.TotalMinutes}:{elapsed.Seconds:00}";
+        if (Clock.IsRunning && Clock.Remaining is { } left)
+            ElapsedLabel.Text += $" | {(int)left.TotalMinutes}:{left.Seconds:00} left";
+        SemanticProperties.SetDescription(ElapsedLabel, ElapsedLabel.Text);
     }
 
     private void SetState(TutorCallState state)
@@ -693,10 +874,12 @@ public sealed partial class ConversationPage : ContentPage
         StartButton.IsEnabled = _state is TutorCallState.Disconnected or TutorCallState.Error or TutorCallState.Suspended;
         ResumeButton.IsEnabled = StartButton.IsEnabled && _callService.CanResume;
         CopyErrorButton.IsVisible = _state == TutorCallState.Error;
-        MuteButton.IsEnabled = active;
+        MuteButton.IsEnabled = active && _mediaOpen && (Clock.AudioAvailable || _callService.PendingMute);
         SpeechPaceControls.IsVisible = active || _state == TutorCallState.Reconnecting;
         SpeechPaceControls.IsEnabled = active && !_changingSpeechPace;
-        MuteButton.Text = _muted ? "Unmute" : "Mute";
+        MuteButton.Text = _callService.PendingMute ? "Retry" : _muted ? "Unmute" : "Mute";
+        if (_mediaOpen && _backgroundCallActive)
+            UpdateBackgroundCallMute(_muted);
         EndButton.IsEnabled = active || _state is TutorCallState.Connecting or TutorCallState.Reconnecting;
         MicrophoneIndicator.IsVisible = active;
         MicrophoneLabel.Text = _muted ? "Microphone muted" : _hearing ? "Hearing you" : "Microphone on, quiet";

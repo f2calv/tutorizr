@@ -18,6 +18,10 @@
         let callGeneration = 0;
         let sequence = 0;
         let answerAccepted = false;
+        let controlled = false;
+        let admitted = false;
+        let routeAvailable = true;
+        let toneContext = null;
         let playbackId = null;
         const finishedPlayback = new Set();
         let callForeground = true;
@@ -186,8 +190,11 @@
                 peer = connection;
                 const remote = document.getElementById('remote');
                 diagnostics = createAudioDiagnostics(connection, remote, generation, message => {
-                    if (peer === connection)
+                    if (peer === connection) {
+                        if (controlled && message.event === 'playback-error')
+                            setRoute(false, callGeneration);
                         notify(message);
+                    }
                 });
                 connection.ontrack = event => {
                     if (peer === connection) {
@@ -195,9 +202,12 @@
                         diagnostics?.track(event.track);
                     }
                 };
+                remote.muted = false;
                 connection.onconnectionstatechange = () => {
                     if (peer !== connection)
                         return;
+                    if (controlled && connection.connectionState !== 'connected')
+                        admitted = false;
                     updateMicrophone();
                     diagnostics?.emit('connection-state', { status: connection.connectionState });
                     if (connection.connectionState === 'disconnected') {
@@ -246,10 +256,11 @@
             }
         }
 
-        async function acceptAnswer(sdp, call) {
+        async function acceptAnswer(sdp, call, negotiated = false) {
             const connection = peer;
             if (connection === null || call !== callGeneration)
                 return false;
+            controlled = negotiated;
             try {
                 await connection.setRemoteDescription({ type: 'answer', sdp: sdp });
                 if (peer !== connection)
@@ -264,8 +275,55 @@
             }
         }
 
-        function setMuted(muted, call = callGeneration) {
+        function admit(call) {
+            if (call !== callGeneration || peer?.connectionState !== 'connected')
+                return false;
+            admitted = true;
+            updateMicrophone();
+            return true;
+        }
+
+        function setRoute(available, call) {
             if (call !== callGeneration || peer === null)
+                return false;
+            routeAvailable = available;
+            document.getElementById('remote').muted = !available;
+            if (!available) {
+                manuallyMuted = true;
+                toneContext?.close();
+                toneContext = null;
+            }
+            updateMicrophone();
+            return true;
+        }
+
+        function playCue(countdown, call) {
+            if (call !== callGeneration || !routeAvailable || peer?.connectionState !== 'connected')
+                return false;
+            try {
+                toneContext ??= new AudioContext();
+                const context = toneContext;
+                if (context.state !== 'running')
+                    return false;
+                const tone = context.createOscillator();
+                const volume = context.createGain();
+                const start = context.currentTime;
+                tone.frequency.value = countdown ? 880 : 520;
+                volume.gain.setValueAtTime(0, start);
+                volume.gain.linearRampToValueAtTime(0.025, start + 0.01);
+                volume.gain.linearRampToValueAtTime(0, start + 0.12);
+                tone.connect(volume);
+                volume.connect(context.destination);
+                tone.start(start);
+                tone.stop(start + 0.12);
+                return true;
+            } catch {
+                return false;
+            }
+        }
+
+        function setMuted(muted, call = callGeneration) {
+            if (call !== callGeneration || peer === null || (!muted && !routeAvailable))
                 return false;
             manuallyMuted = muted;
             updateMicrophone();
@@ -274,7 +332,8 @@
         }
 
         function updateMicrophone() {
-            const enabled = answerAccepted && peer?.connectionState === 'connected' && callForeground && !manuallyMuted;
+            const enabled = answerAccepted && (!controlled || admitted) && routeAvailable
+                && peer?.connectionState === 'connected' && callForeground && !manuallyMuted;
             microphone?.getAudioTracks().forEach(track => { track.enabled = enabled; });
         }
 
@@ -310,6 +369,10 @@
             if (call !== callGeneration)
                 return false;
             answerAccepted = false;
+            controlled = admitted = false;
+            routeAvailable = true;
+            toneContext?.close();
+            toneContext = null;
             updateMicrophone();
             playbackId = null;
             finishedPlayback.clear();

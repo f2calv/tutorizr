@@ -23,6 +23,10 @@
                 <Label x:Name="MicrophoneLabel" VerticalOptions="Center" />
             </HorizontalStackLayout>
             <Label x:Name="DetailLabel" Style="{StaticResource IntroLabelStyle}" />
+            <Label x:Name="TimeNotice" IsVisible="False" />
+            <Label x:Name="AudioNotice" IsVisible="False" />
+            <Button x:Name="RestoreAudioButton" Text="Restore playback" IsVisible="False"
+                    MinimumHeightRequest="48" Clicked="OnRestoreAudioClicked" />
             <Button x:Name="CopyErrorButton" Text="Copy error" Clicked="OnCopyErrorClicked"
                     IsVisible="False" HorizontalOptions="Start" />
             <VerticalStackLayout x:Name="SpeechPaceControls" Spacing="4" IsVisible="False">
