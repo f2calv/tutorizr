@@ -15,6 +15,11 @@
         let reconnectTimer = null;
         const reconnectGraceMilliseconds = 20_000;
         let mediaGeneration = 0;
+        let callGeneration = 0;
+        let sequence = 0;
+        let answerAccepted = false;
+        let playbackId = null;
+        const finishedPlayback = new Set();
         let callForeground = true;
         let manuallyMuted = false;
         let audioPlaying = false;
@@ -30,7 +35,7 @@
         const pacePrecision = 0.001;
 
         function notify(message) {
-            window.HybridWebView.SendRawMessage(JSON.stringify(message));
+            window.HybridWebView.SendRawMessage(JSON.stringify({ ...message, generation: callGeneration, sequence: ++sequence }));
         }
 
         // Reports when the microphone hears sound, so the app can show the learner that audio is reaching the call.
@@ -43,6 +48,8 @@
             let hearing = false;
             let quietSince = 0;
             const timer = setInterval(() => {
+                if (stream !== microphone)
+                    return;
                 analyser.getFloatTimeDomainData(samples);
                 const level = Math.sqrt(samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length);
                 const muted = !stream.getAudioTracks().some(track => track.enabled);
@@ -86,18 +93,36 @@
                 case 'response.output_audio_transcript.done':
                     notify({ type: 'transcript', speaker: 'tutor', text: event.transcript ?? '' });
                     break;
-                case 'output_audio_buffer.started':
+                case 'output_audio_buffer.started': {
+                    const id = event.response_id ?? null;
+                    if ((audioPlaying && playbackId === id) || finishedPlayback.has(id))
+                        break;
+                    playbackId = id;
                     audioPlaying = true;
                     notify({ type: 'state', value: 'speaking' });
                     break;
+                }
                 case 'output_audio_buffer.stopped':
-                case 'output_audio_buffer.cleared':
+                case 'output_audio_buffer.cleared': {
+                    const id = event.response_id ?? playbackId;
+                    if (id !== null) {
+                        finishedPlayback.add(id);
+                        if (finishedPlayback.size > 64)
+                            finishedPlayback.delete(finishedPlayback.values().next().value);
+                    }
+                    if (!audioPlaying || id !== playbackId)
+                        break;
+                    playbackId = null;
                     audioPlaying = false;
                     if (!finishBackgroundIfDue())
                         notify({ type: 'state', value: 'listening' });
                     break;
+                }
                 case 'input_audio_buffer.speech_started':
-                    notify({ type: 'state', value: 'listening' });
+                    notify({ type: 'state', value: 'input-start' });
+                    break;
+                case 'input_audio_buffer.speech_stopped':
+                    notify({ type: 'state', value: 'input-stop' });
                     break;
             }
         }
@@ -142,9 +167,11 @@
         }
 
         // Returns the SDP offer, or null when the microphone or peer connection cannot start.
-        async function createOffer() {
+        async function createOffer(call) {
             hangUp();
             const generation = mediaGeneration;
+            callGeneration = call ?? generation;
+            sequence = 0;
             try {
                 const stream = await navigator.mediaDevices.getUserMedia({
                     audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
@@ -154,10 +181,14 @@
                     return null;
                 }
                 microphone = stream;
+                updateMicrophone();
                 const connection = new RTCPeerConnection();
                 peer = connection;
                 const remote = document.getElementById('remote');
-                diagnostics = createAudioDiagnostics(connection, remote, generation, notify);
+                diagnostics = createAudioDiagnostics(connection, remote, generation, message => {
+                    if (peer === connection)
+                        notify(message);
+                });
                 connection.ontrack = event => {
                     if (peer === connection) {
                         remote.srcObject = event.streams[0];
@@ -167,6 +198,7 @@
                 connection.onconnectionstatechange = () => {
                     if (peer !== connection)
                         return;
+                    updateMicrophone();
                     diagnostics?.emit('connection-state', { status: connection.connectionState });
                     if (connection.connectionState === 'disconnected') {
                         if (reconnectTimer !== null)
@@ -214,11 +246,17 @@
             }
         }
 
-        async function acceptAnswer(sdp) {
+        async function acceptAnswer(sdp, call) {
             const connection = peer;
+            if (connection === null || call !== callGeneration)
+                return false;
             try {
                 await connection.setRemoteDescription({ type: 'answer', sdp: sdp });
-                return peer === connection;
+                if (peer !== connection)
+                    return false;
+                answerAccepted = true;
+                updateMicrophone();
+                return true;
             } catch (error) {
                 if (peer === connection)
                     diagnostics?.emit('media-error');
@@ -226,7 +264,9 @@
             }
         }
 
-        function setMuted(muted) {
+        function setMuted(muted, call = callGeneration) {
+            if (call !== callGeneration || peer === null)
+                return false;
             manuallyMuted = muted;
             updateMicrophone();
             diagnostics?.emit('microphone-state');
@@ -234,7 +274,8 @@
         }
 
         function updateMicrophone() {
-            microphone?.getAudioTracks().forEach(track => { track.enabled = callForeground && !manuallyMuted; });
+            const enabled = answerAccepted && peer?.connectionState === 'connected' && callForeground && !manuallyMuted;
+            microphone?.getAudioTracks().forEach(track => { track.enabled = enabled; });
         }
 
         function finishBackgroundIfDue() {
@@ -265,7 +306,13 @@
             return true;
         }
 
-        function hangUp() {
+        function hangUp(call = callGeneration) {
+            if (call !== callGeneration)
+                return false;
+            answerAccepted = false;
+            updateMicrophone();
+            playbackId = null;
+            finishedPlayback.clear();
             diagnostics?.stop();
             diagnostics = null;
             mediaGeneration++;

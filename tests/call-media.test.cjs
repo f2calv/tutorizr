@@ -90,6 +90,35 @@ function harness() {
     };
 }
 
+test('outgoing audio needs a matching answer and connected media, including on reconnect', async () => {
+    const h = harness();
+    await h.context.createOffer(9);
+    assert.equal(h.tracks[0].enabled, false);
+    h.state('connected');
+    assert.equal(h.tracks[0].enabled, false);
+    assert.equal(await h.context.acceptAnswer('answer', 8), false);
+    assert.equal(await h.context.acceptAnswer('answer', 9), true);
+    assert.equal(h.tracks[0].enabled, true);
+    h.state('disconnected');
+    assert.equal(h.tracks[0].enabled, false);
+    h.context.setMuted(true, 9);
+    h.state('connected');
+    assert.equal(h.context.setMuted(false, 8), false);
+    assert.equal(h.context.hangUp(8), false);
+    assert.equal(h.tracks[0].stopped, false);
+    assert.equal(h.tracks[0].enabled, false);
+    assert.equal(h.messages.at(-1).generation, 9);
+});
+
+test('reordered stop and duplicate playback events do not interrupt a new reply', async () => {
+    const h = harness();
+    await h.context.createOffer(7);
+    for (const [action, id] of [['started', 'a'], ['started', 'b'], ['stopped', 'a'], ['started', 'b'], ['cleared', 'b'], ['stopped', 'b']])
+        h.providerEvent({ type: `output_audio_buffer.${action}`, response_id: id });
+    assert.deepEqual(h.messages.map(m => m.value), ['speaking', 'speaking', 'listening']);
+    assert.ok(h.messages.every((m, i) => m.generation === 7 && m.sequence > (h.messages[i - 1]?.sequence ?? 0)));
+});
+
 test('speech pace waits for the active reply and only updates provider audio speed', async () => {
     const h = harness();
     await h.context.createOffer();
@@ -146,9 +175,9 @@ test('disconnect gets exactly twenty seconds, including duplicate notifications'
     h.advance(10_000);
     h.state('disconnected');
     h.advance(9_999);
-    assert.deepEqual(h.messages, [{ type: 'state', value: 'reconnecting' }]);
+    assert.deepEqual(h.messages.map(m => m.value), ['reconnecting']);
     h.advance(1);
-    assert.deepEqual(h.messages.at(-1), { type: 'state', value: 'failed' });
+    assert.equal(h.messages.at(-1).value, 'failed');
 });
 
 test('connected cancels recovery timeout, but terminal failure is immediate', async () => {
@@ -219,7 +248,9 @@ test('late SDP completion from an ended call cannot replace or close a newer cal
 
 test('brief app switches mute transmission, keep playback and preserve manual mute on return', async () => {
     const h = harness();
-    await h.context.createOffer();
+    await h.context.createOffer(1);
+    await h.context.acceptAnswer('answer', 1);
+    h.state('connected');
     h.providerEvent({ type: 'output_audio_buffer.started' });
     assert.equal(h.context.setForeground(false), true);
     assert.equal(h.tracks[0].enabled, false);
@@ -248,7 +279,7 @@ test('duplicate background events cannot extend the ten-second idle grace or ena
     assert.equal(h.tracks[0].stopped, false);
     h.advance(1);
     assert.equal(h.tracks[0].stopped, true);
-    assert.deepEqual(h.messages.at(-1), { type: 'state', value: 'suspended' });
+    assert.equal(h.messages.at(-1).value, 'suspended');
 });
 
 test('background expiry waits for audible playback, not response generation completion', async () => {
@@ -261,7 +292,7 @@ test('background expiry waits for audible playback, not response generation comp
     assert.equal(h.tracks[0].stopped, false);
     h.providerEvent({ type: 'output_audio_buffer.stopped' });
     assert.equal(h.tracks[0].stopped, true);
-    assert.deepEqual(h.messages.at(-1), { type: 'state', value: 'suspended' });
+    assert.equal(h.messages.at(-1).value, 'suspended');
 });
 
 test('returning after a delayed background timer enforces the deadline before unmuting', async () => {
@@ -280,7 +311,9 @@ test('hang-up cancels the old background deadline before the next call', async (
     h.context.setForeground(false);
     h.advance(5_000);
     h.context.hangUp();
-    await h.context.createOffer();
+    await h.context.createOffer(2);
+    await h.context.acceptAnswer('answer', 2);
+    h.state('connected');
     h.advance(10_000);
     assert.equal(h.tracks[1].enabled, true);
     assert.equal(h.tracks[1].stopped, false);

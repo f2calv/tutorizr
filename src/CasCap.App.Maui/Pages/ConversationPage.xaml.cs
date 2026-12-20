@@ -32,7 +32,7 @@ public sealed partial class ConversationPage : ContentPage
     private readonly CallDiagnosticLog _diagnosticLog;
     private readonly AgentSelection _agentSelection;
     private readonly TranscriptHistory _transcript = new();
-    private readonly Stopwatch _callClock = new();
+    private LessonClock Clock => _callService.Clock;
     private readonly IDispatcherTimer _elapsedTimer;
     private TutorCallState _state = TutorCallState.Disconnected;
     private bool _muted;
@@ -43,7 +43,7 @@ public sealed partial class ConversationPage : ContentPage
     private bool _mediaOpen;
     private bool _changingMute;
     private bool _changingSpeechPace;
-    private int _callGeneration;
+    private int CallGeneration => Clock.Generation;
     private Button? _selectedPaceButton;
     private CancellationTokenSource? _connecting;
     private Task? _starting;
@@ -191,7 +191,7 @@ public sealed partial class ConversationPage : ContentPage
         var outcome = "Setup failed";
         Exception? error = null;
         StopCallTimer();
-        _callClock.Reset();
+        var generation = Clock.Begin();
         ElapsedLabel.IsVisible = false;
         DetailLabel.Text = "Signing in...";
         if (!resume)
@@ -199,7 +199,6 @@ public sealed partial class ConversationPage : ContentPage
         UpdateTranscriptActions();
         _muted = false;
         _mediaOpen = false;
-        _callGeneration++;
         _changingSpeechPace = false;
         SelectPace(NormalPaceButton);
         SpeechPaceLabel.Text = "Starting pace: Normal";
@@ -250,7 +249,8 @@ public sealed partial class ConversationPage : ContentPage
             }
             stage = "Microphone and audio offer";
             DetailLabel.Text = "Opening microphone...";
-            if (await CallView.InvokeJavaScriptAsync("createOffer", CallPageJsonContext.Default.String)
+            if (await CallView.InvokeJavaScriptAsync("createOffer", CallPageJsonContext.Default.String,
+                [generation], [CallPageJsonContext.Default.Int32])
                 .WaitAsync(MediaTimeout, timeout.Token) is not { } offer)
             {
                 await FailAsync(MediaFailureMessage);
@@ -271,7 +271,8 @@ public sealed partial class ConversationPage : ContentPage
             stage = "Audio connection";
             DetailLabel.Text = "Connecting audio...";
             if (!await CallView.InvokeJavaScriptAsync(
-                "acceptAnswer", CallPageJsonContext.Default.Boolean, [answer], [CallPageJsonContext.Default.String])
+                "acceptAnswer", CallPageJsonContext.Default.Boolean, [answer, generation],
+                [CallPageJsonContext.Default.String, CallPageJsonContext.Default.Int32])
                 .WaitAsync(MediaTimeout, timeout.Token))
             {
                 await FailAsync(MediaFailureMessage);
@@ -279,7 +280,7 @@ public sealed partial class ConversationPage : ContentPage
             }
             timeout.Token.ThrowIfCancellationRequested();
             SetState(TutorCallState.Listening);
-            DetailLabel.Text = _callClock.IsRunning ? string.Empty : "Waiting for audio connection...";
+            DetailLabel.Text = Clock.IsRunning ? string.Empty : "Waiting for audio connection...";
             outcome = "Setup completed";
         }
         catch (Exception ex) when (IsHandledSetupFailure(ex, stage))
@@ -391,23 +392,25 @@ public sealed partial class ConversationPage : ContentPage
                 or TutorCallState.Reconnecting))
             return;
         _changingMute = true;
-        var generation = _callGeneration;
+        var generation = CallGeneration;
         try
         {
             var muted = !_muted;
             if (!await CallView.InvokeJavaScriptAsync(
-                "setMuted", CallPageJsonContext.Default.Boolean, [muted], [CallPageJsonContext.Default.Boolean])
+                "setMuted", CallPageJsonContext.Default.Boolean, [muted, generation],
+                [CallPageJsonContext.Default.Boolean, CallPageJsonContext.Default.Int32])
                 .WaitAsync(HangUpTimeout))
                 throw new InvalidOperationException("The call media did not accept the microphone change.");
-            if (generation != _callGeneration)
+            if (generation != CallGeneration)
                 return;
+            Clock.SetMuted(muted, confirmed: true);
             _muted = muted;
             UpdateBackgroundCallMute(muted);
             Render();
         }
         catch (Exception ex) when (ex is TimeoutException or ObjectDisposedException or InvalidOperationException)
         {
-            if (generation != _callGeneration)
+            if (generation != CallGeneration)
                 return;
             if (_logger.IsEnabled(Microsoft.Extensions.Logging.LogLevel.Warning))
                 _logger.LogWarning(ex, "{ClassName} could not confirm the microphone change", nameof(ConversationPage));
@@ -427,7 +430,7 @@ public sealed partial class ConversationPage : ContentPage
             return;
 
         var speed = button == SlowPaceButton ? 0.8 : button == FastPaceButton ? 1.2 : 1.0;
-        var generation = _callGeneration;
+        var generation = CallGeneration;
         var previous = _selectedPaceButton;
         SelectPace(button);
         _changingSpeechPace = true;
@@ -445,7 +448,7 @@ public sealed partial class ConversationPage : ContentPage
             if (_logger.IsEnabled(Microsoft.Extensions.Logging.LogLevel.Warning))
                 _logger.LogWarning("{ClassName} could not confirm the speech pace change", nameof(ConversationPage));
         }
-        if (generation != _callGeneration)
+        if (generation != CallGeneration)
             return;
 
         _changingSpeechPace = false;
@@ -497,6 +500,9 @@ public sealed partial class ConversationPage : ContentPage
     {
         using var message = JsonDocument.Parse(json);
         var root = message.RootElement;
+        if (!root.TryGetProperty("generation", out var id) || !id.TryGetInt32(out var generation)
+            || generation != CallGeneration || !root.TryGetProperty("sequence", out var order) || !order.TryGetInt64(out var sequence))
+            return;
         switch (root.GetProperty("type").GetString())
         {
             case "media-diagnostic":
@@ -507,20 +513,23 @@ public sealed partial class ConversationPage : ContentPage
                     root.GetProperty("text").GetString() ?? string.Empty);
                 break;
             case "microphone" when _state is TutorCallState.Listening or TutorCallState.Speaking:
-                SetHearing(root.GetProperty("hearing").GetBoolean());
+                var hearing = root.GetProperty("hearing").GetBoolean();
+                if (Clock.Apply(generation, sequence, hearing ? "sound" : "quiet"))
+                    SetHearing(Clock.ExternalSound);
                 break;
             case "state" when _state is TutorCallState.Listening or TutorCallState.Speaking
                 or TutorCallState.Reconnecting or TutorCallState.Connecting:
-                await HandleMediaStateAsync(root.GetProperty("value").GetString());
+                var value = root.GetProperty("value").GetString();
+                if (Clock.Apply(generation, sequence, value) && value is not ("input-start" or "input-stop"))
+                    await HandleMediaStateAsync(value);
                 break;
         }
     }
 
     private async Task HandleMediaStateAsync(string? value)
     {
-        if (value == "connected" && !_callClock.IsRunning)
+        if (value == "connected" && !_elapsedTimer.IsRunning)
         {
-            _callClock.Start();
             _elapsedTimer.Start();
             ElapsedLabel.IsVisible = true;
             UpdateElapsedTime();
@@ -554,19 +563,19 @@ public sealed partial class ConversationPage : ContentPage
 
     private async Task EndCallCoreAsync(bool connectionLost)
     {
+        var generation = CallGeneration;
         StopCallTimer();
         var wasActive = _state is TutorCallState.Listening or TutorCallState.Speaking or TutorCallState.Connecting
             or TutorCallState.Reconnecting;
         SetState(TutorCallState.Disconnecting);
-        _callGeneration++;
         _mediaOpen = false;
+        var closing = HangUpViewAsync(generation);
         if (_connecting is { } connecting)
             await connecting.CancelAsync();
         if (_starting is { IsCompleted: false } starting)
             await starting;
-        // Ask the runtime first so it records the learner's request before the provider sees media close.
         var ending = _callService.EndAsync(CancellationToken.None);
-        await HangUpViewAsync();
+        await closing;
         StopBackgroundCall();
         _backgroundCallActive = false;
         var summary = await ending;
@@ -595,11 +604,11 @@ public sealed partial class ConversationPage : ContentPage
 
     private async Task FailAsync(string message)
     {
+        var generation = CallGeneration;
         StopCallTimer();
         UpdateKeepAwake(ending: true);
-        _callGeneration++;
         _mediaOpen = false;
-        await HangUpViewAsync();
+        await HangUpViewAsync(generation);
         StopBackgroundCall();
         _backgroundCallActive = false;
         await _callService.EndAsync(CancellationToken.None);
@@ -607,11 +616,12 @@ public sealed partial class ConversationPage : ContentPage
         SetState(TutorCallState.Error);
     }
 
-    private async Task HangUpViewAsync()
+    private async Task HangUpViewAsync(int generation)
     {
         try
         {
-            await CallView.InvokeJavaScriptAsync("hangUp", CallPageJsonContext.Default.Boolean).WaitAsync(HangUpTimeout);
+            await CallView.InvokeJavaScriptAsync("hangUp", CallPageJsonContext.Default.Boolean,
+                [generation], [CallPageJsonContext.Default.Int32]).WaitAsync(HangUpTimeout);
         }
         catch (Exception ex) when (ex is TimeoutException or ObjectDisposedException)
         {
@@ -635,13 +645,13 @@ public sealed partial class ConversationPage : ContentPage
     private void StopCallTimer()
     {
         _elapsedTimer.Stop();
-        _callClock.Stop();
+        Clock.Stop();
         UpdateElapsedTime();
     }
 
     private void UpdateElapsedTime()
     {
-        var elapsed = _callClock.Elapsed;
+        var elapsed = Clock.Elapsed;
         ElapsedLabel.Text = $"Call {(int)elapsed.TotalMinutes}:{elapsed.Seconds:00}";
     }
 

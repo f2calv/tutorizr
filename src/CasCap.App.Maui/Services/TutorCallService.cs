@@ -19,8 +19,11 @@ public sealed class TutorCallService(
     ILogger<TutorCallService> logger,
     ToolActivityLog toolActivityLog,
     ToolActivityMonitor toolActivityMonitor,
-    AgentSelection agentSelection)
+    AgentSelection agentSelection,
+    LessonClock clock)
 {
+    internal LessonClock Clock { get; } = clock;
+
     private static readonly TimeSpan EndTimeout = TimeSpan.FromSeconds(10);
     private string? _callId;
     private Guid? _conversationId;
@@ -95,6 +98,7 @@ public sealed class TutorCallService(
     /// <param name="cancellationToken">Cancels the hang-up request.</param>
     public async Task<RealtimeCallSummaryResponse?> EndAsync(CancellationToken cancellationToken)
     {
+        Clock.Stop();
         if (Interlocked.Exchange(ref _callId, null) is not { } callId)
             return null;
         var monitoringActivity = _monitoringActivity;
