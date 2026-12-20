@@ -35,11 +35,33 @@ public sealed class TutorCallService(
     private RealtimeLifecyclePolicy? _policy;
 #endif
 
-    internal async Task<string?> PreviewAsync(CancellationToken token)
+    internal async Task<bool> CheckResumeAsync(bool consent, CancellationToken token)
+    {
+#if DEBUG
+        if (_conversationId is not { } id)
+            return false;
+        var result = await clientFactory().CheckRealtimeResumeAsync(AgentName, id, token);
+        return LessonControls.CanContinue(consent, result?.RetentionLifetime == RealtimeCapabilitiesResponse.NoAgeExpiry,
+            result is { ResumeEligible: true, RetentionAllowed: true });
+#else
+        await Task.CompletedTask;
+        return false;
+#endif
+    }
+
+    internal async Task<string?> PreviewAsync(bool resume, bool retain, CancellationToken token)
     {
 #if DEBUG
         Reviewed = false;
-        _policy = (await clientFactory().GetRealtimeCapabilitiesAsync(AgentName, token))?.Lifecycle;
+        RestoreConversation();
+        var preview = resume && _conversationId is { } id
+            ? await clientFactory().CheckRealtimeResumeAsync(AgentName, id, token)
+            : await clientFactory().GetRealtimeCapabilitiesAsync(AgentName, token);
+        var currentTerms = preview?.RetentionLifetime == RealtimeCapabilitiesResponse.NoAgeExpiry;
+        if (resume && !LessonControls.CanContinue(retain, currentTerms, preview is { ResumeEligible: true, RetentionAllowed: true })
+            || retain && (!currentTerms || preview?.RetentionAllowed != true))
+            throw new HttpRequestException("Saved lesson unavailable.", null, System.Net.HttpStatusCode.Conflict);
+        _policy = preview?.Lifecycle;
         if (_policy is { } policy)
         {
             if (policy.Version != 1 || policy.MaximumSeconds <= 0 || string.IsNullOrWhiteSpace(policy.PolicyRevision)
@@ -51,6 +73,8 @@ public sealed class TutorCallService(
         }
 #else
         await Task.CompletedTask;
+        if (retain || resume)
+            throw new HttpRequestException("Retention requires an updated client.", null, System.Net.HttpStatusCode.Conflict);
 #endif
         return null;
     }
@@ -126,35 +150,39 @@ public sealed class TutorCallService(
         string sdpOffer, CancellationToken cancellationToken, bool resume, bool retainConversation)
     {
         RestoreConversation();
-        if (resume && _conversationId is null)
+        if (resume && (!retainConversation || _conversationId is null))
             throw new HttpRequestException("There is no retained conversation to resume.", null, System.Net.HttpStatusCode.Conflict);
         var toolActivityEnabled = toolActivityLog.Enabled;
         _lifetime = new CancellationTokenSource();
         _controls = null;
         RealtimeCallResponse? response;
 #if DEBUG
-        if (_policy is { } policy)
+        if (_policy is not null || retainConversation)
         {
             var sent = time.GetTimestamp();
             response = await clientFactory().CreateRealtimeCallAsync(AgentName, new CreateRealtimeCallRequest
             {
                 SdpOffer = sdpOffer,
                 ConversationId = resume ? _conversationId : null,
-                RetainConversation = retainConversation || resume,
+                RetainConversation = retainConversation,
+                RetentionLifetime = retainConversation ? RealtimeCapabilitiesResponse.NoAgeExpiry : null,
                 ToolActivityEnabled = toolActivityEnabled,
-                LifecycleVersion = policy.Version,
-                PolicyRevision = policy.PolicyRevision,
+                LifecycleVersion = _policy?.Version,
+                PolicyRevision = _policy?.PolicyRevision,
             }, cancellationToken);
             _callId = response?.CallId;
-            if (response?.LifecycleVersion != policy.Version || response.LimitReason != policy.LimitReason
-                || response.ServerNowUtc is not { } server || response.DeadlineUtc is not { } deadline
-                || deadline - server > TimeSpan.FromSeconds(policy.MaximumSeconds)
-                || deadline - server + time.GetElapsedTime(sent) < TimeSpan.FromSeconds(policy.MaximumSeconds - 1))
-                throw new HttpRequestException("The call limit changed.", null, System.Net.HttpStatusCode.Conflict);
-            Clock.Anchor(Clock.Generation, sent, deadline - server);
-            if (Clock.Remaining <= TimeSpan.FromMinutes(1))
-                throw new HttpRequestException("Insufficient call time.", null, System.Net.HttpStatusCode.Conflict);
-            _controls = new(time);
+            if (_policy is { } policy)
+            {
+                if (response?.LifecycleVersion != policy.Version || response.LimitReason != policy.LimitReason
+                    || response.ServerNowUtc is not { } server || response.DeadlineUtc is not { } deadline
+                    || deadline - server > TimeSpan.FromSeconds(policy.MaximumSeconds)
+                    || deadline - server + time.GetElapsedTime(sent) < TimeSpan.FromSeconds(policy.MaximumSeconds - 1))
+                    throw new HttpRequestException("The call limit changed.", null, System.Net.HttpStatusCode.Conflict);
+                Clock.Anchor(Clock.Generation, sent, deadline - server);
+                _controls = new(time);
+                if (Clock.DeadlineDue)
+                    throw new HttpRequestException("Insufficient call time.", null, System.Net.HttpStatusCode.Conflict);
+            }
         }
         else
 #endif
@@ -226,16 +254,11 @@ public sealed class TutorCallService(
 #if DEBUG
             if (negotiated)
             {
-                summary = readOnly
-                    ? await client.GetRealtimeSummaryAsync(AgentName, callId, timeout.Token)
-                    : inactivity
-                        ? await client.EndInactiveRealtimeCallAsync(AgentName, callId, timeout.Token)
-                        : await client.EndRealtimeCallAsync(AgentName, callId, timeout.Token);
-                while (summary is null)
-                {
-                    await Task.Delay(TimeSpan.FromMilliseconds(250), time, timeout.Token);
-                    summary = await client.GetRealtimeSummaryAsync(AgentName, callId, timeout.Token);
-                }
+                summary = await LessonControls.SettleAsync(time, readOnly,
+                    () => inactivity
+                        ? client.EndInactiveRealtimeCallAsync(AgentName, callId, timeout.Token)
+                        : client.EndRealtimeCallAsync(AgentName, callId, timeout.Token),
+                    () => client.GetRealtimeSummaryAsync(AgentName, callId, timeout.Token), timeout.Token);
             }
             else
 #endif

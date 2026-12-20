@@ -173,18 +173,18 @@ delayed timer cannot revive an expired idle call.
 
 The retention switch in **Settings** opts new calls into server-side voice text retention. It
 defaults to off and stays selected across restarts until changed. **Resume** explicitly continues an already retained call.
-Agentizr stores at most 40 utterances and 32,768 characters for 24 hours after the last retained
-utterance or interruption.
+With fresh opt-in, Agentizr stores at most 40 utterances and 32,768 characters without age-based
+expiry, plus the last speech and call end times. Turning off retention does not delete prior text.
 No audio or raw tool outputs are retained; interrupted assistant utterances are omitted rather
 than replaying words the learner may not have heard. This is bounded conversational continuity,
 not lossless audio replay or an unlimited transcript archive.
 
 The device stores an opaque conversation reference scoped to the endpoint and configured
 tutor profile, along with the retention choice, so Resume can survive an app restart. The server independently checks the validated
-tenant, issuer and user identity, active definition and expiry. A missing, foreign, busy, expired
+tenant, issuer and user identity, active definition and retention policy. A missing, foreign, busy
 or definition-incompatible conversation is an explicit conflict, never a silently fresh session.
-New replaces the device's last reference after successful setup; older server projections expire
-normally. The local transcript display remains transient and is not restored from the server.
+New replaces the device's last reference after successful setup without deleting earlier server
+projections. The local transcript display remains transient and is not restored from the server.
 It retains the last 40 utterances, including hidden ones, as theme-aware chat bubbles: learner bubbles and text
 align right in green; tutor bubbles and text align left. Bubbles span nearly the full conversation
 width. Each shows the device-local time at which its completed transcript arrived, as `HH:mm:ss` at
@@ -207,9 +207,10 @@ exposing diagnostic payloads. Its monotonic elapsed timer begins when WebRTC rep
 includes temporary reconnects, freezes when hang-up starts and resets for every New or Resume
 connection. It is elapsed call time, not measured learner/tutor speaking time or a server countdown.
 
-Knowledge-enabled calls do **not** support retention or Resume: replaying previous grounded
-answers could bypass evidence expiry or revocation. They remain ordinary non-retained calls with
-the switch off. Voice context also stays separate from text-session history.
+Knowledge-enabled calls require permission and a current, compatible document set that allows
+retention. The service rechecks this at creation, even after a successful preview. Voice context
+stays separate from text-session history. Until the new contract is published, use Debug with
+the matching runtime for retained calls and negotiated timing.
 
 In **Settings**, **Check tutor capabilities** asks a supporting Agentizr runtime for the active
 definition's voice, document knowledge and retention flags. It uses the existing voice sign-in and

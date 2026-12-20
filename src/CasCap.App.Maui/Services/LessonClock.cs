@@ -10,6 +10,7 @@ public sealed class LessonClock(TimeProvider time)
     private TimeSpan _elapsed;
     private bool _active;
     private ITimer? _timer;
+    private ITimer? _expiry;
     private long? _quietSince;
     internal bool PromptActive { get; private set; }
     internal bool AudioAvailable { get; private set; }
@@ -52,12 +53,15 @@ public sealed class LessonClock(TimeProvider time)
             return;
         _anchor = now;
         _allowance = left;
+        _expiry?.Change(Remaining!.Value, Timeout.InfiniteTimeSpan);
     }
 
     internal void Schedule(Action<int> tick)
     {
         var generation = Generation;
         _timer ??= time.CreateTimer(_ => tick(generation), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+        if (Remaining is { } left)
+            _expiry ??= time.CreateTimer(_ => tick(generation), null, left, Timeout.InfiniteTimeSpan);
     }
 
     private void UpdateQuiet()
@@ -71,16 +75,29 @@ public sealed class LessonClock(TimeProvider time)
         }
     }
 
-    internal bool Inactive(int generation) => generation == Generation && _quietSince is { } start
+    internal bool DeadlineDue => Remaining <= TimeSpan.Zero;
+
+    internal bool Inactive(int generation) => !DeadlineDue && generation == Generation && _quietSince is { } start
         && time.GetElapsedTime(start) >= TimeSpan.FromSeconds(90);
 
     internal bool TakePrompt(int generation)
     {
-        if (generation != Generation || PromptActive || _quietSince is not { } start
+        if (generation != Generation || DeadlineDue || PromptActive || _quietSince is not { } start
             || time.GetElapsedTime(start).TotalSeconds is < 60 or >= 90)
             return false;
         PromptActive = true;
         return true;
+    }
+
+    internal int? CountdownSeconds => Remaining is { TotalSeconds: > 0 and <= 60 } remaining
+        ? (int)Math.Ceiling(remaining.TotalSeconds) : null;
+
+    internal bool TakeCountdown(int generation)
+    {
+        var seconds = CountdownSeconds;
+        if (seconds is not (60 or 30 or 15 or 10 or 5 or 4 or 3 or 2 or 1))
+            return false;
+        return AdvanceCue(generation, true, 60 - seconds.Value) && AudioAvailable;
     }
 
     internal bool TakePeriodic(int generation, bool countdownDue = false)
@@ -154,6 +171,8 @@ public sealed class LessonClock(TimeProvider time)
             return;
         _timer?.Dispose();
         _timer = null;
+        _expiry?.Dispose();
+        _expiry = null;
         _elapsed = Elapsed;
         _connectedAt = null;
         _active = Connected = InputSpeaking = OutputPlaying = ExternalSound = false;

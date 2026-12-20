@@ -182,10 +182,10 @@ During a call, **Speech pace** offers Slow (0.8x), Normal (1.0x), and Fast (1.2x
 Tutorizr highlights your selection and requests the change between replies. If the provider
 doesn't confirm a sent request, the selection remains highlighted but is marked as not verified.
 The setting applies only to the current call and does not change the tutor's language level.
-Optional Resume retains bounded conversation text in Agentizr for 24 hours, with caller isolation;
-it stores an opaque reference and the retention choice on the device. Retention is off by default,
-stays selected across restarts until changed, and is unavailable for
-knowledge-enabled calls. See the [retention boundaries](docs/architecture.md#optional-conversation-continuity).
+With a compatible runtime, the Debug client offers optional Resume with limited conversation text
+and speech timing saved without automatic expiry. Retention starts off and requires fresh opt-in.
+The device keeps an opaque reference and the retention choice. At a mandatory stop, take a break;
+continuing always requires choosing another call. See the [retention boundaries](docs/architecture.md#optional-conversation-continuity).
 The Technical Log stores up to 25 call setup results and 200 content-free audio diagnostic events
 on the device until cleared, with no audio or transcript recording. See the
 [diagnostic measurements and limitations](docs/architecture.md#optional-conversation-continuity).

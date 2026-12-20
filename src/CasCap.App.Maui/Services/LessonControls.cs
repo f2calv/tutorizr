@@ -13,6 +13,21 @@ internal sealed class LessonControls(TimeProvider time)
     internal bool PendingMute => _queue.TryPeek(out var first) && first.Kind == "muted";
     internal bool Pending => _queue.Count != 0;
 
+    internal static bool CanContinue(bool consent, bool currentTerms, bool eligible) =>
+        consent && currentTerms && eligible;
+
+    internal static async Task<T> SettleAsync<T>(TimeProvider clock, bool readOnly, Func<Task<T?>> end,
+        Func<Task<T?>> read, CancellationToken token) where T : class
+    {
+        var summary = readOnly ? await read() : await end();
+        while (summary is null)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(250), clock, token);
+            summary = await read();
+        }
+        return summary;
+    }
+
     internal void Observe(string kind)
     {
         var now = time.GetTimestamp();
