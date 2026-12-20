@@ -21,13 +21,13 @@
 ## Requirement clarity
 
 - [ ] CHK004 Are the starting points for elapsed call time, remaining allowance, speaking time and uninterrupted silence distinct? [Clarity, Spec §FR-002, Spec §FR-004]
-- [ ] CHK005 Does the definition of a learner reply distinguish speech from background noise, automated notices and a thinking pause? [Clarity, Spec §FR-004, Gap]
+- [ ] CHK005 Does detectable external activity cancel quiet immediately without making background noise a learner answer, while app sounds and echo are excluded? [Clarity, Spec §FR-004]
 - [ ] CHK006 Is finishing the current teaching turn on Mute distinguished from stopping both sides on Pause and ending the call? [Clarity, Spec §FR-010]
 
 ## Requirement consistency
 
 - [ ] CHK007 Is the fresh silence period after reconnect consistent with preserving mute, elapsed time, the deadline and prior notices? [Consistency, Spec §FR-004, Spec §FR-008]
-- [ ] CHK008 Does the prohibition on speech triggered by private updates allow the separate learner warning without implying a second spoken warning from the tutor? [Consistency, Spec §FR-005, Spec §FR-009]
+- [ ] CHK008 Is the visible and audible countdown independent of private tutor updates, with no spoken expiry warning from either side? [Consistency, Spec §FR-005, Spec §FR-009]
 - [ ] CHK009 Does the distinction between reconnect and explicit Resume agree across the specification and contract about which clock starts again and which context survives? [Consistency, Spec §Key Entities, Spec §FR-011]
 
 ## Acceptance criteria quality
@@ -46,13 +46,13 @@
 ## Edge case coverage
 
 - [ ] CHK017 Is the priority of overlapping beeps, inactivity prompts, final warnings and mandatory stops explicit, including when speech is in progress? [Conflict, Spec §FR-003, Spec §FR-004, Spec §FR-005]
-- [ ] CHK018 Are notice requirements clear for an initial allowance of one minute or less and for a disconnection spanning the warning boundary? [Recovery coverage, Spec §Edge Cases, Gap]
+- [ ] CHK018 Are notice requirements clear for an initial allowance of one minute or less and for a disconnection spanning the warning boundary? [Recovery coverage, Spec §Edge Cases]
 - [ ] CHK019 Are the rules for overlapping mute and connection loss clear about which gap is reported and when silence can begin again? [Coverage, Spec §FR-008, Spec §FR-009]
 
 ## Non-functional requirements
 
-- [ ] CHK020 Are the distinctions between time cues, inactivity, mandatory warnings and connection loss described without relying on sight on locked Android, with equivalent visible information on both platforms? [Accessibility, Spec §SC-005, Spec §FR-008]
-- [ ] CHK021 Is the required alternative to unavailable audio or an interrupted headset route specified for a learner unable to watch the screen? [Accessibility, Gap]
+- [ ] CHK020 Are periodic tones, inactivity speech and countdown tones distinct on locked Android, with visible equivalents on both platforms and outage alerts left to #46? [Accessibility, Spec §SC-005, Spec §FR-008]
+- [ ] CHK021 Does route loss stop playback and mute immediately, notify and vibrate where supported, and require explicit restoration without extending the deadline? [Accessibility, Spec §FR-008]
 - [ ] CHK022 Does the opt-in wording requirement distinguish saved text without automatic expiry from audio, unlimited replay and guaranteed access, including screen-reader wording? [Clarity, Spec §FR-013]
 
 ## Dependencies and assumptions
@@ -63,7 +63,7 @@
 ## Ambiguities and conflicts
 
 - [ ] CHK025 Does the contract distinguish an unconfirmed mute or return update from a missing final-minute acknowledgement, so neither the warning nor the hard stop depends on tutor cooperation? [Conflict, Spec §FR-005, Contract §Ordered changes, Contract §End and summary]
-- [ ] CHK026 Is the learner-facing explanation specified when the microphone is already closed but the final reason for ending is not yet known? [Ambiguity, Spec §FR-006, Gap]
+- [ ] CHK026 Is the learner-facing explanation specified when the microphone is already closed but the final reason for ending is not yet known? [Ambiguity, Spec §FR-006]
 
 ## Notes
 

@@ -20,6 +20,29 @@ dotnet restore $app -p:Configuration=Release
 
 ## Controlled checks
 
+Exercise the production coordinator with injected time, not real waits. Replay synthetic
+bridge messages including duplicates, reordered stops, route changes and stale call generations.
+Observe requested capture, playback, vibration, tone identity, screen state and outbound controls.
+Use the same decision path as page and notification controls. A recorded command is not proof
+of physical playback or microphone release.
+
+| Evidence | What it establishes | What it cannot establish |
+| --- | --- | --- |
+| Offline clock and bridge | Exact boundaries, state changes and command counts | Physical sound, noise floor or capture |
+| Simulated provider and real store fixtures | Ordering, failure handling, isolation, cleanup and rollback | Deployed provider support |
+| Approved isolated provider | Silent item support, speech timestamps and tool ordering | Device routing or audibility |
+| Physical Android and Windows | Recognition, routing, consent, lock behaviour where applicable | Exhaustive race coverage |
+
+Inject activity just below, at and above the measured floor; only above counts. Separately
+replay echo alone and external sound over echo. Disconnect the route during playback and
+during manual mute. Expect immediate silence, capture off, notification and vibration request
+where supported. Verify no automatic fallback, independent restoration and Unmute, no catch-up
+and the same deadline even if the route never returns.
+
+Compare zero transit with delayed setup and early local media closure. Assert no learner End
+request on local deadline, bounded pending reads, the FR-006 notice on timeout and the
+authoritative expiry reason when available. Reject foreign reads and ignore stale results.
+
 After the proposed client test project exists, run from Tutorizr:
 
 ```powershell
@@ -56,7 +79,8 @@ before, at and after each boundary. Assert these outcomes:
 
 Withhold mute confirmation on an otherwise healthy call. Expect continued playback,
 microphone off and a visible notice. Retry after a lost acknowledgement and after confirmed
-non-delivery. Neither duplicates the update or enables input. Only confirmed explicit Unmute
+non-delivery. Unknown delivery must produce zero reinjections, even across replicas.
+Proven rejection permits retry of the original item. Neither path enables input. Only confirmed explicit Unmute
 restores capture. End remains immediate.
 
 At expiry leave the screen untouched, then try Finish: neither opens the microphone.
@@ -90,6 +114,8 @@ dotnet build $app -c Debug -f net11.0-android -t:Run
 2. With approved calls, repeat the matrix on Windows and physical Android. For SC-005 lock
    Android, use a headset and then the speaker. Identify each sound without looking. Confirm
    no echo-triggered answer, no interruption of playback and matching accessible text on return.
+   Unplug the headset during speech. Check for speaker spill, vibration where supported,
+   accessible route notice and explicit playback restoration with capture still off.
 3. Mute via notification and page during speech. Verify no microphone submission and no new
    turn until unmuted learner speech. End during a pending notice. Confirm capture releases.
 4. Verify the selected provider accepts the silent items with and without retention. Check

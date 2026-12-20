@@ -30,12 +30,16 @@ starts only when both sides are quiet. None is a measure of learner speaking tim
    time and mandatory notices. Finish the current turn; do not initiate another teaching turn.
    A failed mute acknowledgement leaves local mute in force with notice and retry, not
    hang-up. Only confirmed explicit unmute starts a fresh check when connected and quiet.
+   Audio route loss additionally stops playback and requires explicit restoration per
+   [FR-008](spec.md#functional-requirements). Restoration alone leaves input muted.
 5. **Interrupted:** Cancel silence, keep the deadline, mute and cue history. On same-call
    restoration report the gap once, preserving mute. Begin a fresh check only if eligible.
    Existing recovery failure ends the call. Never interpret disconnection as inactivity.
 6. **Ending to ended:** Resolve mandatory expiry before inactivity at the same instant.
    Serialize terminal transitions; first settled reason is immutable. Cancel all pending
-   sounds and timers, stop media locally and request the final summary once. Ignore late events.
+   sounds and timers and stop media locally. Conservative local closure never assigns a
+   terminal reason. Start one bounded [summary reconciliation](contracts/lesson-lifecycle.md#end-and-summary)
+   and ignore late events for invalidated generations.
    New always creates an unrelated call. Resume creates a new call only on explicit selection.
 
 ## Boundary rules

@@ -74,8 +74,8 @@ I want advance notice of a real limit and control over whether to continue.
 
 1. **Given** several required limits, **when** I prepare to start, **then** I see the earliest
    one and why it applies.
-2. **Given** an exercise in progress, **when** one minute remains, **then** I hear and see a
-   quiet beeps getting closer together and a visible countdown. No spoken expiry warning interrupts us.
+2. **Given** an exercise in progress, **when** one minute remains, **then** I hear
+   quiet beeps getting closer together and see a countdown. No spoken expiry warning interrupts us.
 3. **Given** the limit arrives, **when** the call stops, **then** the screen and summary explain
    the limit and invite me to take a break. I can finish or deliberately start another call.
 4. **Given** my conversation is eligible, **when** I choose **Continue lesson**, **then**
@@ -102,11 +102,13 @@ I want advance notice of a real limit and control over whether to continue.
 - **FR-001**: Normal lessons must have neither a duration picker nor an arbitrary tutor cutoff.
   The service must enforce the earliest mandatory restriction even if a longer call is requested.
 - **FR-002**: Before New or Resume, show any mandatory limit and its reason. During practice,
-  label elapsed call time separately from speaking time and show remaining time if limited.
-- **FR-003**: Give a brief, quiet beep and visible elapsed-time cue every five minutes from
+  show elapsed time since first connection, not speaking time, and the remaining allowance.
+  Reconfirm changed limits before transmitting. No speaking-time counter is required.
+- **FR-003**: Give a single brief, quiet tone and visible elapsed-time cue every five minutes from
   connection. All beeps must be audible without masking, lowering or pausing tutor speech.
 - **FR-004**: While connected and unmuted, measure quiet from connection or when both
-  tutor playback and external microphone sound have stopped. Any detected external noise,
+  tutor playback and external microphone sound have stopped. Detect external activity above
+  the measured noise floor of the active route after echo cancellation. Any detected external noise,
   including a cough or background TV, cancels the current check immediately, even mid-prompt.
   Sustained noise can keep the call active. Noise alone is not an answer or conversational speech.
   At 60 seconds of quiet ask "Still there?" once; at 90 seconds of uninterrupted quiet end
@@ -116,30 +118,40 @@ I want advance notice of a real limit and control over whether to continue.
   Mute does not stop elapsed time, five-minute cues, mandatory warnings or required stops.
 - **FR-005**: Show seconds remaining throughout the final minute before the actual mandatory
   deadline. Give one quiet beep at 60, 30, 15, 10, 5, 4, 3, 2 and 1 seconds remaining.
-  Increase the rate, not the volume. No spoken expiry warning. At the start of that minute privately
+  Use a different pitch from the periodic tone. Increase the rate, not the volume.
+  No spoken expiry warning. At the start of that minute privately
   inform the tutor to wrap up the current exercise without starting another. Enforce the
   mandatory stop even during an exercise. A mandatory stop takes precedence over inactivity
   if both expire together.
 - **FR-006**: On every end, stop microphone use and cancel pending notices. Distinguish inactivity,
   a required limit, a learner ending the call and a connection failure on screen and in the summary.
+  Closing local media conservatively is not a learner End. Until the runtime confirms why,
+  say "Microphone off. End reason not yet confirmed." Never guess the reason.
 - **FR-007**: Offer New and, only where eligible, Resume. Explain any new connection before
   opening the microphone and require an explicit choice. Never chain calls automatically.
   At mandatory expiry offer **Finish lesson** and either **Continue lesson** (eligible
   Resume) or **New lesson** with an explanation. Finish or no action leaves the microphone
   off. The learner chooses the length of the break. Pause cannot extend the deadline.
+  If eligibility changes after selection, explain and require a new choice before capture.
 - **FR-008**: Preserve elapsed time, mandatory deadlines and delivered notices across a reconnect.
   Support audible cues with Android locked and visible equivalents on Android and Windows.
+  On loss of the active audio route or unavailable lesson audio, immediately stop playback
+  and mute. Show an accessible notice, vibrate where supported and never switch to speaker
+  automatically. Require explicit restoration of playback and separate confirmed Unmute.
+  The deadline continues. Keep visible notices current; never replay missed sounds.
 - **FR-009**: Tell the tutor privately when I mute, unmute, reconnect within a call or
   explicitly Resume a retained conversation. Include when the change happened and, on
   return, the duration of the mute, connection loss or break between conversations.
-  These updates are not learner messages, answers or speech.
+  Apply these rules to negotiated calls with or without text retention. Only eligible saved
+  calls support Resume. These updates are not learner messages, answers or speech.
   They must not trigger a spoken response, affect scoring or appear in the transcript.
 - **FR-010**: Mute stops microphone input only. Let the tutor finish its current turn,
   then wait for learner speech after unmute before starting another teaching turn.
   If local mute succeeds but tutor confirmation fails, stay connected and muted. Show
   "Microphone muted. Tutor not notified yet." only for confirmed non-delivery; otherwise
   show "Microphone muted. Tutor confirmation pending." Offer Retry and End. Retry never
-  opens the microphone. Only an explicit, confirmed Unmute restores input.
+  opens the microphone. Reconcile the original update; resend only after confirmed
+  non-delivery. Unknown delivery stays pending. Only an explicit, confirmed Unmute restores input.
   Required time warnings and the fresh inactivity check remain independent of teaching turns.
 - **FR-011**: For Resume, measure to the new connection from the end of the last conversational
   speech by either party in the previous call. Ignore automated prompts, warnings and beeps.
@@ -149,7 +161,8 @@ I want advance notice of a real limit and control over whether to continue.
   document-specific duration limit, not document permissions or mandatory service limits.
 - **FR-013**: Before opt-in, explain visibly and to screen readers that saved conversation
   text, not audio, has no automatic expiry. Across all agents, elapsed days alone must not
-  prevent Resume. Keep ownership, tutor version and document eligibility checks.
+  prevent Resume. Require fresh consent under the new terms. Explain that replay remains
+  bounded and access is not guaranteed. Keep ownership, tutor version and document eligibility checks.
 
 ### Key Entities
 
@@ -168,15 +181,22 @@ I want advance notice of a real limit and control over whether to continue.
 - **SC-001**: An active eleven-minute lesson without an earlier mandatory limit continues
   through minute ten with exactly two time cues and no forced restart.
 - **SC-002**: In unmuted silence there is no prompt at 59 seconds, one at 60, no early
-  stop at 89 and a closed microphone at 90. A reply at 89 prevents that stop.
+  stop at 89 and a closed microphone at 90. External sound starting at 89 prevents that stop,
+  including a cough or a reply continuing past 90. Prompt echo alone does not.
   During 120 seconds muted with no mandatory stop, there is no inactivity prompt or disconnect.
-- **SC-003**: For a twelve-minute allowance, the countdown starts at 11:00. With continuous
+- **SC-003**: With exactly twelve minutes remaining at connection and zero simulated transit,
+  the countdown starts at 11:00. With continuous
   connection all nine FR-005 beeps are audible under clear tutor speech, with no spoken expiry
   warning. Reconnection never duplicates a beep. The call ends at 12:00 with the correct reason.
+  No new exercise starts after the notice; an unfinished exercise never delays closure.
+  With simulated delay, local capture stops no later than the deadline and the runtime
+  settles expiry at the deadline, never as learner End merely because media stopped early.
 - **SC-004**: On Android and Windows the learner can identify why practice ended and how to
   continue. In every end scenario there are zero later cues or unsolicited microphone restarts.
 - **SC-005**: With Android locked, the learner can distinguish elapsed-time cues, the inactivity
   question and the final-minute warning without looking at the screen.
+  Disconnect a headset during speech: no speaker spill, capture or automatic restoration.
+  Verify the notice, vibration where available and unchanged deadline.
 - **SC-006**: In synthetic examples of all four changes, verify the tutor receives the
   correct change and time, with zero extra transcript turns, spoken acknowledgements or
   grading decisions. A 20-second mute is reported as 20 seconds.

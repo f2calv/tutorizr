@@ -64,7 +64,11 @@ Proposed `POST /calls/{callId}/lifecycle` example, generated from a confirmed lo
   acknowledgement to five seconds. For an unconfirmed mute on a still-valid call, keep
   local capture disabled and stay connected. Show delivery status and offer Retry and End.
   Retry reconciles the same sequence and item ID, never duplicates a tutor update and never
-  unmutes. Keep input off until an explicit unmute is acknowledged. Late acknowledgements
+  unmutes. Look up the owner result first. Only proven rejection before application permits
+  resending the same item. Timeout, lost acknowledgement or unavailable owner evidence
+  leaves delivery unknown: report pending, never inject again on that evidence alone.
+  Retain a pending mute across a temporary outage; queue loss and return in order behind
+  it, preserving the original timestamps. Keep input off until an explicit unmute is acknowledged. Late acknowledgements
   cannot override newer intent. For other failed essential controls, close capture, report
   failure and end safely. End and mandatory expiry bypass pending controls.
 
@@ -76,7 +80,8 @@ identifiers, tool arguments or access tokens. Exclude these items from history, 
 analytics and replay. Correlate each acknowledgement or error to its pending item regardless
 of retention. A duplicate acknowledgement does not create a turn.
 
-For opted-in calls only, gate response creation on a committed, eligible speech turn.
+For lifecycle-negotiated calls, regardless of text retention, gate response creation on a
+committed, eligible speech turn. Leave non-negotiated response creation unchanged.
 Hold input disabled until initial context or requested unmute is confirmed. During mute let
 current playback finish, suppress any queued new teaching turn and invalidate incomplete
 input so it is not graded. Ignore late pre-mute completions for response creation. Never
@@ -91,7 +96,10 @@ Expose external sound activity separately from conversational speech and output 
 Count non-speech noise for inactivity only. Exclude local cues and their echoes.
 The app renders elapsed and remaining time with accessible labels. Play notices locally over
 the active route with matching visible text, not as tutor audio. Report unavailable audio
-explicitly. Notification and page controls share the same call generation and commands.
+explicitly. Apply [FR-008](../spec.md#functional-requirements) on route loss before waiting
+for tutor confirmation. Unlike manual mute, suppress local playback immediately. A restored
+route alone cannot restart sound or capture. Notification and page controls share the same
+call generation and commands.
 
 ## End and summary
 
@@ -101,6 +109,13 @@ Do not repeat on reconnect or request a response. The tutor should finish the cu
 exercise if possible and start no new one. MAUI owns the visible countdown and quiet
 [FR-005 beeps](../spec.md#functional-requirements). Neither party speaks an expiry warning.
 Neither the warning nor termination waits for the tutor's acknowledgement.
+
+When the conservative local deadline arrives, disable capture and playback immediately
+without sending a learner End or tearing down the transport ahead of runtime expiry.
+For negotiated calls use authenticated read-only `GET /calls/{callId}/summary` to retrieve
+the settled summary or 202 while pending. Apply the same caller isolation and bounded
+follow-up as remote End. Release local transport on settlement or budget exhaustion.
+If unresolved, use the [FR-006 notice](../spec.md#functional-requirements), not an inferred reason.
 
 Extend `DELETE /calls/{callId}` for negotiated calls with an optional `reason=Inactivity`;
 omission retains explicit End. The client cannot assign mandatory expiry or provider failure.

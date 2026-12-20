@@ -74,6 +74,21 @@ exercise client media. Leave the Tutorizr server and learner tools unchanged.
 
 ## Delivery boundaries
 
+Keep one design under #28. Review [limits and consent](https://github.com/f2calv/tutorizr/issues/64),
+[cues and route loss](https://github.com/f2calv/tutorizr/issues/65),
+[quiet calls](https://github.com/f2calv/tutorizr/issues/66),
+[interruptions](https://github.com/f2calv/tutorizr/issues/67) and
+[required breaks](https://github.com/f2calv/tutorizr/issues/68) separately. Shared runtime
+delivery stays in Agentizr #37. A completed increment is not permission to enable the feature.
+
+Exercise the production coordinator with injected time, synthetic bridge events and recorded
+command requests (tones, prompts, capture, playback, status and control delivery). Never sleep
+through a lesson in automated checks. Simulate the provider before building out controls.
+Check silent items, ambiguous delivery and speech boundaries early on an approved isolated
+provider; if unsupported, stop the affected integration and revisit the contract. Without
+approval, continue offline only. Physical audio, lock behaviour and conversational quality
+require separate observations; see the [evidence matrix](quickstart.md#controlled-checks).
+
 1. **Prove the shared contract first** (FR-001, 005-011). Verify silent delivery, tool
    continuations and turn ordering against a simulated provider. Check the actual supported
    provider separately with approval. Block activation on failed ordering or unintended turns.
