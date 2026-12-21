@@ -120,6 +120,7 @@ stateDiagram-v2
     Connecting --> Disconnecting: End or app stopped after sign-in
     Active --> Active: Tutor or Settings tab, Mute or Unmute
     Active --> Active: Android lock or app switch, service active
+    Active --> Active: Windows minimise or app switch, mute state unchanged
     Active --> Active: foreground-only app switch, microphone paused then restored
     Active --> Reconnecting: WebRTC disconnected
     Reconnecting --> Active: same peer recovers within 20 seconds
@@ -147,6 +148,7 @@ background transition does not cancel sign-in. Switching tabs does not call hang
 | Recovery within the deadline | Returns to Listening; it neither creates a call nor replays history |
 | Terminal failure or elapsed deadline | Ends the runtime call, releases media, reports the lost connection and enables New or Resume |
 | End during setup | Cancels setup, waits for it to settle and ends any call created during the race |
+| Windows minimise or app switch during a call | Releases screen keep-awake without starting the foreground-only timeout. Playback, microphone mute state and lesson limits continue unchanged. |
 | Android lock or app switch, notification permission granted | Releases screen keep-awake; the service remains active and preserves the existing microphone and mute state |
 | Android lock or app switch, notification permission denied | Lock ends media; an app switch uses the ten-second grace described below |
 | Android notification or media action | Mute or unmute updates the WebView, notification and media session; End closes the call |

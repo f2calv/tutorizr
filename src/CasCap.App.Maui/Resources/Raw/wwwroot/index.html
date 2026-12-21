@@ -22,6 +22,7 @@
         let admitted = false;
         let routeAvailable = true;
         let toneContext = null;
+        let quietPrompt = null;
         let playbackId = null;
         const finishedPlayback = new Set();
         let callForeground = true;
@@ -74,7 +75,8 @@
                         // Ignore transient peaks and do not learn sustained loud input as silence.
                         calibration.sort((a, b) => a - b);
                         const spread = calibration[37] - calibration[12];
-                        floor = Math.min(0.02, calibration[37] + 4 * spread);
+                        // Digital silence during calibration must not turn sub-16-bit residue into activity.
+                        floor = Math.max(1 / 32768, Math.min(0.02, calibration[37] + 4 * spread));
                         calibration = [];
                     }
                 }
@@ -326,6 +328,45 @@
             return true;
         }
 
+        function stopQuietPrompt(call) {
+            if (call !== callGeneration)
+                return false;
+            if (quietPrompt?.buffer)
+                quietPrompt.stop();
+            quietPrompt = null;
+            return true;
+        }
+
+        async function playQuietPrompt(wav, call) {
+            if (call !== callGeneration || quietPrompt || !routeAvailable || manuallyMuted || peer?.connectionState !== 'connected')
+                return false;
+            toneContext ??= new AudioContext();
+            const context = toneContext;
+            const source = context.createBufferSource();
+            quietPrompt = source;
+            try {
+                const bytes = Uint8Array.from(atob(wav), c => c.charCodeAt(0));
+                const buffer = await context.decodeAudioData(bytes.buffer);
+                if (quietPrompt !== source)
+                    return true;
+                if (context.state !== 'running')
+                    return false;
+                source.buffer = buffer;
+                source.connect(context.destination);
+                await new Promise(resolve => {
+                    source.onended = resolve;
+                    source.start();
+                });
+                return true;
+            } catch {
+                return quietPrompt !== source;
+            } finally {
+                source.disconnect();
+                if (quietPrompt === source)
+                    quietPrompt = null;
+            }
+        }
+
         function playCue(countdown, call) {
             if (call !== callGeneration || !routeAvailable || peer?.connectionState !== 'connected')
                 return false;
@@ -363,6 +404,8 @@
         function updateMicrophone() {
             const enabled = answerAccepted && (!controlled || admitted) && routeAvailable
                 && peer?.connectionState === 'connected' && callForeground && !manuallyMuted;
+            if (!enabled)
+                stopQuietPrompt(callGeneration);
             microphone?.getAudioTracks().forEach(track => { track.enabled = enabled; });
         }
 

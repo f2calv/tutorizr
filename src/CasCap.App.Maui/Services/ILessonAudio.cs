@@ -7,7 +7,7 @@ public interface ILessonAudio
     public void Start(Action lost);
 
     /// <summary>Speaks a cancellable local notice without creating a tutor turn.</summary>
-    public Task PromptAsync(CancellationToken cancellationToken) =>
+    public Task PromptAsync(HybridWebView callView, int generation, CancellationToken cancellationToken) =>
         Microsoft.Maui.Media.TextToSpeech.Default.SpeakAsync("Still there?", cancelToken: cancellationToken);
 
     /// <summary>Releases platform event handlers at teardown.</summary>

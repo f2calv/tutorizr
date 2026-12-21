@@ -1,6 +1,6 @@
 # Validate active lessons
 
-This is a post-implementation guide, not a test report. Start with the
+Start with the
 [contract](contracts/lesson-lifecycle.md) and [clock rules](data-model.md). Obtain approval
 before running tests. Provider calls require separate approval, a test account and a cost
 ceiling. Do not change a live tutor or save real learner audio or transcripts.
@@ -124,3 +124,21 @@ dotnet build $app -c Debug -f net11.0-android -t:Run
 Report simulated, Windows, physical Android and provider observations separately against
 SC-001 through SC-008. Record build, scenario, expected and observed timing, result and
 remaining gaps. Mark unavailable checks **not run**; builds alone do not establish acceptance.
+
+## Windows Debug evidence - 2026-12-21
+
+The operator accepted the exercised scenarios using a three-minute test tutor. These are
+reported outcomes, not instrumented timings or Release sign-off. No learner content is included.
+
+| Scenario | Observed outcome | Disposition |
+| --- | --- | --- |
+| T01-T02: feedback, interruption and mute | Basic practice, correction and mute accepted on retest. A two-second hesitation can still trigger early feedback. Mixed-language hints prompted a definition change; no separate confirmation of the revised wording. | Partial; defer hesitation tuning |
+| T03-T04: quiet and noise (SC-002) | Initial speaker prompt clipped and automatic end failed. Operator accepted the 60-second prompt, 90-second end and noise reset on retest. Exact timings and cause not measured. | Passed on retest |
+| T05: mandatory stop (SC-003/004) | Nine countdown cues checked, no new exercise in the last minute, hard stop during speech and no automatic restart. | Passed for short cap |
+| T06-T07: Continue, End, Resume and New (SC-004/006) | Operator accepted deliberate continuation with fresh timing and the pending exercise, and a fresh start with New. | Passed |
+| T08-T09: route loss and retention disabled | Headset removal and the unsaved-call path were skipped. | Not run |
+| T10: Windows background | Minimising and switching apps preserved the call and mute choice; End stayed final. | Passed |
+
+Still unverified here: screen-reader consent, physical Android, five-minute reminders,
+full provider duration, multi-day Resume, precise speech-gap delivery and cross-replica
+behaviour. Do not infer those outcomes from a short Windows call.

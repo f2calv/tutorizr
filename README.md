@@ -174,9 +174,16 @@ lock screens. Muting does not stop tutor audio. Lock-screen availability depends
 its notification settings. The microphone can remain on while the screen is locked or another app is
 visible. This WebView-based background mode is
 experimental and requires physical-device validation: Android or the WebView can still interrupt
-the call. If lesson notifications are disabled, Android falls back to foreground-only calls. On Windows,
-brief app switches pause the microphone and allow a ten-second return
-grace period. See the [voice lifecycle](docs/architecture.md#voice-call-lifecycle).
+the call. If lesson notifications are disabled, Android falls back to foreground-only calls.
+
+On Windows, minimising the window or switching apps keeps the call running. **The microphone
+stays live unless muted.** Use **Mute** before switching away for privacy, or **End** to hang up.
+See the [voice lifecycle](docs/architecture.md#voice-call-lifecycle).
+
+After 60 seconds of uninterrupted quiet during an unmuted, connected lesson with lifecycle
+controls, the app asks "Still there?" and shows it as a local **App** notice in the transcript.
+This is not a tutor turn. The call ends after 90 seconds of uninterrupted quiet, measured from
+the original start of silence. External sound restarts the quiet period.
 
 During a call, **Speech pace** offers Slow (0.8x), Normal (1.0x), and Fast (1.2x).
 Tutorizr highlights your selection and requests the change between replies. If the provider

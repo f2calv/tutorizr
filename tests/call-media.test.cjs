@@ -18,6 +18,7 @@ function harness() {
     const diagnostics = [];
     const connections = [];
     const tracks = [];
+    const prompts = [];
     let sample;
     let residual = 0;
     const handlers = new Map();
@@ -27,6 +28,7 @@ function harness() {
         removeEventListener(name) { handlers.delete(name); },
     };
     const context = vm.createContext({
+        atob,
         console,
         performance: { now: () => now },
         Date: class extends Date { static now() { return now; } },
@@ -59,6 +61,15 @@ function harness() {
             close() { this.connectionState = 'closed'; this.onconnectionstatechange?.(); }
         },
         AudioContext: class {
+            state = 'running';
+            async decodeAudioData(bytes) { return bytes; }
+            createBufferSource() {
+                return {
+                    connect() {}, disconnect() {},
+                    start() { prompts.push(this); },
+                    stop() { assert.ok(this.buffer); this.onended(); },
+                };
+            }
             createAnalyser() { return { fftSize: 512, getFloatTimeDomainData: data => data.fill(residual) }; }
             createMediaStreamSource() { return { connect() {} }; }
             close() {}
@@ -75,7 +86,7 @@ function harness() {
     vm.runInContext(diagnosticsScript, context);
     vm.runInContext(script, context);
     return {
-        context, messages, diagnostics, connections, tracks, remote, handlers,
+        context, messages, diagnostics, connections, tracks, remote, handlers, prompts,
         input(level) { residual = level; sample(); },
         providerEvent(event) {
             connections.at(-1).channel.onmessage({ data: JSON.stringify(event) });
@@ -114,6 +125,40 @@ test('post-cancellation activity uses the route floor, not provider speech or a 
     assert.deepEqual(activity(), [true, false]);
     assert.equal(h.messages.some(m => m.value === 'input-start'), false);
     assert.deepEqual(h.connections[0].channel.sent, []);
+});
+
+test('local prompt keeps capture open, ignores digital residue and still detects concurrent external sound', async () => {
+    const h = harness();
+    await h.context.createOffer(3);
+    await h.context.acceptAnswer('answer', 3, true);
+    h.state('connected');
+    h.context.admit(3);
+    for (let i = 0; i < 50; i++)
+        h.input(0);
+    const playing = h.context.playQuietPrompt('AA==', 3);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(h.prompts.length, 1);
+    assert.equal(h.tracks[0].enabled, true);
+    h.input(0.000001);
+    assert.equal(h.messages.some(m => m.type === 'microphone'), false);
+    h.input(0.01);
+    assert.equal(h.messages.at(-1).hearing, true);
+    assert.equal(h.context.stopQuietPrompt(2), false);
+    assert.equal(h.context.stopQuietPrompt(3), true);
+    assert.equal(await playing, true);
+    assert.deepEqual(h.connections[0].channel.sent, []);
+});
+
+test('mute during prompt decoding prevents delayed playback', async () => {
+    const h = harness();
+    await h.context.createOffer(3);
+    await h.context.acceptAnswer('answer', 3, true);
+    h.state('connected');
+    h.context.admit(3);
+    const playing = h.context.playQuietPrompt('AA==', 3);
+    h.context.setMuted(true, 3);
+    assert.equal(await playing, true);
+    assert.equal(h.prompts.length, 0);
 });
 
 test('local stop closes capture and silences playback before the remote summary', async () => {

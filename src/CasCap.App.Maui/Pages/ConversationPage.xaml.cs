@@ -725,15 +725,17 @@ public sealed partial class ConversationPage : ContentPage
         using var prompt = new CancellationTokenSource();
         _prompt = prompt;
         QuietNotice.IsVisible = true;
+        AddTranscript("App", $"App: {QuietNotice.Text}");
         try
         {
-            await _callService.Audio.PromptAsync(prompt.Token);
+            await _callService.Audio.PromptAsync(CallView, generation, prompt.Token);
         }
         catch (OperationCanceledException) when (prompt.IsCancellationRequested)
         {
             // Activity or teardown invalidated the notice.
         }
-        catch (Exception ex) when (ex is NotSupportedException or InvalidOperationException or System.Runtime.InteropServices.COMException)
+        catch (Exception ex) when (ex is NotSupportedException or InvalidOperationException or System.Runtime.InteropServices.COMException
+            or IOException or TimeoutException or JsonException)
         {
             _logger.LogWarning(ex, "{ClassName} could not play the local prompt", nameof(ConversationPage));
             if (!prompt.IsCancellationRequested)
@@ -765,19 +767,20 @@ public sealed partial class ConversationPage : ContentPage
         }
         if (!Clock.IsRunning)
             return;
-        if (Clock.TakePrompt(generation))
-            _ = PromptAsync(generation);
+        var prompt = Clock.TakePrompt(generation) ? PromptAsync(generation) : Task.CompletedTask;
         ShowCountdown();
         var countdown = Clock.TakeCountdown(generation);
-        if (!Clock.TakePeriodic(generation, countdown) && !countdown)
-            return;
-        if (!countdown)
+        if (Clock.TakePeriodic(generation, countdown) || countdown)
         {
-            TimeNotice.Text = $"{(int)Clock.Elapsed.TotalMinutes} minutes of practice";
-            TimeNotice.IsVisible = true;
+            if (!countdown)
+            {
+                TimeNotice.Text = $"{(int)Clock.Elapsed.TotalMinutes} minutes of practice";
+                TimeNotice.IsVisible = true;
+            }
+            if (!await AudioCommandAsync("playCue", countdown, generation) && Clock.Connected)
+                await LoseAudioAsync(generation);
         }
-        if (!await AudioCommandAsync("playCue", countdown, generation) && Clock.Connected)
-            await LoseAudioAsync(generation);
+        await prompt;
     }
 
     private async Task LoseAudioAsync(int generation)

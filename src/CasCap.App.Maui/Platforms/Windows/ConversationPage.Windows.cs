@@ -15,6 +15,6 @@ public sealed partial class ConversationPage
                 : CoreWebView2PermissionState.Deny;
     }
 
-    private partial Task<bool> StartBackgroundCallAsync(CancellationToken cancellationToken) => Task.FromResult(false);
-
+    // The unpackaged desktop app can keep WebRTC active without a foreground service.
+    private partial Task<bool> StartBackgroundCallAsync(CancellationToken cancellationToken) => Task.FromResult(true);
 }
