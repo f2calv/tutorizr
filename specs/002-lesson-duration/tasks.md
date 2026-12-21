@@ -158,8 +158,8 @@ The operator has a local review draft, not a published definition. Switching ver
 existing saved conversations ineligible for Resume. Verify the actual provider and service
 ceilings, notify affected learners and obtain separate approval before switching.
 
-- [ ] T049 With approval verify additive schema upgrade, both stores, mixed clients and stale consent rejection against `agentizr/src/CasCap.App.Server.Tests/Tests/Integration/PostgresRealtimeCallStoreTests.cs` and `agentizr/src/CasCap.App.Server.Tests/Tests/Integration/RealtimeConversationStoreTests.cs`.
-- [ ] T050 Rehearse rollback on approved isolated fixtures per `specs/002-lesson-duration/plan.md`: disable negotiation, drain calls, restore the reviewed definition and prove older cleanup cannot delete retained text.
+- [X] T049 With approval verify additive schema upgrade, both stores, mixed clients and stale consent rejection against `agentizr/src/CasCap.App.Server.Tests/Tests/Integration/PostgresRealtimeCallStoreTests.cs` and `agentizr/src/CasCap.App.Server.Tests/Tests/Integration/RealtimeConversationStoreTests.cs`.
+- [X] T050 Rehearse rollback on approved isolated fixtures per `specs/002-lesson-duration/plan.md`: disable negotiation, drain calls, restore the reviewed definition and prove older cleanup cannot delete retained text. See the [definition-only rollback boundary](quickstart.md#isolated-upgrade-and-rollback---2026-12-21).
 - [ ] T051 With separate approval verify the integrated tutor on an isolated provider following `specs/002-lesson-duration/quickstart.md`. Record redacted evidence for turn ordering, tool continuation, mandatory expiry, wrap-up and Resume, not conversation content.
 - [ ] T052 With release approval coordinate replicas and matching client publication before pinning the released client in `Directory.Packages.props`. Disable old cleanup before the switch and keep new behaviour gated pending acceptance.
 - [ ] T053 With approval build Release for both targets and record Windows outcomes in `specs/002-lesson-duration/quickstart.md`, including screen-reader consent, audio route changes and microphone release.

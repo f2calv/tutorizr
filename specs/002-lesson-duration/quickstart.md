@@ -141,6 +141,28 @@ test-only sentinel above. These counts cover the selected suites, not proof of e
 acceptance scenario. No database, rollback, live provider or physical device check was
 part of this run. Repeat Release validation only with the matching published client.
 
+## Isolated upgrade and rollback - 2026-12-21
+
+The two store suites and HTTP protocol suite passed 49 Debug cases with zero failures or
+skips on disposable PostgreSQL 18 with pgvector and a simulated provider. This run overlaps
+the offline HTTP results above.
+
+- Upgraded from `RealtimeToolActivity` with an active call. A pre-upgrade row and an
+  older writer's post-upgrade insert both remained endable with null controls and revision
+  zero. Tested control ownership in memory and on PostgreSQL.
+- Non-retaining legacy offers worked with negotiation enabled and disabled. A current
+  preview with 24-hour consent and a formerly valid preview after rollback both returned
+  HTTP 409 without contacting the provider.
+- Restored the original synthetic definition pointer and settled the in-flight negotiated
+  record under its original owner. The restored version could not resume incompatible
+  context. After seven simulated days, maintenance removed the ended call summary but
+  preserved the exact saved text for replay after reactivating the matching definition.
+
+**Rollback boundary:** restore the definition, not the old runtime or schema. The fixture
+excluded all old purge workers. The saved row still matched their age and key filter;
+there is no database fence against restarting them. Verify every such worker is stopped
+before enabling non-expiring retention and keep it stopped throughout rollback.
+
 ## Windows Debug evidence - 2026-12-21
 
 The operator accepted the exercised scenarios using a three-minute test tutor. These are
