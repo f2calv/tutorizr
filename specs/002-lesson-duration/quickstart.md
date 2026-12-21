@@ -206,4 +206,34 @@ paid calls were made. Do not build a dedicated synthetic voice harness solely fo
 Exact turn ordering, speech timestamps, silent item acknowledgements with and without
 retention, and final-minute wrap-up still need provider verification. The test tutor has
 no tools, so defer tool continuation to an isolated tool-enabled fixture. Simulated checks
-do not close these gaps. Continue Debug validation only; activation remains gated.
+do not close these gaps. The operator approved the two test definitions for Debug
+dogfooding only. This is not approval for a wider rollout.
+
+## Debug acceptance - 2026-12-21
+
+Both Debug targets built successfully. The operator accepted physical Android dogfooding
+with signed build `1035816` and tutor definition revision `2026-12-21.3`. All six spoken
+controls worked, including pausing teaching with Tutor end and returning with Tutor start.
+This is not a microphone mute or a break in the call clock. The Commands tab documents
+definition behaviour; it adds no client-side command recognition.
+
+Final offline Debug rerun: 23 clock/control, 28 media bridge, 109 backend and 32 HTTP
+cases passed (192 total, zero failed or skipped). The HTTP build initially hit a locked
+backend assembly and passed when run separately. This rerun supersedes the earlier
+offline counts; it does not include a repeat of the database rehearsal.
+
+| Criterion | Delivery issues | Evidence and limits |
+| --- | --- | --- |
+| SC-001 | #64, #65 | Android practice continued beyond ten minutes (at least eleven), with cues at five and ten. Synthetic clock checks cover cue suppression. |
+| SC-002 | #66 | Android quiet, noise and echo handling accepted. Windows prompt and end accepted on retest. Exact 59/60 and 89/90 boundaries and prolonged mute rely on simulation, not device measurements. |
+| SC-003 | #65, #68 | Windows short mandatory stop and nine cues accepted. The exact twelve-minute sequence and reconnect behaviour rely on simulation. |
+| SC-004 | #67, #68 | Windows end and continuation accepted. Android notification controls and microphone release confirmed. Not every end reason was independently exercised on both devices. |
+| SC-005 | #65 | Android locked headset and speaker cues recognised. Headset removal stopped capture without speaker spill; notice and vibration confirmed. No instrumented deadline measurement. |
+| SC-006 | #67, #68 | Simulated control and provider checks plus observed mute and continuation. No live trace proving exact durations, ordering, silent acknowledgements or grading neutrality. |
+| SC-007 | #67 | Synthetic speech and call-end fallback evidence only. Exact five-minute and three-minute-thirty-second gaps not measured live. |
+| SC-008 | #64 | Simulated policy, eligibility and revoked-access checks plus the seven-day database rehearsal above. No paired long live document calls or multi-day device replay. |
+
+The operator accepted the remaining evidence gaps for Debug only. Windows screen-reader
+consent, route loss and independent microphone-release verification were not run. Keep
+these and the outstanding provider checks above open for release review. No wider
+activation, package publication or application release is authorised by this result.

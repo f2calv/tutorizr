@@ -255,6 +255,11 @@ the transient transcript and restores only that agent's own conversation referen
 listed without voice access. Manual configuration remains available when discovery is unavailable.
 Discovery requires a runtime and shared client package that support the agent listing endpoint.
 
+The **Commands** tab is an offline reference, not a speech recogniser. Supporting tutor
+definitions interpret Tutor start, end, status, repeat, hint and restart. Saying **Tutor end**
+pauses teaching only. The microphone, billing and inactivity and mandatory limits remain
+in effect. Use **Mute** to stop microphone submission or tap **End** to disconnect.
+
 The **Technical Log** tab stores the last 25 call setup outcomes across app restarts,
 including the mode, stage, duration and HTTP status when available. It can be copied or cleared.
 It does not include credentials, endpoints, response bodies, transcripts or tool output.

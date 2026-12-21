@@ -162,9 +162,9 @@ ceilings, notify affected learners and obtain separate approval before switching
 - [X] T050 Rehearse rollback on approved isolated fixtures per `specs/002-lesson-duration/plan.md`: disable negotiation, drain calls, restore the reviewed definition and prove older cleanup cannot delete retained text. See the [definition-only rollback boundary](quickstart.md#isolated-upgrade-and-rollback---2026-12-21).
 - [ ] T051 **Partial; remaining checks deferred.** See the [provider evidence decision](quickstart.md#provider-evidence-decision). Verify outstanding turn ordering, silent acknowledgements, wrap-up and tool continuation on an approved isolated provider before activation. Record redacted outcomes only.
 - [X] T052 Verify matching Debug project references and, with approval, confirm the Kubernetes Debug runtime revision and health on every replica. Verify no old age-based cleanup worker remains before the switch. Record [Debug alignment](quickstart.md#debug-alignment) and keep new behaviour gated pending acceptance.
-- [ ] T053 With approval build Debug for both targets and record Windows Debug outcomes in `specs/002-lesson-duration/quickstart.md`, including screen-reader consent, audio route changes and microphone release.
-- [ ] T054 With approval record physical Android Debug outcomes in `specs/002-lesson-duration/quickstart.md`, including locked headset and speaker checks, tone recognition, noise floor, echo, vibration, notification controls and microphone release.
-- [ ] T055 Reconcile SC-001 through SC-008 in `specs/002-lesson-duration/quickstart.md` by evidence type and child issue. Report unrun checks explicitly. Do not activate on missing evidence.
+- [X] T053 Build Debug for both targets and record [Windows Debug outcomes](quickstart.md#windows-debug-evidence---2026-12-21). Screen-reader consent, route loss and microphone release are documented Debug exceptions, not passes.
+- [X] T054 Record [physical Android Debug outcomes](quickstart.md#debug-acceptance---2026-12-21), including locked headset and speaker checks, tone recognition, noise handling, echo, vibration, notification controls and microphone release.
+- [X] T055 Reconcile [SC-001 through SC-008](quickstart.md#debug-acceptance---2026-12-21) by evidence type and child issue. Report unrun checks explicitly. Do not activate on missing evidence.
 
 ## Dependencies and execution order
 

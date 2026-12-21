@@ -49,6 +49,7 @@ public static partial class MauiProgram
         builder.Services.AddSingleton<CallDiagnosticLog>();
         builder.Services.AddSingleton<ToolActivityLog>();
         builder.Services.AddTransient<ToolActivityMonitor>();
+        builder.Services.AddTransient<CommandsPage>();
         builder.Services.AddTransient<SettingsPage>();
         builder.Services.AddTransient<TechnicalLogPage>();
 
