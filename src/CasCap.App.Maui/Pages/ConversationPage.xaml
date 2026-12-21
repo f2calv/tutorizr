@@ -23,6 +23,14 @@
                 <Label x:Name="MicrophoneLabel" VerticalOptions="Center" />
             </HorizontalStackLayout>
             <Label x:Name="DetailLabel" Style="{StaticResource IntroLabelStyle}" />
+            <Label x:Name="TimeNotice" IsVisible="False" />
+            <Label x:Name="BreakNotice" IsVisible="False" Style="{StaticResource SectionTitleLabelStyle}" />
+            <Button x:Name="FinishButton" Text="Finish lesson" IsVisible="False" Clicked="OnFinishClicked" MinimumHeightRequest="48" />
+            <Button x:Name="CheckResumeButton" Text="Check saved lesson" IsVisible="False" Clicked="OnCheckResumeClicked" MinimumHeightRequest="48" />
+            <Label x:Name="QuietNotice" Text="Still there?" IsVisible="False" Style="{StaticResource SectionTitleLabelStyle}" />
+            <Label x:Name="AudioNotice" IsVisible="False" />
+            <Button x:Name="RestoreAudioButton" Text="Restore playback" IsVisible="False"
+                    MinimumHeightRequest="48" Clicked="OnRestoreAudioClicked" />
             <Button x:Name="CopyErrorButton" Text="Copy error" Clicked="OnCopyErrorClicked"
                     IsVisible="False" HorizontalOptions="Start" />
             <VerticalStackLayout x:Name="SpeechPaceControls" Spacing="4" IsVisible="False">
@@ -35,14 +43,56 @@
                 <Label x:Name="SpeechPaceLabel" />
             </VerticalStackLayout>
         </VerticalStackLayout>
-        <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
-            <Button x:Name="StartButton" Text="New" Clicked="OnStartClicked"
+        <Grid Grid.Row="1" RowDefinitions="Auto,Auto" ColumnDefinitions="*,*,*,*" ColumnSpacing="8" RowSpacing="8">
+            <Grid.Resources>
+                <Style TargetType="Button">
+                    <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                    <Setter Property="TextColor" Value="White" />
+                    <Setter Property="MinimumHeightRequest" Value="48" />
+                    <Setter Property="LineBreakMode" Value="CharacterWrap" />
+                    <Style.Triggers>
+                        <Trigger TargetType="Button" Property="IsEnabled" Value="False">
+                            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource TutorBubbleLight}, Dark={StaticResource TutorBubbleDark}}" />
+                            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource SecondaryTextLight}, Dark={StaticResource SecondaryTextDark}}" />
+                            <Setter Property="BorderColor" Value="{AppThemeBinding Light={StaticResource SecondaryTextLight}, Dark={StaticResource SecondaryTextDark}}" />
+                            <Setter Property="BorderWidth" Value="1" />
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </Grid.Resources>
+            <VisualStateManager.VisualStateGroups>
+                <VisualStateGroup>
+                    <VisualState Name="Wide">
+                        <VisualState.StateTriggers>
+                            <AdaptiveTrigger MinWindowWidth="640" />
+                        </VisualState.StateTriggers>
+                        <VisualState.Setters>
+                            <Setter Property="RowSpacing" Value="0" />
+                            <Setter TargetName="StartButton" Property="Grid.ColumnSpan" Value="1" />
+                            <Setter TargetName="ResumeButton" Property="Grid.Column" Value="1" />
+                            <Setter TargetName="ResumeButton" Property="Grid.ColumnSpan" Value="1" />
+                            <Setter TargetName="MuteButton" Property="Grid.Row" Value="0" />
+                            <Setter TargetName="MuteButton" Property="Grid.Column" Value="2" />
+                            <Setter TargetName="MuteButton" Property="Grid.ColumnSpan" Value="1" />
+                            <Setter TargetName="EndButton" Property="Grid.Row" Value="0" />
+                            <Setter TargetName="EndButton" Property="Grid.Column" Value="3" />
+                            <Setter TargetName="EndButton" Property="Grid.ColumnSpan" Value="1" />
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState Name="Narrow">
+                        <VisualState.StateTriggers>
+                            <AdaptiveTrigger MinWindowWidth="0" />
+                        </VisualState.StateTriggers>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+            <Button Grid.ColumnSpan="2" x:Name="StartButton" Text="New" Clicked="OnStartClicked"
                     SemanticProperties.Hint="Signs you in if needed and starts a live call with the tutor" />
-            <Button Grid.Column="1" x:Name="ResumeButton" Text="Resume" Clicked="OnResumeClicked"
+            <Button Grid.Column="2" Grid.ColumnSpan="2" x:Name="ResumeButton" Text="Resume" Clicked="OnResumeClicked"
                     SemanticProperties.Hint="Starts a new audio connection with your last retained conversation" />
-            <Button Grid.Column="2" x:Name="MuteButton" Text="Mute" Clicked="OnMuteClicked"
+            <Button Grid.Row="1" Grid.ColumnSpan="2" x:Name="MuteButton" Text="Mute" Clicked="OnMuteClicked"
                     SemanticProperties.Hint="Stops or resumes sending your microphone" />
-            <Button Grid.Column="3" x:Name="EndButton" Text="End" Clicked="OnEndClicked"
+            <Button Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2" x:Name="EndButton" Text="End" Clicked="OnEndClicked"
                     SemanticProperties.Hint="Ends the call and releases the microphone" />
         </Grid>
         <Grid Grid.Row="2" ColumnDefinitions="Auto,*" ColumnSpacing="8">

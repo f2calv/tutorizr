@@ -20,10 +20,12 @@ public sealed class LessonForegroundService : Service
     internal const string StoppedAction = "stopped";
     private static TaskCompletionSource<bool>? _started;
     private static Action<string>? _action;
+    private static int _generation;
     private static LessonForegroundService? _instance;
     private MediaSession? _mediaSession;
     private LessonMediaSessionCallback? _mediaCallback;
     private bool _muted;
+    private bool _retry;
     private bool _microphoneOpen;
 
     internal static bool NotificationsAvailable()
@@ -39,6 +41,7 @@ public sealed class LessonForegroundService : Service
         cancellationToken.ThrowIfCancellationRequested();
         if (_started is not null || _instance is not null)
             throw new InvalidOperationException("A background lesson is already active.");
+        _generation++;
         _action = action;
         var started = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         _started = started;
@@ -72,10 +75,13 @@ public sealed class LessonForegroundService : Service
         context.StopService(intent);
     }
 
-    internal static void SetMuted(bool muted)
+    internal static void SetMuted(bool muted, bool retry)
     {
         if (_instance is not { } service)
             return;
+        if (service._microphoneOpen && service._muted == muted && service._retry == retry)
+            return;
+        service._retry = retry;
         service._muted = muted;
         service._microphoneOpen = true;
         service.UpdateMediaSession();
@@ -112,7 +118,7 @@ public sealed class LessonForegroundService : Service
         }
         else if (intent?.Action is MuteAction or EndAction && _action is { } action)
         {
-            if (intent.Action != MuteAction || _microphoneOpen)
+            if (intent.GetIntExtra("generation", -1) == _generation && (intent.Action != MuteAction || _microphoneOpen))
                 action(intent.Action);
         }
         else
@@ -178,7 +184,7 @@ public sealed class LessonForegroundService : Service
         state.SetState(_microphoneOpen ? PlaybackStateCode.Playing : PlaybackStateCode.Connecting, -1, 0);
         state.SetActions(0);
         if (_microphoneOpen)
-            state.AddCustomAction(MuteAction, _muted ? "Unmute microphone" : "Mute microphone",
+            state.AddCustomAction(MuteAction, _retry ? "Retry mute" : _muted ? "Unmute microphone" : "Mute microphone",
                 _muted ? Resource.Drawable.lesson_mic_off : Resource.Drawable.lesson_mic);
         state.AddCustomAction(EndAction, "End lesson", Resource.Drawable.lesson_end);
         using var playbackState = state.Build();
@@ -196,11 +202,13 @@ public sealed class LessonForegroundService : Service
     {
         using var muteIntent = new Intent(this, typeof(LessonForegroundService));
         muteIntent.SetAction(MuteAction);
+        muteIntent.PutExtra("generation", _generation);
         using var endIntent = new Intent(this, typeof(LessonForegroundService));
         endIntent.SetAction(EndAction);
+        endIntent.PutExtra("generation", _generation);
         var flags = PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable;
-        var mute = PendingIntent.GetService(this, 1, muteIntent, flags);
-        var end = PendingIntent.GetService(this, 2, endIntent, flags);
+        var mute = PendingIntent.GetService(this, _generation, muteIntent, flags);
+        var end = PendingIntent.GetService(this, _generation, endIntent, flags);
         using var style = new Notification.MediaStyle();
         style.SetMediaSession(_mediaSession?.SessionToken);
         style.SetShowActionsInCompactView(_microphoneOpen ? [0, 1] : [0]);
@@ -215,7 +223,7 @@ public sealed class LessonForegroundService : Service
         if (_microphoneOpen)
             builder.AddAction(new Notification.Action.Builder(
                 Icon.CreateWithResource(this, _muted ? Resource.Drawable.lesson_mic_off : Resource.Drawable.lesson_mic),
-                _muted ? "Unmute" : "Mute", mute).Build());
+                _retry ? "Retry mute" : _muted ? "Unmute" : "Mute", mute).Build());
         return builder.AddAction(new Notification.Action.Builder(
             Icon.CreateWithResource(this, Resource.Drawable.lesson_end), "End", end).Build()).Build();
     }
@@ -224,7 +232,7 @@ public sealed class LessonForegroundService : Service
     {
         public override void OnCustomAction(string? action, Bundle? extras)
         {
-            if (action is EndAction || action is MuteAction && service._microphoneOpen)
+            if (_instance == service && (action is EndAction || action is MuteAction && service._microphoneOpen))
                 _action?.Invoke(action);
         }
     }

@@ -79,7 +79,7 @@ MAUI Controls dependency is held at `11.0.10`; Microsoft Extensions dependencies
 
 The voice client needs a runtime that brokers realtime calls and a public client registration, as
 described in the [authentication guide](docs/authentication.md#voice-client-sign-in). Release builds
-use the published `CasCap.AgentRuntime.Client` `1.8.1`; Debug builds use an adjacent Agentizr checkout.
+use the published `CasCap.AgentRuntime.Client` `1.9.0`; Debug builds use an adjacent Agentizr checkout.
 This pin includes agent discovery, login-owned tool context and optional tool-activity contracts.
 
 - **Windows:** set the settings in user secrets, or use the [Debug-only local JSON overlay](docs/authentication.md#client-configuration),
@@ -133,8 +133,8 @@ recovery, screen changes and explicit resumption.
 
 | Layer | Tied to a particular language? | Where it is defined |
 | --- | --- | --- |
-| Teaching behaviour, persona and curriculum | Yes, per tutor | The tutor's Agentizr agent definition, published with [`IAgentDefinitionAdminClient`](https://github.com/f2calv/agentizr/blob/1.8.1/src/CasCap.AgentRuntime.Client/Abstractions/IAgentDefinitionAdminClient.cs) |
-| Conversation turns and sessions | No | [`IAgentRuntimeClient`](https://github.com/f2calv/agentizr/blob/1.8.1/src/CasCap.AgentRuntime.Client/Abstractions/IAgentRuntimeClient.cs), called by the [Comms responder](https://github.com/f2calv/signalizr/blob/1.3.2/src/CasCap.Comms/Abstractions/ICommsResponder.cs) |
+| Teaching behaviour, persona and curriculum | Yes, per tutor | The tutor's Agentizr agent definition, published with [`IAgentDefinitionAdminClient`](https://github.com/f2calv/agentizr/blob/1.9.0/src/CasCap.AgentRuntime.Client/Abstractions/IAgentDefinitionAdminClient.cs) |
+| Conversation turns and sessions | No | [`IAgentRuntimeClient`](https://github.com/f2calv/agentizr/blob/1.9.0/src/CasCap.AgentRuntime.Client/Abstractions/IAgentRuntimeClient.cs), called by the [Comms responder](https://github.com/f2calv/signalizr/blob/1.3.2/src/CasCap.Comms/Abstractions/ICommsResponder.cs) |
 | Chat, voice notes and live voice | No | Signal through [signalizr](https://github.com/f2calv/signalizr); speech through [`IVoiceTranscriptionService`](https://github.com/f2calv/CasCap.Api.Voice/blob/0.3.1/src/CasCap.Api.Voice/Abstractions/IVoiceTranscriptionService.cs) and [`IVoiceSynthesisService`](https://github.com/f2calv/CasCap.Api.Voice/blob/0.3.1/src/CasCap.Api.Voice/Abstractions/IVoiceSynthesisService.cs); the live voice client |
 | Learner-progress tools | No; designed for language learning | [`TutorMcpQueryService`](src/CasCap.App.Server/Services/TutorMcpQueryService.cs) over [`ILearnerStore`](src/CasCap.App.Server/Abstractions/ILearnerStore.cs): CEFR levels, spaced-repetition terms and mistakes |
 
@@ -174,18 +174,37 @@ lock screens. Muting does not stop tutor audio. Lock-screen availability depends
 its notification settings. The microphone can remain on while the screen is locked or another app is
 visible. This WebView-based background mode is
 experimental and requires physical-device validation: Android or the WebView can still interrupt
-the call. If lesson notifications are disabled, Android falls back to foreground-only calls. On Windows,
-brief app switches pause the microphone and allow a ten-second return
-grace period. See the [voice lifecycle](docs/architecture.md#voice-call-lifecycle).
+the call. If lesson notifications are disabled, Android falls back to foreground-only calls.
+
+On Windows, minimising the window or switching apps keeps the call running. **The microphone
+stays live unless muted.** Use **Mute** before switching away for privacy, or **End** to hang up.
+See the [voice lifecycle](docs/architecture.md#voice-call-lifecycle).
+
+With a compatible runtime and reviewed tutor, the Debug client shows the call limit before
+opening the microphone. Setup counts against the limit. Elapsed time starts on connection.
+A quiet tone marks each five minutes of practice. **Mute** stops input, not tutor playback
+or the timer. If confirmation fails, **Retry** checks delivery without unmuting.
+
+After 60 seconds of uninterrupted quiet during an unmuted, connected lesson with lifecycle
+controls, the app asks "Still there?" and shows it as a local **App** notice in the transcript.
+This is not a tutor turn. The call ends after 90 seconds of uninterrupted quiet, measured from
+the original start of silence. External sound restarts the quiet period.
 
 During a call, **Speech pace** offers Slow (0.8x), Normal (1.0x), and Fast (1.2x).
 Tutorizr highlights your selection and requests the change between replies. If the provider
 doesn't confirm a sent request, the selection remains highlighted but is marked as not verified.
 The setting applies only to the current call and does not change the tutor's language level.
-Optional Resume retains bounded conversation text in Agentizr for 24 hours, with caller isolation;
-it stores an opaque reference and the retention choice on the device. Retention is off by default,
-stays selected across restarts until changed, and is unavailable for
-knowledge-enabled calls. See the [retention boundaries](docs/architecture.md#optional-conversation-continuity).
+With a compatible runtime, the Debug client offers optional Resume with limited conversation text
+and speech timing saved without automatic expiry. Retention starts off and requires fresh opt-in.
+The device keeps an opaque reference and the retention choice. In the last minute, a visible
+countdown and increasingly frequent quiet beeps signal a required break. At zero, audio stops.
+Choose **Finish lesson** or, if eligible, **Continue lesson** to open a new call with the
+saved exercise. If the context is unavailable, **New lesson** starts fresh. Neither happens
+automatically. See the [retention boundaries](docs/architecture.md#optional-conversation-continuity).
+The **Commands** tab lists spoken controls for supporting tutors, including level changes
+and skipping a question. Saying **Tutor end** pauses teaching without muting the microphone
+or stopping the call. Tap **End** to disconnect.
+
 The Technical Log stores up to 25 call setup results and 200 content-free audio diagnostic events
 on the device until cleared, with no audio or transcript recording. See the
 [diagnostic measurements and limitations](docs/architecture.md#optional-conversation-continuity).

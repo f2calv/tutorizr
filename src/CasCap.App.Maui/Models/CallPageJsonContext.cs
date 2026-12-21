@@ -7,5 +7,6 @@ namespace CasCap.Models;
 [JsonSerializable(typeof(string))]
 [JsonSerializable(typeof(bool))]
 [JsonSerializable(typeof(double))]
+[JsonSerializable(typeof(int))]
 [JsonSerializable(typeof(VoiceCapabilities))]
 internal sealed partial class CallPageJsonContext : JsonSerializerContext;

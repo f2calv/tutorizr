@@ -19,7 +19,8 @@ public sealed partial class TutorApp : Application
     protected override Window CreateWindow(IActivationState? activationState)
     {
         var conversation = _serviceProvider.GetRequiredService<ConversationPage>();
-        var window = new Window(new AppShell(conversation, _serviceProvider.GetRequiredService<SettingsPage>(),
+        var window = new Window(new AppShell(conversation, _serviceProvider.GetRequiredService<CommandsPage>(),
+            _serviceProvider.GetRequiredService<SettingsPage>(),
             _serviceProvider.GetRequiredService<TechnicalLogPage>()));
         window.Activated += async (_, _) => await conversation.SetForegroundAsync(true);
         window.Deactivated += async (_, _) => await conversation.SetForegroundAsync(false);

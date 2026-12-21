@@ -15,5 +15,6 @@ public static partial class MauiProgram
         builder.Configuration.AddUserSecrets<TutorApp>(optional: true);
 #endif
         builder.Configuration.AddEnvironmentVariables(EnvironmentVariablePrefix);
+        builder.Services.AddTransient<ILessonAudio, LessonAudio>();
     }
 }

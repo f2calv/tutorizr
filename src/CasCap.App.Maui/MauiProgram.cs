@@ -40,6 +40,7 @@ public static partial class MauiProgram
                 name => AgentSelection.RetainedConversationKey(
                     runtime.Value.BaseAddress, config.Value.TenantId!, config.Value.ClientId!, name));
         });
+        builder.Services.AddTransient<LessonClock>();
         builder.Services.AddTransient<TutorCallService>();
         builder.Services.AddTransient<ConversationPage>();
         builder.Services.AddSingleton(TimeProvider.System);
@@ -48,6 +49,7 @@ public static partial class MauiProgram
         builder.Services.AddSingleton<CallDiagnosticLog>();
         builder.Services.AddSingleton<ToolActivityLog>();
         builder.Services.AddTransient<ToolActivityMonitor>();
+        builder.Services.AddTransient<CommandsPage>();
         builder.Services.AddTransient<SettingsPage>();
         builder.Services.AddTransient<TechnicalLogPage>();
 

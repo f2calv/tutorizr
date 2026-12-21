@@ -11,7 +11,7 @@ Every identifier on this page is a placeholder.
 ## Upgrading From 0.2.1 To 0.3.0
 
 0.3.0 introduces login-owned learner progress. Upgrade the runtime and tutor host together:
-the host pins Agent Runtime contracts/client `1.8.1`, Azure authentication `2.1.1`, Common `5.3.0`
+the host pins Agent Runtime contracts/client `1.9.0`, Azure authentication `2.1.1`, Common `5.3.0`
 and Comms AI `1.3.2`. The Comms graph also consumes Voice `0.3.1`.
 
 - Register the public voice client and grant delegated `agent.realtime` access for each intended

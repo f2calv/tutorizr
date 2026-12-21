@@ -19,8 +19,101 @@ public sealed class TutorCallService(
     ILogger<TutorCallService> logger,
     ToolActivityLog toolActivityLog,
     ToolActivityMonitor toolActivityMonitor,
-    AgentSelection agentSelection)
+    AgentSelection agentSelection,
+    LessonClock clock,
+    TimeProvider time,
+    ILessonAudio audio)
 {
+    internal LessonClock Clock { get; } = clock;
+    internal ILessonAudio Audio { get; } = audio;
+    internal bool Negotiated => _controls is not null;
+    internal bool Reviewed { get; private set; }
+    internal bool PendingMute => _controls?.PendingMute == true;
+    private LessonControls? _controls;
+    private CancellationTokenSource? _lifetime;
+#if DEBUG
+    private RealtimeLifecyclePolicy? _policy;
+#endif
+
+    internal async Task<bool> CheckResumeAsync(bool consent, CancellationToken token)
+    {
+#if DEBUG
+        if (_conversationId is not { } id)
+            return false;
+        var result = await clientFactory().CheckRealtimeResumeAsync(AgentName, id, token);
+        return LessonControls.CanContinue(consent, result?.RetentionLifetime == RealtimeCapabilitiesResponse.NoAgeExpiry,
+            result is { ResumeEligible: true, RetentionAllowed: true });
+#else
+        await Task.CompletedTask;
+        return false;
+#endif
+    }
+
+    internal async Task<string?> PreviewAsync(bool resume, bool retain, CancellationToken token)
+    {
+#if DEBUG
+        Reviewed = false;
+        RestoreConversation();
+        var preview = resume && _conversationId is { } id
+            ? await clientFactory().CheckRealtimeResumeAsync(AgentName, id, token)
+            : await clientFactory().GetRealtimeCapabilitiesAsync(AgentName, token);
+        var currentTerms = preview?.RetentionLifetime == RealtimeCapabilitiesResponse.NoAgeExpiry;
+        if (resume && !LessonControls.CanContinue(retain, currentTerms, preview is { ResumeEligible: true, RetentionAllowed: true })
+            || retain && (!currentTerms || preview?.RetentionAllowed != true))
+            throw new HttpRequestException("Saved lesson unavailable.", null, System.Net.HttpStatusCode.Conflict);
+        _policy = preview?.Lifecycle;
+        if (_policy is { } policy)
+        {
+            if (policy.Version != 1 || policy.MaximumSeconds <= 0 || string.IsNullOrWhiteSpace(policy.PolicyRevision)
+                || policy.LimitReason is not ("service" or "provider" or "agent"))
+                throw new InvalidDataException("Unsupported call policy.");
+            Reviewed = true;
+            var allowance = TimeSpan.FromSeconds(policy.MaximumSeconds);
+            return $"Up to {(int)allowance.TotalMinutes} min {allowance.Seconds} sec including setup ({policy.LimitReason} limit).";
+        }
+#else
+        await Task.CompletedTask;
+        if (retain || resume)
+            throw new HttpRequestException("Retention requires an updated client.", null, System.Net.HttpStatusCode.Conflict);
+#endif
+        return null;
+    }
+
+    internal void Observe(string kind) => _controls?.Observe(kind);
+
+    internal async Task<bool> ConfirmAsync()
+    {
+#if DEBUG
+        if (_controls is { } controls && _callId is { } call && _lifetime is { } lifetime)
+        {
+            var token = lifetime.Token;
+            await controls.DrainAsync(async change =>
+            {
+                using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+                deadline.CancelAfter(TimeSpan.FromSeconds(5));
+                var result = await clientFactory().SendRealtimeLifecycleAsync(AgentName, call, new()
+                {
+                    Kind = change.Kind,
+                    Sequence = change.Sequence,
+                    OccurredAtUtc = change.OccurredAtUtc,
+                    ElapsedMs = change.ElapsedMs,
+                }, deadline.Token);
+                token.ThrowIfCancellationRequested();
+                if (result is null)
+                    return false;
+                if (result.AppliedSequence != change.Sequence
+                    || (change.Kind is "muted" or "unmuted" && result.Muted != (change.Kind == "muted")))
+                    throw new InvalidDataException("The microphone transition was not confirmed.");
+                return true;
+            });
+            return !controls.Pending;
+        }
+#else
+        await Task.CompletedTask;
+#endif
+        return true;
+    }
+
     private static readonly TimeSpan EndTimeout = TimeSpan.FromSeconds(10);
     private string? _callId;
     private Guid? _conversationId;
@@ -57,12 +150,47 @@ public sealed class TutorCallService(
         string sdpOffer, CancellationToken cancellationToken, bool resume, bool retainConversation)
     {
         RestoreConversation();
-        if (resume && _conversationId is null)
+        if (resume && (!retainConversation || _conversationId is null))
             throw new HttpRequestException("There is no retained conversation to resume.", null, System.Net.HttpStatusCode.Conflict);
         var toolActivityEnabled = toolActivityLog.Enabled;
-        var response = await clientFactory().CreateRealtimeCallAsync(
-            AgentName, sdpOffer, cancellationToken, resume ? _conversationId : null,
-            retainConversation || resume, toolActivityEnabled);
+        _lifetime = new CancellationTokenSource();
+        _controls = null;
+        RealtimeCallResponse? response;
+#if DEBUG
+        if (_policy is not null || retainConversation)
+        {
+            var sent = time.GetTimestamp();
+            response = await clientFactory().CreateRealtimeCallAsync(AgentName, new CreateRealtimeCallRequest
+            {
+                SdpOffer = sdpOffer,
+                ConversationId = resume ? _conversationId : null,
+                RetainConversation = retainConversation,
+                RetentionLifetime = retainConversation ? RealtimeCapabilitiesResponse.NoAgeExpiry : null,
+                ToolActivityEnabled = toolActivityEnabled,
+                LifecycleVersion = _policy?.Version,
+                PolicyRevision = _policy?.PolicyRevision,
+            }, cancellationToken);
+            _callId = response?.CallId;
+            if (_policy is { } policy)
+            {
+                if (response?.LifecycleVersion != policy.Version || response.LimitReason != policy.LimitReason
+                    || response.ServerNowUtc is not { } server || response.DeadlineUtc is not { } deadline
+                    || deadline - server > TimeSpan.FromSeconds(policy.MaximumSeconds)
+                    || deadline - server + time.GetElapsedTime(sent) < TimeSpan.FromSeconds(policy.MaximumSeconds - 1))
+                    throw new HttpRequestException("The call limit changed.", null, System.Net.HttpStatusCode.Conflict);
+                Clock.Anchor(Clock.Generation, sent, deadline - server);
+                _controls = new(time);
+                if (Clock.DeadlineDue)
+                    throw new HttpRequestException("Insufficient call time.", null, System.Net.HttpStatusCode.Conflict);
+            }
+        }
+        else
+#endif
+        {
+            response = await clientFactory().CreateRealtimeCallAsync(
+                AgentName, sdpOffer, cancellationToken, resume ? _conversationId : null,
+                retainConversation || resume, toolActivityEnabled);
+        }
         _callId = response?.CallId;
         if (response is not null)
         {
@@ -93,30 +221,66 @@ public sealed class TutorCallService(
     /// ended and what it used; <see langword="null"/> when there was no call or the runtime no longer knows it.
     /// </summary>
     /// <param name="cancellationToken">Cancels the hang-up request.</param>
-    public async Task<RealtimeCallSummaryResponse?> EndAsync(CancellationToken cancellationToken)
+    /// <param name="inactivity">Whether the local quiet period expired.</param>
+    /// <param name="connectionLost">Whether media failed independently of learner End.</param>
+    public async Task<RealtimeCallSummaryResponse?> EndAsync(
+        CancellationToken cancellationToken, bool inactivity = false, bool connectionLost = false)
     {
+        var negotiated = Negotiated;
+        var deadlineDue = Clock.Remaining <= TimeSpan.Zero;
+        Clock.Stop();
+        Audio.Stop();
+        _controls = null;
+        _lifetime?.Cancel();
+        _lifetime?.Dispose();
+        _lifetime = null;
         if (Interlocked.Exchange(ref _callId, null) is not { } callId)
             return null;
         var monitoringActivity = _monitoringActivity;
         _monitoringActivity = false;
-        return await toolActivityMonitor.EndAsync(() => HangUpAsync(callId, monitoringActivity, cancellationToken));
+        var ending = HangUpAsync(callId, negotiated, inactivity, deadlineDue || connectionLost, monitoringActivity, cancellationToken);
+        return await toolActivityMonitor.EndAsync(() => ending);
     }
 
     private async Task<RealtimeCallSummaryResponse?> HangUpAsync(
-        string callId, bool monitoringActivity, CancellationToken cancellationToken)
+        string callId, bool negotiated, bool inactivity, bool readOnly, bool monitoringActivity, CancellationToken cancellationToken)
     {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(EndTimeout);
+        using var deadline = new CancellationTokenSource(EndTimeout, time);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
         try
         {
-            var summary = await clientFactory().EndRealtimeCallAsync(AgentName, callId, timeout.Token);
+            var client = clientFactory();
+            RealtimeCallSummaryResponse? summary;
+#if DEBUG
+            if (negotiated)
+            {
+                summary = await LessonControls.SettleAsync(time, readOnly,
+                    () => inactivity
+                        ? client.EndInactiveRealtimeCallAsync(AgentName, callId, timeout.Token)
+                        : client.EndRealtimeCallAsync(AgentName, callId, timeout.Token),
+                    () => client.GetRealtimeSummaryAsync(AgentName, callId, timeout.Token), timeout.Token);
+            }
+            else
+#endif
+            {
+                summary = await client.EndRealtimeCallAsync(AgentName, callId, timeout.Token);
+            }
             if (monitoringActivity)
-                await toolActivityMonitor.ReadAsync(
-                    token => clientFactory().GetRealtimeToolActivityAsync(AgentName, callId, token),
-                    cancellationToken);
+            {
+                try
+                {
+                    await toolActivityMonitor.ReadAsync(
+                        token => client.GetRealtimeToolActivityAsync(AgentName, callId, token), timeout.Token);
+                }
+                catch (OperationCanceledException) when (deadline.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+                {
+                    toolActivityLog.SetStatus("Final tool activity timed out. Activity may be incomplete.");
+                }
+            }
             return summary;
         }
-        catch (HttpRequestException ex)
+        catch (Exception ex) when (ex is HttpRequestException or Microsoft.Identity.Client.MsalException
+            or System.Text.Json.JsonException or InvalidDataException)
         {
             if (monitoringActivity)
                 toolActivityLog.SetStatus("Call hang-up could not be confirmed. Tool activity may be incomplete.");

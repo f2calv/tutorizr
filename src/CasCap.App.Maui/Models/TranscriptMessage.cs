@@ -1,6 +1,6 @@
 namespace CasCap.Models;
 
-/// <summary>A transient learner or tutor utterance displayed in the current conversation.</summary>
+/// <summary>A transient learner or tutor utterance or local notice displayed in the current conversation.</summary>
 public sealed record TranscriptMessage
 {
     /// <summary>Gets the human-readable speaker label.</summary>

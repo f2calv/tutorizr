@@ -14,7 +14,7 @@ with Redis and without Key Vault or Signal. For full chat, set
 
 - A Signal gateway's REST/gRPC addresses, subscriber name and exact chat/monitor group names.
 - An accessible Agentizr runtime with the selected agent definition, session and execution identity.
-  The Comms pipeline calls it through [`IAgentRuntimeClient`](https://github.com/f2calv/agentizr/blob/1.8.1/src/CasCap.AgentRuntime.Client/Abstractions/IAgentRuntimeClient.cs).
+  The Comms pipeline calls it through [`IAgentRuntimeClient`](https://github.com/f2calv/agentizr/blob/1.9.0/src/CasCap.AgentRuntime.Client/Abstractions/IAgentRuntimeClient.cs).
 - A runtime MCP connection to this host, with matching Basic credentials. Learner tools additionally
   require the login-owned context described in the [authentication guide](../../docs/authentication.md#runtime-to-tutor-host).
 
@@ -116,7 +116,7 @@ in place of `:`.
 | `CasCap:CachingConfig` | Redis connection required even in MCP-only mode |
 | `CasCap:CommsConfig` | [`CommsConfig`](https://github.com/f2calv/signalizr/blob/1.3.2/src/CasCap.Comms/Models/_CommsConfig.cs): groups, agent/session selection, communications stream and monitor behavior |
 | `CasCap:SignalizrClientConfig` | [`SignalizrClientConfig`](https://github.com/f2calv/signalizr/blob/main/src/CasCap.Signalizr.Client/Models/_SignalizrClientConfig.cs): gateway REST/gRPC addresses and subscriber |
-| `CasCap:AgentRuntimeClientOptions` | [`AgentRuntimeClientOptions`](https://github.com/f2calv/agentizr/blob/1.8.1/src/CasCap.AgentRuntime.Client/Models/_AgentRuntimeClientOptions.cs): runtime address and request timeout |
+| `CasCap:AgentRuntimeClientOptions` | [`AgentRuntimeClientOptions`](https://github.com/f2calv/agentizr/blob/1.9.0/src/CasCap.AgentRuntime.Client/Models/_AgentRuntimeClientOptions.cs): runtime address and request timeout |
 | `CasCap:AgentRuntimeAzureAuthConfig` | [`AgentRuntimeAzureAuthConfig`](https://github.com/f2calv/CasCap.Api.Azure/blob/2.1.1/src/CasCap.Api.Azure.Auth/Models/_AgentRuntimeAzureAuthConfig.cs): optional Entra authentication for runtime calls |
 | `CasCap:SpeechToTextConfig`, `CasCap:TextToSpeechConfig` | [`SpeechToTextConfig`](https://github.com/f2calv/CasCap.Api.Voice/blob/main/src/CasCap.Api.Voice/Models/_SpeechToTextConfig.cs), [`TextToSpeechConfig`](https://github.com/f2calv/CasCap.Api.Voice/blob/main/src/CasCap.Api.Voice/Models/_TextToSpeechConfig.cs): disabled by default |
 
@@ -171,7 +171,7 @@ revisions. The Debug solution includes those sources.
 
 Release references pin the published shared hosting, caching, configuration, Azure authentication
 and Comms AI packages, so the Release build and the root Dockerfile need no adjacent checkouts.
-The verified Agent Runtime contracts `1.8.1` pin includes login-owned MCP context. Comms AI `1.3.2`
+The verified Agent Runtime contracts `1.9.0` pin includes login-owned MCP context. Comms AI `1.3.2`
 brings the coordinated communications graph and Voice `0.3.1`; Azure authentication is `2.1.1` and
 the direct Common packages are `5.3.0`. Native Release validation proves the published graph
 independently of Debug's adjacent-source substitutions.
@@ -193,5 +193,5 @@ graph LR
     Host --> Config[CasCap.Common.Configuration 5.3.0]
     Host --> Hosting[CasCap.Common.Hosting.AspNetCore 5.3.0]
     Host --> MCP[ModelContextProtocol.AspNetCore 2.4.1]
-    Host --> Contracts[CasCap.AgentRuntime.Contracts 1.8.1]
+    Host --> Contracts[CasCap.AgentRuntime.Contracts 1.9.0]
 ```

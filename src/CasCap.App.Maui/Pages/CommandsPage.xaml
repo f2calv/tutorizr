@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="CasCap.Pages.CommandsPage"
+             Title="Commands">
+    <ScrollView>
+        <VerticalStackLayout Padding="24" Spacing="12" MaximumWidthRequest="680">
+            <Label Text="Voice commands" FontSize="24" FontAttributes="Bold"
+                   SemanticProperties.HeadingLevel="Level1" />
+            <Label Text="During a connected call, say one command on its own. Support varies by tutor." />
+
+            <Label Text="Tutor start" FontAttributes="Bold" SemanticProperties.HeadingLevel="Level2" />
+            <Label Text="Begin practice or pick up the question you paused." />
+            <Label Text="Tutor end" FontAttributes="Bold" SemanticProperties.HeadingLevel="Level2" />
+            <Label Text="Pause teaching and keep your question. Say “Tutor start” to continue." />
+            <Label Text="This does not mute the microphone or end the call. Time limits and charges still apply. Tap End on the Tutor tab to disconnect."
+                   FontAttributes="Bold" />
+
+            <Label Text="Tutor status" FontAttributes="Bold" SemanticProperties.HeadingLevel="Level2" />
+            <Label Text="Hear the exercise level (A1, A2 or B1), your focus or step and the pending question. This is not a proficiency score." />
+            <Label Text="Tutor bump level" FontAttributes="Bold" SemanticProperties.HeadingLevel="Level2" />
+            <Label Text="Move up one level, up to B1, and try a new question." />
+            <Label Text="Tutor drop level" FontAttributes="Bold" SemanticProperties.HeadingLevel="Level2" />
+            <Label Text="Move down one level, down to A1, and try a new question." />
+            <Label Text="Tutor skip or Tutor defer" FontAttributes="Bold" SemanticProperties.HeadingLevel="Level2" />
+            <Label Text="Move on without scoring the skipped question or repeating the correction." />
+            <Label Text="Tutor repeat" FontAttributes="Bold" SemanticProperties.HeadingLevel="Level2" />
+            <Label Text="Hear just the current question again." />
+            <Label Text="Tutor hint" FontAttributes="Bold" SemanticProperties.HeadingLevel="Level2" />
+            <Label Text="Get a clue without the answer." />
+            <Label Text="Tutor restart" FontAttributes="Bold" SemanticProperties.HeadingLevel="Level2" />
+            <Label Text="Start the exercise again. Some tutors return to the first step of the lesson." />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

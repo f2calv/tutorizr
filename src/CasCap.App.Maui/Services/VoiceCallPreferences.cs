@@ -6,7 +6,7 @@ namespace CasCap.Services;
 /// <param name="preferences">The device preference store.</param>
 public sealed class VoiceCallPreferences(IPreferences preferences)
 {
-    private const string RetainNewCallsKey = nameof(RetainNewCalls);
+    private const string RetainNewCallsKey = "RetainNewCalls.NoAgeExpiry";
 
     /// <summary>Gets or sets whether to request text retention for new calls.</summary>
     public bool RetainNewCalls
