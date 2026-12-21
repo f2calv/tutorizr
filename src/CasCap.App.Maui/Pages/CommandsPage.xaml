@@ -17,7 +17,13 @@
                    FontAttributes="Bold" />
 
             <Label Text="Tutor status" FontAttributes="Bold" SemanticProperties.HeadingLevel="Level2" />
-            <Label Text="Hear your current level or step and the pending question." />
+            <Label Text="Hear the exercise level (A1, A2 or B1), your focus or step and the pending question. This is not a proficiency score." />
+            <Label Text="Tutor bump level" FontAttributes="Bold" SemanticProperties.HeadingLevel="Level2" />
+            <Label Text="Move up one level, up to B1, and try a new question." />
+            <Label Text="Tutor drop level" FontAttributes="Bold" SemanticProperties.HeadingLevel="Level2" />
+            <Label Text="Move down one level, down to A1, and try a new question." />
+            <Label Text="Tutor skip or Tutor defer" FontAttributes="Bold" SemanticProperties.HeadingLevel="Level2" />
+            <Label Text="Move on without scoring the skipped question or repeating the correction." />
             <Label Text="Tutor repeat" FontAttributes="Bold" SemanticProperties.HeadingLevel="Level2" />
             <Label Text="Hear just the current question again." />
             <Label Text="Tutor hint" FontAttributes="Bold" SemanticProperties.HeadingLevel="Level2" />

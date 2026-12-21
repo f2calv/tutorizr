@@ -256,7 +256,10 @@ listed without voice access. Manual configuration remains available when discove
 Discovery requires a runtime and shared client package that support the agent listing endpoint.
 
 The **Commands** tab is an offline reference, not a speech recogniser. Supporting tutor
-definitions interpret Tutor start, end, status, repeat, hint and restart. Saying **Tutor end**
+definitions interpret Tutor start, end, status, repeat, hint and restart. **Tutor status**
+reports the exercise level, not a proficiency score. **Tutor bump level** and **Tutor drop level**
+move one band within A1, A2 and B1. **Tutor skip** and **Tutor defer** move on without scoring
+the skipped question. The tutor owns level selection and correction limits. Saying **Tutor end**
 pauses teaching only. The microphone, billing and inactivity and mandatory limits remain
 in effect. Use **Mute** to stop microphone submission or tap **End** to disconnect.
 
