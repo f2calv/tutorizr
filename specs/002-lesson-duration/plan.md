@@ -45,7 +45,8 @@ Against the [local constitution](../../.specify/memory/constitution.md):
 | Verifiable functionality | Pass: eight measurable outcomes | Pass: [validation guide](quickstart.md) separates deterministic checks from device evidence |
 | Evidence over guesswork | Pass: incident cause unknown | Pass: [research](research.md) separates defaults, documented ceilings and release checks |
 
-No exceptions. The design passes review gates; provider, device and rollout checks have not run.
+The [acceptance decision](quickstart.md#provider-evidence-decision) records the limits of
+the provider evidence. Android is the release target; Windows is for debugging.
 
 ## Project Structure
 
@@ -84,14 +85,15 @@ delivery stays in Agentizr #37. A completed increment is not permission to enabl
 Exercise the production coordinator with injected time, synthetic bridge events and recorded
 command requests (tones, prompts, capture, playback, status and control delivery). Never sleep
 through a lesson in automated checks. Simulate the provider before building out controls.
-Check silent items, ambiguous delivery and speech boundaries early on an approved isolated
-provider; if unsupported, stop the affected integration and revisit the contract. Without
+Instrument silent items, ambiguous delivery and speech boundaries separately under
+[Agentizr #39](https://github.com/f2calv/agentizr/issues/39), not as a prerequisite for
+this feature. If unsupported, stop the affected integration and revisit the contract. Without
 approval, continue offline only. Physical audio, lock behaviour and conversational quality
 require separate observations; see the [evidence matrix](quickstart.md#controlled-checks).
 
 1. **Prove the shared contract first** (FR-001, 005-011). Verify silent delivery, tool
-   continuations and turn ordering against a simulated provider. Check the actual supported
-   provider separately with approval. Block activation on failed ordering or unintended turns.
+   continuations and turn ordering against a simulated provider. Use the accepted device
+   observations for live evidence. Block activation on known failed ordering or unintended turns.
 2. **Coordinate the policy change** (FR-012-013). Remove document duration configuration
    and validation everywhere. Stop old age-based cleanup on all replicas before the switch.
    Validate the Debug runtime on Kubernetes and the Debug clients on Windows and Android

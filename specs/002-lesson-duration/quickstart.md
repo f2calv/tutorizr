@@ -134,14 +134,15 @@ dotnet build $app -c Debug -f net11.0-android -t:Run
    expiry. An old 24-hour preference is not consent. Select a reviewed test tutor.
    Before New or Resume verify the earliest limit, reason,
    microphone state and explicit connection explanation. Check elapsed versus remaining time.
-2. With approved calls, repeat the matrix on Windows and physical Android. For SC-005 lock
+2. With approved calls, run the matrix on physical Android. Windows runs are optional for debugging. For SC-005 lock
    Android, use a headset and then the speaker. Identify each sound without looking. Confirm
    no echo-triggered answer, no interruption of playback and matching accessible text on return.
    Unplug the headset during speech. Check for speaker spill, vibration where supported,
    accessible route notice and explicit playback restoration with capture still off.
 3. Mute via notification and page during speech. Verify no microphone submission and no new
    turn until unmuted learner speech. End during a pending notice. Confirm capture releases.
-4. Verify the selected provider accepts the silent items with and without retention. Check
+4. In the separate [provider follow-up](#provider-evidence-decision), verify the selected
+   provider accepts the silent items with and without retention. Check
    acknowledgement counts, speech and tool outcomes without exporting conversation content.
 
 Report simulated, Windows, physical Android and provider observations separately against
@@ -199,15 +200,15 @@ behaviour. Do not infer those outcomes from a short Windows call.
 
 ## Provider evidence decision
 
-On 2026-12-21 the operator accepted the Windows observations above as partial live-provider
-evidence for interruption, mute, mandatory expiry, continuation and Resume. No additional
-paid calls were made. Do not build a dedicated synthetic voice harness solely for this step.
+On 2026-12-21 the operator accepted the automated results and observed Windows and Android
+behaviour as sufficient for this feature. T051 and T056 describe the same evidence gap.
+The isolated live trace was **not run**. This decision does not turn simulated checks into
+live results or waive any known failure.
 
-Exact turn ordering, speech timestamps, silent item acknowledgements with and without
-retention, and final-minute wrap-up still need provider verification. The test tutor has
-no tools, so defer tool continuation to an isolated tool-enabled fixture. Simulated checks
-do not close these gaps. The operator approved the two test definitions for Debug
-dogfooding only. This is not approval for a wider rollout.
+[Agentizr #39](https://github.com/f2calv/agentizr/issues/39) now owns precise event ordering,
+silent acknowledgements with and without retention, speech-gap timing, final-minute wrap-up
+and tool continuation. This is a non-blocking follow-up requiring separate approval.
+It is distinct from [client recovery for missing responses](https://github.com/f2calv/tutorizr/issues/70).
 
 ## Debug acceptance - 2026-12-21
 
@@ -216,6 +217,10 @@ with signed build `1035816` and tutor definition revision `2026-12-21.3`. All si
 controls worked, including pausing teaching with Tutor end and returning with Tutor start.
 This is not a microphone mute or a break in the call clock. The Commands tab documents
 definition behaviour; it adds no client-side command recognition.
+
+Subsequent Android dogfooding with the revised level and correction controls in definition
+`2026-12-21.4` was reported as improved. This was qualitative feedback, not a separate
+pass for every command or a provider event trace.
 
 Final offline Debug rerun: 23 clock/control, 28 media bridge, 109 backend and 32 HTTP
 cases passed (192 total, zero failed or skipped). The HTTP build initially hit a locked
@@ -233,7 +238,10 @@ offline counts; it does not include a repeat of the database rehearsal.
 | SC-007 | #67 | Synthetic speech and call-end fallback evidence only. Exact five-minute and three-minute-thirty-second gaps not measured live. |
 | SC-008 | #64 | Simulated policy, eligibility and revoked-access checks plus the seven-day database rehearsal above. No paired long live document calls or multi-day device replay. |
 
-The operator accepted the remaining evidence gaps for Debug only. Windows screen-reader
-consent, route loss and independent microphone-release verification were not run. Keep
-these and the outstanding provider checks above open for release review. No wider
+## Platform scope
+
+Android is the only release target. Windows is for development and debugging. On 2026-12-21
+the operator permanently skipped T057: Windows screen-reader consent, route loss and
+independent microphone-release checks were not run and do not gate Android release.
+Android requirements are unchanged. No wider
 activation, package publication or application release is authorised by this result.

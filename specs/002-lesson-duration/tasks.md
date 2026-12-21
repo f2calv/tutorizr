@@ -79,7 +79,7 @@ Agentizr `4fec4c7` and `8b5360d` implement the runtime side. The development cli
 sibling runtime contracts; Release pins stay unchanged through convergence. Platform callbacks
 monitor output changes, while the WebRTC bridge plays tones on the same output as tutor audio.
 Synthetic checks cannot verify audible levels, locked-device timing or speaker spill during
-physical route changes. Keep rollout gated on provider and device evidence.
+physical route changes. See the [accepted evidence](quickstart.md#provider-evidence-decision).
 
 **Checkpoint**: Demonstrate SC-001, mute and reconnect continuity, and the document part of
 SC-008. This is a development milestone, not approval to release without the other P1 stories.
@@ -141,10 +141,10 @@ and unavailable context. Verify a new call clock and the SC-007 time-away exampl
 Offline Debug evidence: Agentizr `a1b3788` passed 68 runtime, 31 HTTP and 15 local store
 checks. Tutorizr passed 23 timing and control tests and 26 bridge tests. Both Windows and
 Android built without warnings. The 12-minute trace verifies the nine scheduled cues,
-not actual audibility. Live provider events and interactive continuation remain rollout gates.
+not actual audibility. See the [device results](quickstart.md#debug-acceptance---2026-12-21).
 
 **Checkpoint**: SC-003, SC-004 and the Resume portions of SC-006 through SC-008 are covered.
-The new mode remains gated until provider and device evidence is reviewed.
+The operator reviewed the provider and device evidence in Phase 7.
 
 ## Phase 6: Polish and cross-cutting concerns
 
@@ -160,7 +160,7 @@ ceilings, notify affected learners and obtain separate approval before switching
 
 - [X] T049 With approval verify additive schema upgrade, both stores, mixed clients and stale consent rejection against `agentizr/src/CasCap.App.Server.Tests/Tests/Integration/PostgresRealtimeCallStoreTests.cs` and `agentizr/src/CasCap.App.Server.Tests/Tests/Integration/RealtimeConversationStoreTests.cs`.
 - [X] T050 Rehearse rollback on approved isolated fixtures per `specs/002-lesson-duration/plan.md`: disable negotiation, drain calls, restore the reviewed definition and prove older cleanup cannot delete retained text. See the [definition-only rollback boundary](quickstart.md#isolated-upgrade-and-rollback---2026-12-21).
-- [ ] T051 **Partial; remaining checks deferred.** See the [provider evidence decision](quickstart.md#provider-evidence-decision). Verify outstanding turn ordering, silent acknowledgements, wrap-up and tool continuation on an approved isolated provider before activation. Record redacted outcomes only.
+- [X] T051 **Accepted with limitations.** Review simulated and device evidence. The isolated live trace was not run; see the [provider evidence decision](quickstart.md#provider-evidence-decision) and T056.
 - [X] T052 Verify matching Debug project references and, with approval, confirm the Kubernetes Debug runtime revision and health on every replica. Verify no old age-based cleanup worker remains before the switch. Record [Debug alignment](quickstart.md#debug-alignment) and keep new behaviour gated pending acceptance.
 - [X] T053 Build Debug for both targets and record [Windows Debug outcomes](quickstart.md#windows-debug-evidence---2026-12-21). Screen-reader consent, route loss and microphone release are documented Debug exceptions, not passes.
 - [X] T054 Record [physical Android Debug outcomes](quickstart.md#debug-acceptance---2026-12-21), including locked headset and speaker checks, tone recognition, noise handling, echo, vibration, notification controls and microphone release.
@@ -212,7 +212,8 @@ or unavailable device is a recorded gap, not a completed task.
 
 ## Phase 7: Convergence
 
-The operator accepted Debug dogfooding with exceptions. These checks remain before wider rollout.
+The operator accepted the evidence on 2026-12-21. Checked items record dispositions,
+not assertions that skipped or transferred checks passed. Publication requires separate approval.
 
-- [ ] T056 Complete T051 on a separately approved isolated provider. Verify turn ordering, silent acknowledgements with and without retention, speech-gap timing, final-minute wrap-up and tool continuation. Record redacted results in `quickstart.md` per SC-006 and SC-007 (partial).
-- [ ] T057 Close the T053 Windows exceptions: verify screen-reader disclosure before opt-in, headset removal without speaker spill or automatic restoration, and microphone release on end. Record device outcomes in `quickstart.md` per FR-006, FR-008 and FR-013 (partial).
+- [X] T056 Transfer the outstanding T051 live verification for SC-006 and SC-007 to [Agentizr #39](https://github.com/f2calv/agentizr/issues/39). Non-blocking follow-up, not a live pass.
+- [X] T057 **Permanently skipped, not passed** (2026-12-21). Windows is a debugging target only. The outstanding T053 Windows checks are not Android release gates. See [platform scope](quickstart.md#platform-scope).
