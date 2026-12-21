@@ -107,15 +107,16 @@ navigation preserves the call. When notifications are enabled, Android starts a 
 playback foreground service before opening media; its notification and media session expose microphone
 mute/unmute and end controls. Muting leaves tutor playback active. Lock-screen presentation depends on
 the device and notification settings; the media metadata contains no lesson content.
-Locking or switching apps does not intentionally mute or end that lesson. Windows and Android
-without notifications retain the ten-second background grace: microphone transmission is paused
+Locking or switching apps does not intentionally mute or end that lesson. Windows keeps
+the call and current mute state when minimised. Only Android app switches without notifications
+use the ten-second background grace: microphone transmission is paused
 immediately and a current tutor reply can finish. Window destruction ends media on either platform.
 
 ```mermaid
 stateDiagram-v2
     [*] --> Disconnected
     Disconnected --> Connecting: New or optional Resume
-    Connecting --> Active: sign in, open microphone, exchange SDP
+    Connecting --> Active: sign in, confirm applicable limit, exchange SDP
     Connecting --> Error: permission, sign-in, provider or setup timeout
     Connecting --> Disconnecting: End or app stopped after sign-in
     Active --> Active: Tutor or Settings tab, Mute or Unmute
@@ -126,12 +127,17 @@ stateDiagram-v2
     Reconnecting --> Active: same peer recovers within 20 seconds
     Reconnecting --> Disconnecting: 20 seconds elapsed or peer failed
     Active --> Disconnecting: End, peer failed or window destroyed
+    Active --> Disconnecting: 90 seconds of uninterrupted quiet
+    Active --> Disconnecting: mandatory deadline
+    Reconnecting --> Disconnecting: mandatory deadline
+    Disconnecting --> Break: confirmed maximum duration
+    Break --> Disconnected: Finish lesson
+    Break --> Connecting: explicit eligible Continue or New
     Active --> Disconnecting: foreground-only grace elapsed and playback finished
     Disconnecting --> Disconnected: release microphone and report call summary
     Disconnecting --> Suspended: background or manual lock
     Suspended --> Connecting: foreground, then explicit New or Resume
     Error --> Connecting: explicit New or Resume
-    Disconnected --> Connecting: explicit New or Resume
 ```
 
 Keep-awake applies while connecting after sign-in, active or reconnecting, and only while the app
@@ -146,7 +152,7 @@ background transition does not cancel sign-in. Switching tabs does not call hang
 | Resume | Opens a new WebRTC connection with the last retained voice context, not a continuation of an old audio socket |
 | Temporary disconnect | Displays Reconnecting and keeps the existing peer for up to 20 seconds; repeated disconnect notifications do not restart the deadline |
 | Recovery within the deadline | Returns to Listening; it neither creates a call nor replays history |
-| Terminal failure or elapsed deadline | Ends the runtime call, releases media, reports the lost connection and enables New or Resume |
+| Terminal connection failure or recovery timeout | Releases media, reports the lost connection and enables New or eligible Resume |
 | End during setup | Cancels setup, waits for it to settle and ends any call created during the race |
 | Windows minimise or app switch during a call | Releases screen keep-awake without starting the foreground-only timeout. Playback, microphone mute state and lesson limits continue unchanged. |
 | Android lock or app switch, notification permission granted | Releases screen keep-awake; the service remains active and preserves the existing microphone and mute state |
@@ -171,6 +177,27 @@ suspend the WebView, stop playback or kill the process. Window destruction still
 In foreground-only mode the background deadline is checked on return as well as by a timer, so a
 delayed timer cannot revive an expired idle call.
 
+### Negotiated lesson controls
+
+In Debug, the client previews the applicable limit and verifies its revision at setup.
+Elapsed time starts on connection; remaining time includes setup and cannot increase on
+recovery. Five-minute reminders yield to countdown cues at 60, 30, 15, 10, 5, 4, 3, 2 and
+1 seconds remaining. Missed cues are not replayed. At zero the client stops media and
+reads the summary rather than sending a learner End. Only confirmed mandatory expiry
+offers the break screen. Continue requires eligible retained context and a new call.
+
+Manual mute closes input immediately while the tutor can finish playback. A pending mute
+keeps input off; Retry reconciles the same update. Recovery does not override manual mute.
+On output loss, restore playback explicitly before unmuting. These controls do not implement
+[automatic recovery after a lost call](https://github.com/f2calv/tutorizr/issues/46) or a
+[learner-controlled pause](https://github.com/f2calv/tutorizr/issues/56).
+
+The quiet clock runs only while connected, unmuted, with available audio and no input,
+external sound or tutor playback. The 60-second local prompt appears as an App message,
+not a tutor turn. Windows synthesises it locally and plays it through the call WebView.
+At 90 seconds of uninterrupted quiet the client requests an inactivity end. Mandatory
+expiry takes precedence. Neither private control notices nor local prompts enter replay.
+
 ### Optional Conversation Continuity
 
 The retention switch in **Settings** opts new calls into server-side voice text retention. It
@@ -187,7 +214,7 @@ tenant, issuer and user identity, active definition and retention policy. A miss
 or definition-incompatible conversation is an explicit conflict, never a silently fresh session.
 New replaces the device's last reference after successful setup without deleting earlier server
 projections. The local transcript display remains transient and is not restored from the server.
-It retains the last 40 utterances, including hidden ones, as theme-aware chat bubbles: learner bubbles and text
+It retains the last 40 messages, including hidden ones and local notices, as theme-aware chat bubbles: learner bubbles and text
 align right in green; tutor bubbles and text align left. Bubbles span nearly the full conversation
 width. Each shows the device-local time at which its completed transcript arrived, as `HH:mm:ss` at
 the bottom right; this is not necessarily the time speech began or was heard. Adjacent bubbles have an eight-unit vertical
@@ -209,8 +236,8 @@ exposing diagnostic payloads. Its monotonic elapsed timer begins when WebRTC rep
 includes temporary reconnects, freezes when hang-up starts and resets for every New or Resume
 connection. It is elapsed call time, not measured learner/tutor speaking time or a server countdown.
 
-Knowledge-enabled calls require permission and a current, compatible document set that allows
-retention. The service rechecks this at creation, even after a successful preview. Voice context
+Retaining a knowledge-enabled call requires permission and a current, compatible document set
+that allows retention. The service rechecks this at creation, even after a successful preview. Voice context
 stays separate from text-session history. Until the new contract is published, use Debug with
 the matching runtime for retained calls and negotiated timing.
 

@@ -43,23 +43,30 @@ Compare zero transit with delayed setup and early local media closure. Assert no
 request on local deadline, bounded pending reads, the FR-006 notice on timeout and the
 authoritative expiry reason when available. Reject foreign reads and ignore stale results.
 
-After the proposed client test project exists, run from Tutorizr:
+From Tutorizr, use the local Debug graph for the offline clock, controls and WebRTC bridge:
 
 ```powershell
-dotnet test --project .\src\CasCap.App.Maui.Tests --configuration Release
+dotnet test --project .\src\CasCap.App.Maui.Tests --configuration Debug
+node --test .\tests\call-media.test.cjs
 ```
 
-From the Agentizr root, after adding cases to the existing suites:
+From the Agentizr root, use the simulated provider and HTTP fixtures. Set the Key Vault
+skip sentinel for the protocol test process only: host configuration loads before the
+fake provider is registered. Without it a local vault placeholder can fail URI parsing.
 
 ```powershell
-dotnet test --project .\src\CasCap.Backend.Tests --configuration Release --filter-class '*RealtimeCallTests' '*RealtimeKnowledgeTests'
-dotnet test --project .\src\CasCap.App.Server.Tests --configuration Release --filter-class '*RealtimeCallProtocolTests'
+dotnet test --project .\src\CasCap.Backend.Tests --configuration Debug --filter-class `
+  CasCap.Tests.Unit.RealtimeCallTests CasCap.Tests.Unit.RealtimeConversationTests `
+  CasCap.Tests.Unit.RealtimeKnowledgeTests CasCap.Tests.Unit.DocumentKnowledgeTests
+dotnet test --project .\src\CasCap.App.Server.Tests --configuration Debug `
+  --environment AppConfig__KeyVaultName=skip --filter-class CasCap.IntegrationTests.RealtimeCallProtocolTests
 ```
 
 With the approved disposable PostgreSQL fixture available, also run:
 
 ```powershell
-dotnet test --project .\src\CasCap.App.Server.Tests --configuration Release --filter-class '*RealtimeConversationStoreTests' '*PostgresRealtimeCallStoreTests'
+dotnet test --project .\src\CasCap.App.Server.Tests --configuration Debug --filter-class `
+  CasCap.Tests.Integration.RealtimeConversationStoreTests CasCap.Tests.Integration.PostgresRealtimeCallStoreTests
 ```
 
 Require nonzero matching cases and inspect the new scenarios, not just the exit code.
@@ -124,6 +131,15 @@ dotnet build $app -c Debug -f net11.0-android -t:Run
 Report simulated, Windows, physical Android and provider observations separately against
 SC-001 through SC-008. Record build, scenario, expected and observed timing, result and
 remaining gaps. Mark unavailable checks **not run**; builds alone do not establish acceptance.
+
+## Offline Debug evidence - 2026-12-21
+
+Tutorizr `23d2ecd` and Agentizr `cda77b9`: 23 clock/control, 28 media bridge,
+109 backend and 31 HTTP cases passed (191 total, zero failed or skipped on the final runs).
+The initial HTTP run failed 25 cases during host bootstrap; all 31 passed with the
+test-only sentinel above. These counts cover the selected suites, not proof of every
+acceptance scenario. No database, rollback, live provider or physical device check was
+part of this run. Repeat Release validation only with the matching published client.
 
 ## Windows Debug evidence - 2026-12-21
 

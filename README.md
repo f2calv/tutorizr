@@ -180,6 +180,11 @@ On Windows, minimising the window or switching apps keeps the call running. **Th
 stays live unless muted.** Use **Mute** before switching away for privacy, or **End** to hang up.
 See the [voice lifecycle](docs/architecture.md#voice-call-lifecycle).
 
+With a compatible runtime and reviewed tutor, the Debug client shows the call limit before
+opening the microphone. Setup counts against the limit. Elapsed time starts on connection.
+A quiet tone marks each five minutes of practice. **Mute** stops input, not tutor playback
+or the timer. If confirmation fails, **Retry** checks delivery without unmuting.
+
 After 60 seconds of uninterrupted quiet during an unmuted, connected lesson with lifecycle
 controls, the app asks "Still there?" and shows it as a local **App** notice in the transcript.
 This is not a tutor turn. The call ends after 90 seconds of uninterrupted quiet, measured from
@@ -191,8 +196,11 @@ doesn't confirm a sent request, the selection remains highlighted but is marked 
 The setting applies only to the current call and does not change the tutor's language level.
 With a compatible runtime, the Debug client offers optional Resume with limited conversation text
 and speech timing saved without automatic expiry. Retention starts off and requires fresh opt-in.
-The device keeps an opaque reference and the retention choice. At a mandatory stop, take a break;
-continuing always requires choosing another call. See the [retention boundaries](docs/architecture.md#optional-conversation-continuity).
+The device keeps an opaque reference and the retention choice. In the last minute, a visible
+countdown and increasingly frequent quiet beeps signal a required break. At zero, audio stops.
+Choose **Finish lesson** or, if eligible, **Continue lesson** to open a new call with the
+saved exercise. If the context is unavailable, **New lesson** starts fresh. Neither happens
+automatically. See the [retention boundaries](docs/architecture.md#optional-conversation-continuity).
 The Technical Log stores up to 25 call setup results and 200 content-free audio diagnostic events
 on the device until cleared, with no audio or transcript recording. See the
 [diagnostic measurements and limitations](docs/architecture.md#optional-conversation-continuity).

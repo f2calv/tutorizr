@@ -101,7 +101,7 @@ Noise at 89 seconds cancels the old stop; app echo does not. No inactivity stop 
 - [X] T027 [US2] Add the negotiated inactivity reason to `agentizr/src/CasCap.AgentRuntime.Contracts/V1/RealtimeCallEndReason.cs` and propagate it through `agentizr/src/CasCap.AgentRuntime.Client/AgentRuntimeClient.cs`, `agentizr/src/CasCap.Backend/Controllers/RealtimeCallsController.cs`, `agentizr/src/CasCap.Backend/Services/RealtimeCallService.cs` and `agentizr/src/CasCap.Backend/Services/RealtimeCallRegistry.cs`. Return pending rather than an invented final reason across replicas.
 - [X] T028 [US2] Separate external sound activity from conversational speech in `src/CasCap.App.Maui/Resources/Raw/wwwroot/index.html`. Reuse existing microphone messages and echo-controlled input independent of diagnostics; exclude local notices without suppressing genuine concurrent sound or changing Resume timing.
 - [X] T029 [US2] Implement FR-004 in `src/CasCap.App.Maui/Services/LessonClock.cs` using [data-model.md](data-model.md#records-and-ownership): `Quiet period.Call generation`, `Quiet period.quiet start`, `Quiet period.prompt delivered`. Invalidate old callbacks on input, playback, mute, loss and End; begin afresh only when eligible.
-- [X] T030 [US2] Use shared MAUI text-to-speech for Android and Windows through `src/CasCap.App.Maui/Services/ILessonAudio.cs`. Pair with accessible visible text in `src/CasCap.App.Maui/Pages/ConversationPage.xaml` and cancel on resumed activity.
+- [X] T030 [US2] Use local speech through `src/CasCap.App.Maui/Services/ILessonAudio.cs` (MAUI text-to-speech on Android, Windows synthesis with WebView playback). Pair with accessible visible text in `src/CasCap.App.Maui/Pages/ConversationPage.xaml` and cancel on resumed activity.
 - [X] T031 [US2] Connect quiet expiry to immediate local hang-up and bounded summary reconciliation in `src/CasCap.App.Maui/Services/TutorCallService.cs` and `src/CasCap.App.Maui/Pages/ConversationPage.xaml.cs`. Distinguish inactivity, expiry, explicit End, connection loss and unconfirmed status.
 
 Debug evidence: Agentizr `a6a0095` passed 30 runtime, 27 HTTP and 8 local store tests.
@@ -148,10 +148,16 @@ The new mode remains gated until provider and device evidence is reviewed.
 
 ## Phase 6: Polish and cross-cutting concerns
 
-- [ ] T045 [P] Align `agentizr/docs/realtime-conversations.md` and `agentizr/docs/document-rag-lifecycle.md` with the revised access, retention, lifecycle and deadline contracts. Document removal of existing document duration settings and safe cleanup-worker sequencing.
-- [ ] T046 [P] Update `README.md` and `docs/architecture.md` with the consent, timer, mute, recovery and mandatory break boundaries. Keep existing diagrams consistent and distinguish this feature from #46 and #56.
-- [ ] T047 Finalize selectors in `specs/002-lesson-duration/quickstart.md` and with approval run the clock, bridge, simulated provider and protocol matrix. Require nonzero selected cases and record remaining gaps.
-- [ ] T048 Prepare the versioned tutor draft in accordance with `specs/002-lesson-duration/contracts/lesson-lifecycle.md` for operator review: mandatory-only policy, silent interruptions, wait after mute, no new exercise in the final minute and no fresh introduction on Continue. Check version-bound Resume impact before switching.
+- [X] T045 [P] Align `agentizr/docs/realtime-conversations.md` and `agentizr/docs/document-rag-lifecycle.md` with the revised access, retention, lifecycle and deadline contracts. Document removal of existing document duration settings and safe cleanup-worker sequencing.
+- [X] T046 [P] Update `README.md` and `docs/architecture.md` with the consent, timer, mute, recovery and mandatory break boundaries. Keep existing diagrams consistent and distinguish this feature from #46 and #56.
+- [X] T047 Finalize selectors in `specs/002-lesson-duration/quickstart.md` and with approval run the clock, bridge, simulated provider and protocol matrix. Require nonzero selected cases and record remaining gaps.
+- [X] T048 Prepare the versioned tutor draft in accordance with `specs/002-lesson-duration/contracts/lesson-lifecycle.md` for operator review: mandatory-only policy, silent interruptions, wait after mute, no new exercise in the final minute and no fresh introduction on Continue. Check version-bound Resume impact before switching.
+
+See [offline results and Windows observations](quickstart.md#offline-debug-evidence---2026-12-21).
+The operator has a local review draft, not a published definition. Switching versions makes
+existing saved conversations ineligible for Resume. Verify the actual provider and service
+ceilings, notify affected learners and obtain separate approval before switching.
+
 - [ ] T049 With approval verify additive schema upgrade, both stores, mixed clients and stale consent rejection against `agentizr/src/CasCap.App.Server.Tests/Tests/Integration/PostgresRealtimeCallStoreTests.cs` and `agentizr/src/CasCap.App.Server.Tests/Tests/Integration/RealtimeConversationStoreTests.cs`.
 - [ ] T050 Rehearse rollback on approved isolated fixtures per `specs/002-lesson-duration/plan.md`: disable negotiation, drain calls, restore the reviewed definition and prove older cleanup cannot delete retained text.
 - [ ] T051 With separate approval verify the integrated tutor on an isolated provider following `specs/002-lesson-duration/quickstart.md`. Record redacted evidence for turn ordering, tool continuation, mandatory expiry, wrap-up and Resume, not conversation content.
