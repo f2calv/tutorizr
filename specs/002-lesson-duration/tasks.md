@@ -209,3 +209,10 @@ Demonstrate US1 first with Debug source references and a simulated provider. Add
 as independent increments on that baseline. Keep Agentizr changes in its own repository and
 link both reviews. Finish the controlled checks before any approved rollout. A missing approval
 or unavailable device is a recorded gap, not a completed task.
+
+## Phase 7: Convergence
+
+The operator accepted Debug dogfooding with exceptions. These checks remain before wider rollout.
+
+- [ ] T056 Complete T051 on a separately approved isolated provider. Verify turn ordering, silent acknowledgements with and without retention, speech-gap timing, final-minute wrap-up and tool continuation. Record redacted results in `quickstart.md` per SC-006 and SC-007 (partial).
+- [ ] T057 Close the T053 Windows exceptions: verify screen-reader disclosure before opt-in, headset removal without speaker spill or automatic restoration, and microphone release on end. Record device outcomes in `quickstart.md` per FR-006, FR-008 and FR-013 (partial).
