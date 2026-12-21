@@ -8,15 +8,31 @@ ceiling. Do not change a live tutor or save real learner audio or transcripts.
 ## Prepare
 
 Use Windows PowerShell 7, .NET 11, matching MAUI Android and Windows workloads, Android SDK,
-JDK and a supported Windows target. Use the released client containing the new contract for
-Release. For local Debug use the configured sibling source references. From the Tutorizr root:
+JDK and a supported Windows target. Use Debug with the sibling Agentizr checkout for all
+feature validation. No local package feed or NuGet publication is needed. From the Tutorizr root:
 
 ```powershell
 dotnet --version
 dotnet workload list
 $app = '.\src\CasCap.App.Maui\CasCap.App.Maui.csproj'
-dotnet restore $app -p:Configuration=Release
+dotnet restore $app -p:Configuration=Debug
 ```
+
+## Debug alignment
+
+On 2026-12-21, MSBuild evaluation at Tutorizr `9ac413a` and Agentizr `3c598bb` confirmed
+that Windows and Android Debug reference the sibling client project. That client and the
+Tutorizr server reference the contracts project. This verifies dependency selection only.
+
+Read-only Kubernetes verification on 2026-12-21 found both Debug replicas ready, with
+zero restarts and the application synced and healthy. Both ran the same image
+(`sha256:c7cf7c61c8733119470f6ab3704e0fec0985a26a7e0737ae4b408b99965d9c38`).
+Its OCI revision `a1b3788` contains the lifecycle contract without the old voice purge.
+No separate cleanup workload was present in the runtime namespace.
+
+The deployed revision matches the local client and contracts, not the entire local
+backend. It lacks the optional server VAD silence interval, which the test tutor does
+not use. Recheck alignment before changing turn detection or switching environments.
 
 ## Controlled checks
 
@@ -105,8 +121,8 @@ From Tutorizr, build both targets and launch Windows with the existing Debug pro
 restoring its sibling dependencies. For Android select a single approved device first.
 
 ```powershell
-dotnet build $app -c Release -f net11.0-android -p:TargetFrameworks=net11.0-android
-dotnet build $app -c Release -f net11.0-windows10.0.19041.0 -p:TargetFrameworks=net11.0-windows10.0.19041.0
+dotnet build $app -c Debug -f net11.0-android -p:TargetFrameworks=net11.0-android
+dotnet build $app -c Debug -f net11.0-windows10.0.19041.0 -p:TargetFrameworks=net11.0-windows10.0.19041.0
 dotnet run --project $app -c Debug -f net11.0-windows10.0.19041.0 --launch-profile 'Windows Machine'
 ```
 
@@ -180,3 +196,14 @@ reported outcomes, not instrumented timings or Release sign-off. No learner cont
 Still unverified here: screen-reader consent, physical Android, five-minute reminders,
 full provider duration, multi-day Resume, precise speech-gap delivery and cross-replica
 behaviour. Do not infer those outcomes from a short Windows call.
+
+## Provider evidence decision
+
+On 2026-12-21 the operator accepted the Windows observations above as partial live-provider
+evidence for interruption, mute, mandatory expiry, continuation and Resume. No additional
+paid calls were made. Do not build a dedicated synthetic voice harness solely for this step.
+
+Exact turn ordering, speech timestamps, silent item acknowledgements with and without
+retention, and final-minute wrap-up still need provider verification. The test tutor has
+no tools, so defer tool continuation to an isolated tool-enabled fixture. Simulated checks
+do not close these gaps. Continue Debug validation only; activation remains gated.

@@ -76,7 +76,7 @@ and reconnect must not add speech, grades or transcript turns. Repeat with mute 
 - [X] T024 [US1] Unify notification and page commands in `src/CasCap.App.Maui/Platforms/Android/LessonForegroundService.cs` and `src/CasCap.App.Maui/Platforms/Android/ConversationPage.Android.cs`. Keep cues and cancellation active while locked without depending on page ticks.
 
 Agentizr `4fec4c7` and `8b5360d` implement the runtime side. The development client uses the
-sibling runtime contracts; Release retains the published client until T052. Platform callbacks
+sibling runtime contracts; Release pins stay unchanged through convergence. Platform callbacks
 monitor output changes, while the WebRTC bridge plays tones on the same output as tutor audio.
 Synthetic checks cannot verify audible levels, locked-device timing or speaker spill during
 physical route changes. Keep rollout gated on provider and device evidence.
@@ -160,10 +160,10 @@ ceilings, notify affected learners and obtain separate approval before switching
 
 - [X] T049 With approval verify additive schema upgrade, both stores, mixed clients and stale consent rejection against `agentizr/src/CasCap.App.Server.Tests/Tests/Integration/PostgresRealtimeCallStoreTests.cs` and `agentizr/src/CasCap.App.Server.Tests/Tests/Integration/RealtimeConversationStoreTests.cs`.
 - [X] T050 Rehearse rollback on approved isolated fixtures per `specs/002-lesson-duration/plan.md`: disable negotiation, drain calls, restore the reviewed definition and prove older cleanup cannot delete retained text. See the [definition-only rollback boundary](quickstart.md#isolated-upgrade-and-rollback---2026-12-21).
-- [ ] T051 With separate approval verify the integrated tutor on an isolated provider following `specs/002-lesson-duration/quickstart.md`. Record redacted evidence for turn ordering, tool continuation, mandatory expiry, wrap-up and Resume, not conversation content.
-- [ ] T052 With release approval coordinate replicas and matching client publication before pinning the released client in `Directory.Packages.props`. Disable old cleanup before the switch and keep new behaviour gated pending acceptance.
-- [ ] T053 With approval build Release for both targets and record Windows outcomes in `specs/002-lesson-duration/quickstart.md`, including screen-reader consent, audio route changes and microphone release.
-- [ ] T054 With approval record physical Android outcomes in `specs/002-lesson-duration/quickstart.md`, including locked headset and speaker checks, tone recognition, noise floor, echo, vibration, notification controls and microphone release.
+- [ ] T051 **Partial; remaining checks deferred.** See the [provider evidence decision](quickstart.md#provider-evidence-decision). Verify outstanding turn ordering, silent acknowledgements, wrap-up and tool continuation on an approved isolated provider before activation. Record redacted outcomes only.
+- [X] T052 Verify matching Debug project references and, with approval, confirm the Kubernetes Debug runtime revision and health on every replica. Verify no old age-based cleanup worker remains before the switch. Record [Debug alignment](quickstart.md#debug-alignment) and keep new behaviour gated pending acceptance.
+- [ ] T053 With approval build Debug for both targets and record Windows Debug outcomes in `specs/002-lesson-duration/quickstart.md`, including screen-reader consent, audio route changes and microphone release.
+- [ ] T054 With approval record physical Android Debug outcomes in `specs/002-lesson-duration/quickstart.md`, including locked headset and speaker checks, tone recognition, noise floor, echo, vibration, notification controls and microphone release.
 - [ ] T055 Reconcile SC-001 through SC-008 in `specs/002-lesson-duration/quickstart.md` by evidence type and child issue. Report unrun checks explicitly. Do not activate on missing evidence.
 
 ## Dependencies and execution order
@@ -181,7 +181,8 @@ Setup -> Foundation -> US1 (active lessons) -> US2 (quiet calls) -> US3 (require
 - Within each phase write the listed cases first, then work in ID order unless independent.
   If developing US2 and US3 concurrently, serialize edits to shared tests, runtime files,
   coordinator, audio and page. Merge US2 end handling before integrated expiry checks.
-- Both later stories precede T045-T055. Keep release and live checks pending without approval.
+- Both later stories precede T045-T055. Use Debug throughout acceptance. Keep live checks
+  subject to approval and defer all releases, including NuGet, until after convergence.
 
 ### Delivery issues
 

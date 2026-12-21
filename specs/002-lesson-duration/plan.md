@@ -94,10 +94,14 @@ require separate observations; see the [evidence matrix](quickstart.md#controlle
    provider separately with approval. Block activation on failed ordering or unintended turns.
 2. **Coordinate the policy change** (FR-012-013). Remove document duration configuration
    and validation everywhere. Stop old age-based cleanup on all replicas before the switch.
-   Publish runtime support and matching contracts/client before consumer Release builds.
+   Validate the Debug runtime on Kubernetes and the Debug clients on Windows and Android
+   using matching sibling source revisions. Record the deployed image digest and replica
+   versions before relying on cluster observations.
    Require updated disclosure before accepting non-expiring retention; older clients without
    that consent can still make non-retained calls. Exercise old and new clients.
-   Use sibling Debug references for development and a pinned package for Release.
+   Defer releases until after Spec Kit convergence and separate approval. Only then publish
+   matching contracts and client packages, verify availability, update consumer pins and
+   validate Release builds before shipping the consumer.
 3. **Integrate the client** (FR-001-013). Bind the coordinator to the call, not the page.
    Separate external noise for inactivity from speech for learning. Keep a locally muted
    call connected during confirmation failure. Route in-app and background commands through
