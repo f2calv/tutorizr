@@ -29,8 +29,9 @@ flowchart TD
     direct --> build
     plan --> build
     subgraph delivery [Contributor and reviewer]
-        build[Implement approved scope]:::owned --> verify[Verify acceptance criteria]:::owned
-        verify --> review{"Checks and review passed?"}:::person
+        build[Implement and validate a phase]:::owned --> verify[Commit and reconcile affected criteria]:::owned
+        verify -->|More phases| build
+        verify -->|Final reconciliation| review{"Checks and review passed?"}:::person
         review -->|Changes needed| build
         review -->|Yes| merge[Merge after approval]:::owned
     end
@@ -71,6 +72,13 @@ decision. A successful run does not itself close the issue or merge a PR.
 
 GitHub owns issue state, not Spec Kit. The tables below propose a Tutorizr convention,
 not built-in synchronization. The `status:` and `agent:` labels are not installed.
+
+For Lite and Full, the manual pilot follows the shared `github-issues` implementation checkpoints.
+After each validated phase commit, an authorized contributor updates proven criteria and
+the existing progress comment. Record the prerequisite, dependent issue and evidence before
+clearing a verified same-delivery blocker on the shared branch. Restore it if the prerequisite
+regresses. Other blockers and board status remain independent. Convergence reviews all evidence;
+the merged PR closes completed implementation issues. A local commit does not trigger IssueOps.
 
 ### Issue type selects a starting point
 
