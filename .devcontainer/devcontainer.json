@@ -9,7 +9,7 @@
       "version": "11.0"
     },
     "ghcr.io/devcontainers/features/python:1": {
-      "version": "os-provided",
+      "version": "3.15",
       "toolsToInstall": "specify-cli==1.5.1"
     },
     "ghcr.io/devcontainers-extra/features/pre-commit:2": {},
