@@ -21,18 +21,20 @@ function fixtures(parent, name, displayName, toolResponses) {
             caseDescriptions[id] = description;
             examples.conforming[id] = steps.map(step => step.good);
             for (const [index, step] of steps.entries())
-                for (const [check, text] of Object.entries(step.bad))
-                    examples.broken.push({ case: id, turn: index + 1, check, answer: text });
+                for (const [check, answers] of Object.entries(step.bad))
+                    for (const text of Array.isArray(answers) ? answers : [answers])
+                        examples.broken.push({ case: id, turn: index + 1, check, answer: text });
         },
-        save() {
+        save(revision = '1') {
             assert.equal(new Set(cases.map(c => c.id)).size, cases.length);
+            const filename = revision === '1' ? name : `${name}-v${revision}`;
             const suite = {
-                descriptor: { ...parent.descriptor, suiteId: name, suiteRevision: '1', displayName, caseDescriptions },
+                descriptor: { ...parent.descriptor, suiteId: name, suiteRevision: revision, displayName, caseDescriptions },
                 summary: parent.summary,
-                pack: { ...parent.pack, packId: name, revision: '1', cases },
+                pack: { ...parent.pack, packId: name, revision, cases },
             };
             for (const [suffix, data] of [['', [suite]], ['.examples', examples]])
-                fs.writeFileSync(path.join(output, `${name}${suffix}.json`), JSON.stringify(data, null, 2) + '\n');
+                fs.writeFileSync(path.join(output, `${filename}${suffix}.json`), JSON.stringify(data, null, 2) + '\n');
         },
     };
 }

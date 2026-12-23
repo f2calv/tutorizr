@@ -162,3 +162,25 @@ pilotExamples.broken.push(
 );
 for (const [suffix, data] of [['', [pilot]], ['.examples', pilotExamples]])
     fs.writeFileSync(path.join(output, `tutor-chat-v7${suffix}.json`), JSON.stringify(data, null, 2) + '\n');
+
+pilot.descriptor.suiteRevision = pilot.pack.revision = '8';
+const fragment = pilot.pack.cases.find(item => item.id === 'unfinished').turns[0];
+const neutral = fragment.checks.find(check => check.id === 'neutral-check');
+const { containsAny, containsNone } = neutral.constraint;
+const checkIn = String.raw`\A\s*(?:are|were) you still (?:thinking|speaking|working (?:on it|it out)|looking for (?:the|a) word|there)\s*\?\s*\z`;
+neutral.constraint = {
+    pattern: `(?:${containsAny.map(RegExp.escape).join('|')}|${checkIn})`,
+    containsNone,
+};
+pilotExamples.conforming.unfinished = ['Are you still thinking?'];
+for (const text of [
+    'Are you still thinking? Correct.',
+    'Are you still thinking? Try again.',
+    'Are you still thinking? You need mit dem Zug.',
+    'Are you still thinking about the preposition?',
+    'Are you still thinking? Start from the beginning.',
+    'Are you still thinking? Well done.',
+])
+    pilotExamples.broken.push({ case: 'unfinished', turn: 1, check: neutral.id, answer: text });
+for (const [suffix, data] of [['', [pilot]], ['.examples', pilotExamples]])
+    fs.writeFileSync(path.join(output, `tutor-chat-v8${suffix}.json`), JSON.stringify(data, null, 2) + '\n');

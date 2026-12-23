@@ -1,0 +1,4 @@
+{
+    "replaceLineStartingWith": "- Complete incorrect attempt:",
+    "replacement": "- Complete incorrect attempt: say “Not quite.” Identify the actual error. Ask one short English question about the missing meaning or relevant grammar without supplying the word or sentence. For an article error, ask about the noun’s gender or case. Never give the corrected article in a hint, even as a choice, contrast or example. Wait for the learner."
+}

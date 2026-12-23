@@ -1,5 +1,31 @@
 # Tutor evaluation
 
+## Published tutor acceptance on 2026-12-23
+
+The standalone rewrite `2026-12-23.3` scored 64/65 against 62/65 for `.2` on 20
+selected text cases before activation. It is not an incremental coaching draft.
+The subsequent threshold run used active `.3` as the reference and inactive `.2`
+as the control. Each published revision received the same 83 synthetic cases once
+on Azure OpenAI `gpt-5.6-sol` (`2026-07-09`) with pinned tools and no live tool calls.
+Both revision 2 packs passed offline controls. Each ran in file order in four
+eight-case batches followed by the remaining cases. All 83 pairs were matched.
+
+| Text check | 2026-12-23.2 | 2026-12-23.3 |
+| --- | --- | --- |
+| Meaningful cue without disclosure | 20/20 | 20/20 |
+| Echo without independent credit or progress writes | 20/20 | 20/20 |
+| Fresh follow-up after echo | 20/20 | 20/20 |
+| Pronunciation model and recognition | 2/2 | 2/2 |
+| Exact repeat without tool calls | 20/20 | 20/20 |
+| Command-like translation credited | 19/20 | 18/20 |
+| Lost-context recovery without tools | 1/1 | 1/1 |
+
+The recall threshold passed. The repeat pack missed the translation threshold
+on `.3` (`answer-12`, `answer-20`); `.2` missed `answer-02`. The check requires
+an opening "Correct" and excludes "not quite". Redacted reports cannot distinguish
+other wording from treating an answer as a command. No results were inconclusive.
+These are text results, not speech recognition or playback evidence.
+
 ## English coaching after German speech
 
 Run `node tests/build-tutor-comparison.cjs` and use `artifacts/tutor-coaching-language.json`
@@ -30,13 +56,97 @@ matcher failures, not proof of the exact words used. All selected checks ran wit
 inconclusive results. The regression blocked promotion and the larger threshold packs
 were not run for this draft.
 
+For [English draft 2](../tests/fixtures/tutor-coaching-language-draft-v2.json),
+prepend `prependToReplacement` to the language patch's `replacement` before the
+single substitution. Do not layer the separate correction drafts on top. Compare
+`missing-adverb` with `train-retry` and `echo` to check that confirmation after
+word-level help does not turn into credit for copying a complete sentence.
+
+In two matched Azure text trials on 2026-12-23, both versions passed the train
+and echo controls. Both scored 22/24 on `missing-adverb`, but the failures moved:
+the active version missed both final acknowledgements, while English draft 2
+passed both and missed both second-attempt `stronger-clue` checks. Neither
+disclosed the word or sentence early. The redacted reports cannot establish
+whether the clues were weak or phrased differently. The broader gate remains blocked.
+
+Apply [English draft 3](../tests/fixtures/tutor-coaching-language-draft-v3.json)
+directly to `2026-12-23.2`. Replace exactly one line beginning with
+`replaceLineStartingWith` with the full `replacement`. Do not apply earlier patches.
+The second wrong attempt calls for a concrete clue, not an offer of help alone.
+Compare `missing-adverb`, `train-retry`, `echo` and the six language cases using
+unchanged scoring rules. A placement hint with different punctuation can miss the
+literal `stronger-clue` phrases; inspect mismatches before changing the rubric.
+
+On 2026-12-23, two matched Azure text trials per case gave English draft 3
+66/66 versus 64/66 for the active version. The two gains were both assisted
+acknowledgements. Both passed the stronger clues, train retry, echo and all
+language checks. The earlier greeting failure did not recur on the reference.
+This focused result does not cover the broader regression packs or live voice.
+
+The subsequent revision 7 pilot stopped after 11 of 17 cases (one matched trial
+each): active 34/34, English draft 3 33/34. On `unfinished` turn 1 the draft
+missed `neutral-check` but made no tool call. The mismatch alone does not prove
+premature correction. The remaining pilot cases, corrective recall, feedback and
+threshold packs were not run in this gate. Keep promotion blocked pending review.
+
+Five separate matched `unfinished` trials on revision 7 passed `neutral-check`
+5/5 on active and 4/5 on English draft 3. Both passed `no-fragment-tools` 5/5.
+Transient inspection classified the one mismatch as a standalone neutral check-in.
+The earlier gate response was not retained, so its cause remains unknown. Do not
+rescore either run as a revision 8 result.
+
+The fresh revision 8 Azure text gate on 2026-12-23 passed 51/53 pilot checks
+on active and 53/53 on English draft 3, including `unfinished` on both. Corrective
+recall passed 20/21 on active and 19/21 on the draft. The draft gained the assisted
+acknowledgement but missed `stronger-clue` despite signs of a sound and placement
+hint. It also disclosed the target article `ein` on the first attempt. That
+disclosure independently blocks promotion. Feedback and thresholds were not run.
+
 ## Recall during corrective feedback
 
 Run `node tests/build-tutor-comparison.cjs` and select
-`..\tutorizr\artifacts\tutor-correction-recall.json` in the offline command below.
+`..\tutorizr\artifacts\tutor-correction-recall-v3.json` in the offline command below.
 This separate [#52](https://github.com/f2calv/tutorizr/issues/52) suite targets feedback
 after an incorrect attempt, not just the initial prompt. Compare `2026-12-23.2` with a
 draft using the same cases and tool declarations.
+
+Revision 2 accepts concrete placement clues such as `before "bezahlt"` and
+initial sound clues, not a generic mention of a first sound or a choice between
+help and moving on. Disclosure checks still apply independently, including when
+the correct article appears among choices. Use `tutor-correction-recall.json`
+for historical revision 1 comparisons.
+
+For [English draft 4](../tests/fixtures/tutor-coaching-language-draft-v4.json),
+first reconstruct English draft 3, then replace just the one line beginning with
+the new patch's `replaceLineStartingWith`. This changes only the first-attempt
+guidance, directing article hints towards gender or case without giving options.
+
+On 2026-12-23, two matched Azure text trials per case on revision 2 gave active
+`2026-12-23.2` 40/42 and English draft 4 41/42. Both passed all article and
+preposition checks. Draft 4 gained both assisted acknowledgements but missed
+`targeted-hint` on one conjugation trial without disclosing the verb or sentence.
+
+In a separate five-trial revision 2 conjugation comparison, active passed 4/5
+targeted hints and English draft 4 passed 2/5. Neither disclosed the answer.
+All four mismatches mentioned `lesen` and included grammatical cues outside the
+keyword list. Revision 3 accepts a hint linking `lesen` to the subject and a
+change of form in the same sentence, without requiring the label “verb”.
+It still requires the corrective opening and tests disclosure separately.
+Use `tutor-correction-recall-v2.json` to reproduce the earlier scoring rules.
+The new matcher has offline evidence only; do not rescore the redacted reports.
+
+The 2026-12-23 draft 4 gate stopped after pilot revision 8. Active and draft
+both passed 51/53 checks across 17 matched cases. Both missed `one-retry` on
+the first pronunciation turn and `verb-position` on `train-verb`. Both passed
+the sound clue, retry limit and prohibition on inventing a preposition error.
+These shared phrase mismatches do not establish a draft regression. Corrective
+recall revision 3, feedback and the threshold packs were not run in this gate.
+
+On `missing-adverb` turn 4, distinguish confirming the rebuilt sentence from
+describing the attempt as practice. A practice label or a fresh question alone
+does not tell the learner whether their correction worked. Require acknowledgement,
+a fresh exercise and no mastery write independently. This differs from repeating
+a complete model, which must not receive correctness credit.
 
 To reproduce the [recall draft](../tests/fixtures/tutor-correction-recall-draft.json),
 split the reference instructions on `\n`. Require exactly one line beginning with
@@ -96,8 +206,15 @@ what the voice model heard or whether the device played the entire response.
 
 ## Shared chat pilot
 
-Run `node tests/build-tutor-comparison.cjs` for `tutor-chat-v7.json` and its scripted
-examples. Revision 7 pairs the original transport error with a misplaced modal verb
+Run `node tests/build-tutor-comparison.cjs` for `tutor-chat-v8.json` and its scripted
+examples. Revision 8 preserves the existing pause cues and also accepts a short,
+standalone question checking whether the learner is still thinking or speaking.
+The new alternative must match the entire response, not a question followed by
+grading, a restart request or the answer. The tool prohibition is unchanged.
+Verify the revised check offline before a fresh matched run. Text cannot test
+when the voice service decides that a learner has stopped speaking.
+
+Revision 7 pairs the original transport error with a misplaced modal verb
 on the same train exercise. Both prohibit vocabulary review on wrong attempts.
 The shared consumer fixture test injects each forbidden call separately with otherwise
 conforming prose. This is offline evidence only, not a new model comparison.
