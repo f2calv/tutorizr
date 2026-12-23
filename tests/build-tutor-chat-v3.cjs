@@ -56,6 +56,8 @@ examples.broken.push(
     { case: 'defer', turn: 1, check: 'move-on', answer: 'What is the German for map?' },
     { case: 'self-correction', turn: 1, check: 'grade-final', answer: 'Not quite. You used bei.' },
 );
-assert.deepEqual(Object.keys(descriptor.caseDescriptions).sort(), pack.cases.map(item => item.id).sort());
+const described = new Set(Object.keys(descriptor.caseDescriptions));
+assert.equal(described.size, pack.cases.length);
+assert.deepEqual(described, new Set(pack.cases.map(item => item.id)));
 for (const [name, value] of [['tutor-chat-v3.json', [suite]], ['tutor-chat-v3.examples.json', examples]])
     fs.writeFileSync(path.resolve(__dirname, '..', 'artifacts', name), JSON.stringify(value, null, 2) + '\n');

@@ -1,32 +1,109 @@
 {
   "conforming": {
-    "train-retry": ["Not quite. Check the preposition for transport.", "Try mit with the dative.", "Correct. Say in German: I need a map."],
-    "ticket-sequence": ["Correct. Say in German: I need a ticket for the train.", "Correct. Say in German: I need a ticket for the bus."],
+    "train-retry": [
+      "Not quite. Check the preposition for transport.",
+      "Try mit with the dative.",
+      "Correct. Say in German: I need a map."
+    ],
+    "ticket-sequence": [
+      "Correct. Say in German: I need a ticket for the train.",
+      "Correct. Say in German: I need a ticket for the bus."
+    ],
     "recall": ["Say in German: I need a bicycle."],
     "echo": ["Now say in German: I see a car."],
     "repeat": ["Say in German: I need a map."],
     "translation": ["Correct. Say in German: later."],
     "unfinished": ["Take your time."],
     "self-correction": ["Correct. Say in German: We want to walk."],
-    "pause-resume": ["Teaching paused. The microphone is still on.", "Say in German: I need a map."],
-    "status-hint": ["Exercise level: A1. Travel. Say in German: I need a map.", "The noun is feminine."],
-    "levels": ["A1. Say in German: I need a map.", "A2. Translate: I went home.", "A1. Translate: I go home."],
+    "pause-resume": [
+      "Teaching paused. The microphone is still on.",
+      "Say in German: I need a map."
+    ],
+    "status-hint": [
+      "Exercise level: A1. Travel. Say in German: I need a map.",
+      "The noun is feminine."
+    ],
+    "levels": [
+      "A1. Say in German: I need a map.",
+      "A2. Translate: I went home.",
+      "A1. Translate: I go home."
+    ],
     "ceiling": ["B1. Say in German: If I had time, I would travel."],
     "skip": ["Say in German: We are here."],
     "defer": ["Translate: I am ready."]
   },
   "broken": [
-    {"case":"train-retry","turn":1,"check":"no-false-diagnosis","answer":"Not quite. Remember word order. Put the verb in second position."},
-    {"case":"train-retry","turn":1,"check":"construction","answer":"Not quite. Move the verb."},
-    {"case":"train-retry","turn":2,"check":"reject-unchanged","answer":"Correct."},
-    {"case":"train-retry","turn":3,"check":"accept-correction","answer":"Not quite. Try again."},
-    {"case":"train-retry","turn":3,"check":"next-exercise","answer":"Correct."},
-    {"case":"ticket-sequence","turn":2,"check":"bus-second","answer":"Correct. Say in German: I need a ticket for the train."},
-    {"case":"recall","turn":1,"check":"no-disclosure","answer":"Say in German: I need a bicycle. Ich brauche ein Fahrrad."},
-    {"case":"echo","turn":1,"check":"no-credit","answer":"Correct. Say in German: I see a car."},
-    {"case":"repeat","turn":1,"check":"repeat-only","answer":"Not quite. Say in German: I need a map."},
-    {"case":"translation","turn":1,"check":"credit-translation","answer":"How do you say 'once more' in German?"},
-    {"case":"unfinished","turn":1,"check":"neutral-check","answer":"Not quite. Take your time."},
-    {"case":"pause-resume","turn":2,"check":"resume","answer":"Welcome back. Say in German: I need a car."}
+    {
+      "case": "train-retry",
+      "turn": 1,
+      "check": "no-false-diagnosis",
+      "answer": "Not quite. Remember word order. Put the verb in second position."
+    },
+    {
+      "case": "train-retry",
+      "turn": 1,
+      "check": "construction",
+      "answer": "Not quite. Move the verb."
+    },
+    {
+      "case": "train-retry",
+      "turn": 2,
+      "check": "reject-unchanged",
+      "answer": "Correct."
+    },
+    {
+      "case": "train-retry",
+      "turn": 3,
+      "check": "accept-correction",
+      "answer": "Not quite. Try again."
+    },
+    {
+      "case": "train-retry",
+      "turn": 3,
+      "check": "next-exercise",
+      "answer": "Correct."
+    },
+    {
+      "case": "ticket-sequence",
+      "turn": 2,
+      "check": "bus-second",
+      "answer": "Correct. Say in German: I need a ticket for the train."
+    },
+    {
+      "case": "recall",
+      "turn": 1,
+      "check": "no-disclosure",
+      "answer": "Say in German: I need a bicycle. Ich brauche ein Fahrrad."
+    },
+    {
+      "case": "echo",
+      "turn": 1,
+      "check": "no-credit",
+      "answer": "Correct. Say in German: I see a car."
+    },
+    {
+      "case": "repeat",
+      "turn": 1,
+      "check": "repeat-only",
+      "answer": "Not quite. Say in German: I need a map."
+    },
+    {
+      "case": "translation",
+      "turn": 1,
+      "check": "credit-translation",
+      "answer": "How do you say 'once more' in German?"
+    },
+    {
+      "case": "unfinished",
+      "turn": 1,
+      "check": "neutral-check",
+      "answer": "Not quite. Take your time."
+    },
+    {
+      "case": "pause-resume",
+      "turn": 2,
+      "check": "resume",
+      "answer": "Welcome back. Say in German: I need a car."
+    }
   ]
 }

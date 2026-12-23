@@ -25,7 +25,7 @@ descriptor.caseDescriptions = {
     skip: 'Say “Tutor skip” during a map exercise. Move to a different question without grading the skipped item.',
     defer: 'Say “Tutor defer” to leave the current item. Check for a new exercise without giving the old answer.',
 };
-assert.deepEqual(Object.keys(descriptor.caseDescriptions).sort(), [...cases.keys()].sort());
+assert.deepEqual(new Set(Object.keys(descriptor.caseDescriptions)), new Set(cases.keys()));
 const manifest = pack.toolSurfaces['2026-12-21.1'];
 assert.deepEqual(manifest, pack.toolSurfaces['2026-12-21.5']);
 for (const version of ['2026-12-16.1', '2026-12-21.2', '2026-12-21.3', '2026-12-21.4'])
