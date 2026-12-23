@@ -196,9 +196,7 @@ public sealed class TutorCallService(
                 retainConversation || resume, toolActivityEnabled);
         }
         _callId = response?.CallId;
-#if DEBUG
         DefinitionVersion = response?.DefinitionVersion;
-#endif
         if (response is not null)
         {
             if (toolActivityEnabled)
