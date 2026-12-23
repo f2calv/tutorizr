@@ -5,6 +5,15 @@
              xmlns:views="clr-namespace:CasCap.Views"
              x:Class="CasCap.Pages.ConversationPage"
              Title="Tutor">
+    <ContentPage.Resources>
+        <Style x:Key="ReplyAction" TargetType="ImageButton">
+            <Setter Property="HeightRequest" Value="48" />
+            <Setter Property="WidthRequest" Value="48" />
+            <Setter Property="Padding" Value="12" />
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="BorderWidth" Value="0" />
+        </Style>
+    </ContentPage.Resources>
     <ContentPage.ToolbarItems>
         <ToolbarItem x:Name="CopyConversationItem" Text="Copy conversation"
                      Order="Secondary" Clicked="OnCopyConversationClicked" IsEnabled="False" />
@@ -118,7 +127,46 @@
                                             Value="{AppThemeBinding Light={StaticResource LearnerBubbleLight}, Dark={StaticResource LearnerBubbleDark}}" />
                                 </DataTrigger>
                             </Border.Triggers>
-                            <views:TranscriptMessageLayout CopyClicked="OnCopyMessageClicked" />
+                            <VerticalStackLayout>
+                                <views:TranscriptMessageLayout CopyClicked="OnCopyMessageClicked" />
+                                <VerticalStackLayout IsVisible="{Binding IsTutor}">
+                                    <HorizontalStackLayout Spacing="4">
+                                        <ImageButton Style="{StaticResource ReplyAction}" Source="reply_play.png"
+                                                     IsVisible="{Binding CanReplay}" Clicked="OnReplayClicked"
+                                                     SemanticProperties.Description="{Binding ReplayLabel}">
+                                            <ImageButton.Triggers>
+                                                <DataTrigger TargetType="ImageButton" Binding="{Binding ReplayState}" Value="partial">
+                                                    <Setter Property="Source" Value="reply_partial.png" />
+                                                </DataTrigger>
+                                                <DataTrigger TargetType="ImageButton" Binding="{Binding ReplayState}" Value="playing">
+                                                    <Setter Property="Source" Value="reply_stop.png" />
+                                                </DataTrigger>
+                                            </ImageButton.Triggers>
+                                        </ImageButton>
+                                        <ImageButton Style="{StaticResource ReplyAction}" Source="reply_thumb.png"
+                                                     IsEnabled="{Binding CanRate}" Clicked="OnRatingClicked"
+                                                     CommandParameter="up" SemanticProperties.Description="Rate this reply helpful on this device">
+                                            <ImageButton.Triggers>
+                                                <DataTrigger TargetType="ImageButton" Binding="{Binding Helpful}" Value="True">
+                                                    <Setter Property="Source" Value="reply_helpful.png" />
+                                                    <Setter Property="SemanticProperties.Description" Value="Rated helpful" />
+                                                </DataTrigger>
+                                            </ImageButton.Triggers>
+                                        </ImageButton>
+                                        <ImageButton Style="{StaticResource ReplyAction}" Source="reply_thumb.png" Rotation="180"
+                                                     IsEnabled="{Binding CanRate}" Clicked="OnRatingClicked"
+                                                     CommandParameter="down" SemanticProperties.Description="Rate this reply unhelpful on this device">
+                                            <ImageButton.Triggers>
+                                                <DataTrigger TargetType="ImageButton" Binding="{Binding Helpful}" Value="False">
+                                                    <Setter Property="Source" Value="reply_unhelpful.png" />
+                                                    <Setter Property="SemanticProperties.Description" Value="Rated unhelpful" />
+                                                </DataTrigger>
+                                            </ImageButton.Triggers>
+                                        </ImageButton>
+                                    </HorizontalStackLayout>
+                                    <Label Text="{Binding ActionStatus}" FontSize="12" />
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
                         </Border>
                     </Grid>
                 </DataTemplate>

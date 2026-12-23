@@ -29,8 +29,9 @@ flowchart TD
     direct --> build
     plan --> build
     subgraph delivery [Contributor and reviewer]
-        build[Implement approved scope]:::owned --> verify[Verify acceptance criteria]:::owned
-        verify --> review{"Checks and review passed?"}:::person
+        build[Implement and validate a phase]:::owned --> verify[Commit and reconcile affected criteria]:::owned
+        verify -->|More phases| build
+        verify -->|Final reconciliation| review{"Checks and review passed?"}:::person
         review -->|Changes needed| build
         review -->|Yes| merge[Merge after approval]:::owned
     end
@@ -71,6 +72,13 @@ decision. A successful run does not itself close the issue or merge a PR.
 
 GitHub owns issue state, not Spec Kit. The tables below propose a Tutorizr convention,
 not built-in synchronization. The `status:` and `agent:` labels are not installed.
+
+For Lite and Full, the manual pilot follows the shared `github-issues` implementation checkpoints.
+After each validated phase commit, an authorized contributor updates proven criteria and
+the existing progress comment. Record the prerequisite, dependent issue and evidence before
+clearing a verified same-delivery blocker on the shared branch. Restore it if the prerequisite
+regresses. Other blockers and board status remain independent. Convergence reviews all evidence;
+the merged PR closes completed implementation issues. A local commit does not trigger IssueOps.
 
 ### Issue type selects a starting point
 
@@ -134,7 +142,8 @@ regenerate shared scripts to match their personal shell.
 ### Reproduce the planning check
 
 The [application profile](../.devcontainer/devcontainer.json) uses the official Python
-Feature to install Specify at build time. Both image checks ran offline as `vscode` after
+Feature with Python 3.15 to install Specify at build time. The earlier image checks above
+predate this pin and ran offline as `vscode` after
 the build, with copied pilot files, .NET 10 and 11 SDKs and pre-commit available. They
 excluded host mounts and Docker-outside-of-Docker. They do not verify the full profile's
 host integration or Docker socket compatibility under Podman.
@@ -148,7 +157,7 @@ those permissions are inappropriate.
   `devcontainer build --docker-path podman --buildkit never --workspace-folder .`
   with a configuration excluding Docker-outside-of-Docker. Use the resulting image
   with a copy of the pilot files for the checks below.
-- WSL: in Ubuntu with Linux Git, Bash and uv, run `uv tool install --python 3.12 'specify-cli==1.5.1'`
+- WSL: in Ubuntu with Linux Git, Bash and uv, run `uv tool install --python 3.15 'specify-cli==1.5.1'`
   and `export PATH="$(uv tool dir --bin):$PATH"`. Open the repository in WSL.
 
 Run inside the selected Linux environment. The scaffold is already present; do not reinitialize it.

@@ -32,6 +32,7 @@ public sealed partial class ConversationPage : ContentPage
     private readonly CallDiagnosticLog _diagnosticLog;
     private readonly AgentSelection _agentSelection;
     private readonly TranscriptHistory _transcript = new();
+    private readonly ReplyFeedbackStore _feedback;
     private LessonClock Clock => _callService.Clock;
     private readonly IDispatcherTimer _elapsedTimer;
     private TutorCallState _state = TutorCallState.Disconnected;
@@ -41,6 +42,7 @@ public sealed partial class ConversationPage : ContentPage
     private bool _authenticating;
     private bool _backgroundCallActive;
     private bool _mediaOpen;
+    private int _mediaGeneration;
     private bool _changingMute;
     private bool _changingSpeechPace;
     private int CallGeneration => Clock.Generation;
@@ -50,6 +52,7 @@ public sealed partial class ConversationPage : ContentPage
     private Task? _ending;
     private bool _selectionHeld;
     private string? _displayedAgentName;
+    private Guid? _displayedConversation;
 
     /// <summary>Initializes a new instance of the <see cref="ConversationPage"/> class.</summary>
     /// <param name="callService">Starts and ends calls through the Agent Runtime.</param>
@@ -70,6 +73,7 @@ public sealed partial class ConversationPage : ContentPage
         _callService = callService;
         _logger = logger;
         _timeProvider = timeProvider;
+        _feedback = new(System.IO.Path.Combine(FileSystem.AppDataDirectory, "reply-ratings"), timeProvider);
         _voicePreferences = voicePreferences;
         _diagnosticLog = diagnosticLog;
         _agentSelection = agentSelection;
@@ -81,19 +85,25 @@ public sealed partial class ConversationPage : ContentPage
     }
 
     /// <inheritdoc/>
-    protected override void OnAppearing()
+    protected override async void OnAppearing()
     {
         base.OnAppearing();
         try
         {
+            _feedback.Prune();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning("{ClassName} could not expire local ratings", nameof(ConversationPage));
+        }
+        try
+        {
             var agentName = _callService.AgentName;
-            if (_displayedAgentName is not null && _displayedAgentName != agentName)
-            {
-                _transcript.Clear();
-                UpdateTranscriptActions();
-            }
-            _displayedAgentName = agentName;
             _callService.RestoreConversation();
+            if (_displayedAgentName is not null && (_displayedAgentName != agentName
+                || _displayedConversation is not null && _displayedConversation != _callService.ConversationId))
+                await ClearTranscriptAsync();
+            _displayedAgentName = agentName;
             _eligible = false;
             _checked = false;
             Render();
@@ -234,6 +244,29 @@ public sealed partial class ConversationPage : ContentPage
         await _starting;
     }
 
+    private async Task PrepareCallAsync(bool resume, CancellationToken token)
+    {
+        if (!resume && _transcript.HasMessages)
+            await ClearTranscriptAsync();
+        _authenticating = true;
+        UpdateKeepAwake();
+        try
+        {
+            await _callService.PrepareAsync(token);
+        }
+        finally
+        {
+            _authenticating = false;
+            UpdateKeepAwake();
+        }
+    }
+
+    private async Task<bool> ConfirmLessonLimitAsync(bool resume, bool retain, CancellationToken token)
+    {
+        var preview = await _callService.PreviewAsync(resume, retain, token);
+        return preview is null || await DisplayAlertAsync("Lesson limit", preview, "Continue", "Cancel");
+    }
+
     private async Task StartCallAsync(bool resume, bool retain)
     {
         var started = Stopwatch.GetTimestamp();
@@ -245,8 +278,6 @@ public sealed partial class ConversationPage : ContentPage
         TimeNotice.IsVisible = AudioNotice.IsVisible = RestoreAudioButton.IsVisible = false;
         ElapsedLabel.IsVisible = false;
         DetailLabel.Text = "Signing in...";
-        if (!resume)
-            _transcript.Clear();
         UpdateTranscriptActions();
         _muted = false;
         _mediaOpen = false;
@@ -258,17 +289,7 @@ public sealed partial class ConversationPage : ContentPage
         _connecting = timeout;
         try
         {
-            _authenticating = true;
-            UpdateKeepAwake();
-            try
-            {
-                await _callService.PrepareAsync(timeout.Token);
-            }
-            finally
-            {
-                _authenticating = false;
-                UpdateKeepAwake();
-            }
+            await PrepareCallAsync(resume, timeout.Token);
             timeout.Token.ThrowIfCancellationRequested();
             if (!_foreground)
             {
@@ -278,8 +299,7 @@ public sealed partial class ConversationPage : ContentPage
                 return;
             }
             stage = "Lesson limit";
-            if (await _callService.PreviewAsync(resume, retain, timeout.Token) is { } preview
-                && !await DisplayAlertAsync("Lesson limit", preview, "Continue", "Cancel"))
+            if (!await ConfirmLessonLimitAsync(resume, retain, timeout.Token))
             {
                 Clock.Stop();
                 DetailLabel.Text = "Call cancelled.";
@@ -309,9 +329,15 @@ public sealed partial class ConversationPage : ContentPage
                 return;
             }
             stage = "Microphone and audio offer";
+            var sameLesson = resume && _displayedConversation is not null
+                && _displayedConversation == _callService.ConversationId;
+            if (resume && !sameLesson && _transcript.HasMessages)
+                await ClearTranscriptAsync();
             DetailLabel.Text = "Opening microphone...";
+            _mediaGeneration = generation;
             if (await CallView.InvokeJavaScriptAsync("createOffer", CallPageJsonContext.Default.String,
-                [generation], [CallPageJsonContext.Default.Int32])
+                [generation, sameLesson, retain], [CallPageJsonContext.Default.Int32,
+                    CallPageJsonContext.Default.Boolean, CallPageJsonContext.Default.Boolean])
                 .WaitAsync(MediaTimeout, timeout.Token) is not { } offer)
             {
                 await FailAsync(MediaFailureMessage);
@@ -320,6 +346,7 @@ public sealed partial class ConversationPage : ContentPage
             stage = "Agent Runtime call setup";
             DetailLabel.Text = resume ? "Resuming the conversation..." : "Connecting to the tutor...";
             var answer = await _callService.StartAsync(offer, timeout.Token, resume, retain);
+            _displayedConversation = _callService.ConversationId;
             timeout.Token.ThrowIfCancellationRequested();
             if (answer is null)
             {
@@ -430,10 +457,57 @@ public sealed partial class ConversationPage : ContentPage
         UpdateTranscriptActions();
     }
 
-    private void OnClearMessagesClicked(object? sender, EventArgs e)
+    private async void OnRatingClicked(object? sender, EventArgs e)
+    {
+        if (sender is not ImageButton { BindingContext: TranscriptMessage { CanRate: true } message, CommandParameter: string rating })
+            return;
+        var helpful = rating == "up";
+        if (!_feedback.TrySave(message, helpful))
+            await DisplayAlertAsync("Rating not saved", "Could not save this rating on your device. Try again.", "OK");
+        else
+            SemanticScreenReader.Default.Announce(helpful ? "Rated helpful" : "Rated unhelpful");
+    }
+
+    private async void OnReplayClicked(object? sender, EventArgs e)
+    {
+        if (sender is not ImageButton { BindingContext: TranscriptMessage { CanReplay: true, ResponseId: { } responseId } message }
+            || !_transcript.Visible.Contains(message))
+            return;
+        var generation = CallGeneration;
+        if (!_mediaOpen)
+        {
+            await DisplayAlertAsync("Replay paused", "Resume the lesson to replay this clip.", "OK");
+            return;
+        }
+        if (message.ReplayState != "playing" && (Clock.InputSpeaking || Clock.ExternalSound))
+        {
+            await DisplayAlertAsync("Microphone active", "Finish speaking or mute before replaying a clip.", "OK");
+            return;
+        }
+        try
+        {
+            if (await CallView.InvokeJavaScriptAsync("toggleReplay", CallPageJsonContext.Default.Boolean,
+                [responseId, generation, message.Generation], [CallPageJsonContext.Default.String,
+                    CallPageJsonContext.Default.Int32, CallPageJsonContext.Default.Int32])
+                .WaitAsync(HangUpTimeout))
+                return;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or JsonException or TimeoutException)
+        {
+            _logger.LogWarning("{ClassName} could not confirm replay", nameof(ConversationPage));
+        }
+        if (generation == CallGeneration)
+            await DisplayAlertAsync("Replay unavailable", "Wait for live audio to finish or choose another clip.", "OK");
+    }
+
+    private async void OnClearMessagesClicked(object? sender, EventArgs e) => await ClearTranscriptAsync();
+
+    private async Task ClearTranscriptAsync()
     {
         _transcript.Clear();
         UpdateTranscriptActions();
+        if (!await ReleaseMediaAsync(_mediaGeneration, "clearReplies"))
+            await DisplayAlertAsync("Audio cleanup not confirmed", "Close the app to release the remaining audio.", "OK");
     }
 
     private void UpdateTranscriptActions()
@@ -600,9 +674,13 @@ public sealed partial class ConversationPage : ContentPage
         using var message = JsonDocument.Parse(json);
         var root = message.RootElement;
         if (!root.TryGetProperty("generation", out var id) || !id.TryGetInt32(out var generation)
-            || generation != CallGeneration || !root.TryGetProperty("sequence", out var order) || !order.TryGetInt64(out var sequence))
+            || !root.TryGetProperty("sequence", out var order) || !order.TryGetInt64(out var sequence))
             return;
-        switch (root.GetProperty("type").GetString())
+        var type = root.GetProperty("type").GetString();
+        // Recorder completion and playback stop can arrive after the lesson clock has stopped.
+        if (generation != (type == "replay" ? _mediaGeneration : CallGeneration))
+            return;
+        switch (type)
         {
             case "media-diagnostic":
                 _diagnosticLog.RecordMedia(root);
@@ -612,7 +690,17 @@ public sealed partial class ConversationPage : ContentPage
                 break;
             case "transcript":
                 AddTranscript(root.GetProperty("speaker").GetString() == "tutor" ? "Tutor" : "You",
-                    root.GetProperty("text").GetString() ?? string.Empty);
+                    root.GetProperty("text").GetString() ?? string.Empty,
+                    root.TryGetProperty("replyId", out var reply) ? reply.GetString() : null,
+                    root.TryGetProperty("responseId", out var response) ? response.GetString() : null,
+                    root.TryGetProperty("status", out var status) ? status.GetString() : null);
+                break;
+            case "replay":
+                var responseId = root.GetProperty("responseId").GetString();
+                var origin = root.GetProperty("origin").GetInt32();
+                var item = _transcript.Visible.FirstOrDefault(m => m.IsTutor && m.Generation == origin && m.ResponseId == responseId);
+                if (item is not null)
+                    item.ReplayState = root.GetProperty("status").GetString();
                 break;
             case "microphone" when Clock.Connected:
                 var hearing = root.GetProperty("hearing").GetBoolean();
@@ -880,7 +968,7 @@ public sealed partial class ConversationPage : ContentPage
             or TutorCallState.Reconnecting;
         SetState(TutorCallState.Disconnecting);
         _mediaOpen = false;
-        var closing = HangUpViewAsync(generation, negotiated ? "stopMedia" : "hangUp");
+        var closing = ReleaseMediaAsync(generation, negotiated ? "stopMedia" : "hangUp");
         if (_connecting is { } connecting)
             await connecting.CancelAsync();
         if (_starting is { IsCompleted: false } starting)
@@ -888,7 +976,7 @@ public sealed partial class ConversationPage : ContentPage
         var ending = _callService.EndAsync(CancellationToken.None, inactivity, connectionLost);
         var mediaStopped = await closing;
         if (!mediaStopped && negotiated)
-            mediaStopped = await HangUpViewAsync(generation);
+            mediaStopped = await ReleaseMediaAsync(generation);
         StopBackgroundCall();
         _backgroundCallActive = false;
         if (wasActive)
@@ -902,7 +990,7 @@ public sealed partial class ConversationPage : ContentPage
         finally
         {
             if (negotiated)
-                mediaStopped = await HangUpViewAsync(generation) || mediaStopped;
+                mediaStopped = await ReleaseMediaAsync(generation) || mediaStopped;
         }
         if (wasActive && mediaStopped)
         {
@@ -944,7 +1032,7 @@ public sealed partial class ConversationPage : ContentPage
         StopCallTimer();
         UpdateKeepAwake(ending: true);
         _mediaOpen = false;
-        await HangUpViewAsync(generation);
+        await ReleaseMediaAsync(generation);
         StopBackgroundCall();
         _backgroundCallActive = false;
         await _callService.EndAsync(CancellationToken.None);
@@ -952,24 +1040,24 @@ public sealed partial class ConversationPage : ContentPage
         SetState(TutorCallState.Error);
     }
 
-    private async Task<bool> HangUpViewAsync(int generation, string command = "hangUp")
+    private async Task<bool> ReleaseMediaAsync(int generation, string command = "hangUp")
     {
         try
         {
             if (await CallView.InvokeJavaScriptAsync(command, CallPageJsonContext.Default.Boolean,
                 [generation], [CallPageJsonContext.Default.Int32]).WaitAsync(HangUpTimeout))
                 return true;
-            _logger.LogWarning("{ClassName} media shutdown rejected", nameof(ConversationPage));
+            _logger.LogWarning("{ClassName} media cleanup rejected", nameof(ConversationPage));
         }
         catch (Exception ex) when (ex is TimeoutException or InvalidOperationException or JsonException)
         {
             // Ending the runtime call matters more than confirming the web view released the microphone.
-            _logger.LogWarning(ex, "{ClassName} web view did not confirm hang-up", nameof(ConversationPage));
+            _logger.LogWarning(ex, "{ClassName} web view did not confirm media cleanup", nameof(ConversationPage));
         }
         return false;
     }
 
-    private void AddTranscript(string speaker, string text)
+    private void AddTranscript(string speaker, string text, string? replyId = null, string? responseId = null, string? status = null)
     {
         _transcript.Add(new TranscriptMessage
         {
@@ -977,6 +1065,11 @@ public sealed partial class ConversationPage : ContentPage
             Text = text,
             Timestamp = _timeProvider.GetLocalNow(),
             IsLearner = speaker == "You",
+            Generation = CallGeneration,
+            ReplyId = replyId,
+            ResponseId = responseId,
+            ReplayState = status,
+            DefinitionVersion = speaker == "Tutor" ? _callService.DefinitionVersion : null,
         });
         UpdateTranscriptActions();
     }

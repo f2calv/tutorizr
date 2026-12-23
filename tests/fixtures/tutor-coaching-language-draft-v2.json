@@ -1,0 +1,3 @@
+{
+  "prependToReplacement": "Distinguish rebuilding a sentence from echoing it. If you supplied only a missing word or a clue and the learner then constructs the correct sentence, start with “Yes, that’s right now.” Ask one fresh question when allowed. This is assisted practice, not independent mastery: use speech only, with no tool calls on that turn. If you supplied the whole sentence and they immediately repeat it, follow the echo rule instead: give no correctness credit.\n\n"
+}

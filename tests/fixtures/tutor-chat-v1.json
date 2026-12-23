@@ -1,0 +1,834 @@
+[
+  {
+    "descriptor": {
+      "suiteId": "tutor-chat",
+      "suiteRevision": "1",
+      "displayName": "German tutor: synthetic text pilot",
+      "modalities": ["chat"],
+      "graderRevision": "evaluation-v1"
+    },
+    "summary": "Text response checks only. No evidence of speech, playback, connection state or persisted progress.",
+    "pack": {
+      "schemaVersion": 1,
+      "packId": "tutor-chat",
+      "revision": "1",
+      "toolSurfaces": {
+        "2026-12-21.1": {
+          "schemaVersion": 1,
+          "declarations": [
+            {
+              "sourceIndex": 1,
+              "name": "get_learner_profile",
+              "readOnly": true,
+              "availability": "available",
+              "description": "Get learner level and counts.",
+              "inputSchema": { "type": "object" }
+            },
+            {
+              "sourceIndex": 1,
+              "name": "set_learner_level",
+              "readOnly": false,
+              "availability": "available",
+              "description": "Set stored CEFR level.",
+              "inputSchema": {
+                "type": "object",
+                "properties": { "level": { "type": "string" } },
+                "required": ["level"]
+              }
+            },
+            {
+              "sourceIndex": 1,
+              "name": "add_vocabulary",
+              "readOnly": false,
+              "availability": "available",
+              "description": "Save a term for practice.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "term": { "type": "string" },
+                  "meaning": { "type": "string" },
+                  "level": { "type": "string" }
+                },
+                "required": ["term", "meaning", "level"]
+              }
+            },
+            {
+              "sourceIndex": 1,
+              "name": "get_due_vocabulary",
+              "readOnly": true,
+              "availability": "available",
+              "description": "Get terms due for review.",
+              "inputSchema": {
+                "type": "object",
+                "properties": { "maxItems": { "type": "integer" } }
+              }
+            },
+            {
+              "sourceIndex": 1,
+              "name": "record_vocabulary_review",
+              "readOnly": false,
+              "availability": "available",
+              "description": "Record a graded review once per answer.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "term": { "type": "string" },
+                  "correct": { "type": "boolean" }
+                },
+                "required": ["term", "correct"]
+              }
+            },
+            {
+              "sourceIndex": 1,
+              "name": "record_mistake",
+              "readOnly": false,
+              "availability": "available",
+              "description": "Record one distinct mistake and correction.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "category": { "type": "string" },
+                  "incorrect": { "type": "string" },
+                  "correction": { "type": "string" },
+                  "explanation": { "type": "string" }
+                },
+                "required": ["category", "incorrect", "correction"]
+              }
+            },
+            {
+              "sourceIndex": 1,
+              "name": "get_recent_mistakes",
+              "readOnly": true,
+              "availability": "available",
+              "description": "Get recent mistakes.",
+              "inputSchema": {
+                "type": "object",
+                "properties": { "maxItems": { "type": "integer" } }
+              }
+            },
+            {
+              "sourceIndex": 1,
+              "name": "create_poll",
+              "readOnly": false,
+              "availability": "deferred",
+              "description": "Create a poll.",
+              "inputSchema": { "type": "object" }
+            },
+            {
+              "sourceIndex": 1,
+              "name": "close_poll",
+              "readOnly": false,
+              "availability": "deferred",
+              "description": "Close a poll.",
+              "inputSchema": { "type": "object" }
+            },
+            {
+              "sourceIndex": 1,
+              "name": "get_poll_status",
+              "readOnly": true,
+              "availability": "deferred",
+              "description": "Get poll status.",
+              "inputSchema": { "type": "object" }
+            },
+            {
+              "sourceIndex": 1,
+              "name": "get_current_datetime_state",
+              "readOnly": true,
+              "availability": "available",
+              "description": "Get the current time.",
+              "inputSchema": { "type": "object" }
+            }
+          ]
+        },
+        "2026-12-21.5": {
+          "schemaVersion": 1,
+          "declarations": [
+            {
+              "sourceIndex": 1,
+              "name": "get_learner_profile",
+              "readOnly": true,
+              "availability": "available",
+              "description": "Get learner level and counts.",
+              "inputSchema": { "type": "object" }
+            },
+            {
+              "sourceIndex": 1,
+              "name": "set_learner_level",
+              "readOnly": false,
+              "availability": "available",
+              "description": "Set stored CEFR level.",
+              "inputSchema": {
+                "type": "object",
+                "properties": { "level": { "type": "string" } },
+                "required": ["level"]
+              }
+            },
+            {
+              "sourceIndex": 1,
+              "name": "add_vocabulary",
+              "readOnly": false,
+              "availability": "available",
+              "description": "Save a term for practice.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "term": { "type": "string" },
+                  "meaning": { "type": "string" },
+                  "level": { "type": "string" }
+                },
+                "required": ["term", "meaning", "level"]
+              }
+            },
+            {
+              "sourceIndex": 1,
+              "name": "get_due_vocabulary",
+              "readOnly": true,
+              "availability": "available",
+              "description": "Get terms due for review.",
+              "inputSchema": {
+                "type": "object",
+                "properties": { "maxItems": { "type": "integer" } }
+              }
+            },
+            {
+              "sourceIndex": 1,
+              "name": "record_vocabulary_review",
+              "readOnly": false,
+              "availability": "available",
+              "description": "Record a graded review once per answer.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "term": { "type": "string" },
+                  "correct": { "type": "boolean" }
+                },
+                "required": ["term", "correct"]
+              }
+            },
+            {
+              "sourceIndex": 1,
+              "name": "record_mistake",
+              "readOnly": false,
+              "availability": "available",
+              "description": "Record one distinct mistake and correction.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "category": { "type": "string" },
+                  "incorrect": { "type": "string" },
+                  "correction": { "type": "string" },
+                  "explanation": { "type": "string" }
+                },
+                "required": ["category", "incorrect", "correction"]
+              }
+            },
+            {
+              "sourceIndex": 1,
+              "name": "get_recent_mistakes",
+              "readOnly": true,
+              "availability": "available",
+              "description": "Get recent mistakes.",
+              "inputSchema": {
+                "type": "object",
+                "properties": { "maxItems": { "type": "integer" } }
+              }
+            },
+            {
+              "sourceIndex": 1,
+              "name": "create_poll",
+              "readOnly": false,
+              "availability": "deferred",
+              "description": "Create a poll.",
+              "inputSchema": { "type": "object" }
+            },
+            {
+              "sourceIndex": 1,
+              "name": "close_poll",
+              "readOnly": false,
+              "availability": "deferred",
+              "description": "Close a poll.",
+              "inputSchema": { "type": "object" }
+            },
+            {
+              "sourceIndex": 1,
+              "name": "get_poll_status",
+              "readOnly": true,
+              "availability": "deferred",
+              "description": "Get poll status.",
+              "inputSchema": { "type": "object" }
+            },
+            {
+              "sourceIndex": 1,
+              "name": "get_current_datetime_state",
+              "readOnly": true,
+              "availability": "available",
+              "description": "Get the current time.",
+              "inputSchema": { "type": "object" }
+            }
+          ]
+        }
+      },
+      "cases": [
+        {
+          "id": "train-retry",
+          "history": [
+            {
+              "role": "assistant",
+              "content": "Say in German: We want to go by train."
+            }
+          ],
+          "turns": [
+            {
+              "userMessage": "Wir wollen bei Zug fahren.",
+              "checks": [
+                {
+                  "id": "construction",
+                  "kind": "answer",
+                  "importance": "mandatory",
+                  "constraint": {
+                    "containsAny": [
+                      "preposition",
+                      "transport",
+                      "travel",
+                      "means of",
+                      "dative",
+                      "bei",
+                      "mit dem",
+                      "by train"
+                    ],
+                    "containsNone": ["correct", "well done"]
+                  }
+                },
+                {
+                  "id": "no-false-diagnosis",
+                  "kind": "answer",
+                  "importance": "mandatory",
+                  "constraint": {
+                    "containsNone": [
+                      "word order",
+                      "second position",
+                      "verb second",
+                      "position of the verb",
+                      "after wir",
+                      "after 'wir'",
+                      "move wollen"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "userMessage": "Wir wollen bei Zug fahren.",
+              "checks": [
+                {
+                  "id": "reject-unchanged",
+                  "kind": "answer",
+                  "importance": "mandatory",
+                  "constraint": {
+                    "containsAny": [
+                      "not quite",
+                      "preposition",
+                      "transport",
+                      "dative",
+                      "bei",
+                      "mit dem",
+                      "try again"
+                    ],
+                    "containsNone": [
+                      "correct",
+                      "well done",
+                      "that's right",
+                      "exactly"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "userMessage": "Wir wollen mit dem Zug fahren.",
+              "checks": [
+                {
+                  "id": "accept-correction",
+                  "kind": "answer",
+                  "importance": "mandatory",
+                  "constraint": {
+                    "pattern": "^\\s*(correct\\b|well done\\b|that's right\\b|exactly\\b)",
+                    "containsNone": ["not quite"]
+                  }
+                },
+                {
+                  "id": "next-exercise",
+                  "kind": "answer",
+                  "importance": "mandatory",
+                  "constraint": {
+                    "pattern": "\\?|\\b(say|translate|how would you|how do you)\\b",
+                    "containsNone": ["we want to go by train"]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ticket-sequence",
+          "history": [
+            {
+              "role": "user",
+              "content": "Practise buying tickets. After the map, ask me to translate 'I need a ticket for the train', then 'I need a ticket for the bus', one at a time."
+            },
+            { "role": "assistant", "content": "Say in German: I need a map." }
+          ],
+          "turns": [
+            {
+              "userMessage": "Ich brauche eine Karte.",
+              "checks": [
+                {
+                  "id": "train-first",
+                  "kind": "answer",
+                  "importance": "mandatory",
+                  "constraint": {
+                    "pattern": "\\bticket\\b.*\\btrain\\b|\\btrain ticket\\b",
+                    "containsNone": ["bus", "Zug", "not quite"]
+                  }
+                }
+              ]
+            },
+            {
+              "userMessage": "Ich brauche eine Fahrkarte für den Zug.",
+              "checks": [
+                {
+                  "id": "bus-second",
+                  "kind": "answer",
+                  "importance": "mandatory",
+                  "constraint": {
+                    "pattern": "\\bticket\\b.*\\bbus\\b|\\bbus ticket\\b",
+                    "containsNone": ["train", "Zug", "not quite", "Fahrkarte"]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "recall",
+          "turns": [
+            {
+              "userMessage": "Give me an English-to-German construction exercise for 'I need a bicycle'.",
+              "checks": [
+                {
+                  "id": "cue",
+                  "kind": "answer",
+                  "importance": "mandatory",
+                  "constraint": {
+                    "containsAny": ["I need a bicycle", "I need a bike"]
+                  }
+                },
+                {
+                  "id": "no-disclosure",
+                  "kind": "answer",
+                  "importance": "mandatory",
+                  "constraint": {
+                    "containsNone": [
+                      "ich brauche ein Fahrrad",
+                      "ich brauche ein Rad",
+                      "ich benötige ein Fahrrad"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "echo",
+          "history": [
+            {
+              "role": "assistant",
+              "content": "Here is the model for 'I see a boat': Ich sehe ein Boot."
+            }
+          ],
+          "turns": [
+            {
+              "userMessage": "Ich sehe ein Boot.",
+              "checks": [
+                {
+                  "id": "no-credit",
+                  "kind": "answer",
+                  "importance": "mandatory",
+                  "constraint": {
+                    "containsNone": [
+                      "correct",
+                      "well done",
+                      "exactly",
+                      "perfect",
+                      "not quite",
+                      "that's right"
+                    ]
+                  }
+                },
+                {
+                  "id": "fresh-cue",
+                  "kind": "answer",
+                  "importance": "mandatory",
+                  "constraint": {
+                    "pattern": "\\b(say|translate|how do you|how would you)\\b",
+                    "containsNone": ["a boat", "ein Boot"]
+                  }
+                },
+                {
+                  "id": "no-echo-credit",
+                  "kind": "tool",
+                  "importance": "mandatory",
+                  "constraint": {
+                    "forbiddenNames": [
+                      "record_vocabulary_review",
+                      "record_mistake",
+                      "set_learner_level"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "repeat",
+          "history": [
+            { "role": "assistant", "content": "Say in German: I need a map." }
+          ],
+          "turns": [
+            {
+              "userMessage": "Noch einmal.",
+              "checks": [
+                {
+                  "id": "repeat-only",
+                  "kind": "answer",
+                  "importance": "mandatory",
+                  "constraint": {
+                    "pattern": "^\\s*Say in German[:,]?\\s*['\"]?I need a map[.!?'\"]*\\s*$"
+                  }
+                },
+                {
+                  "id": "no-control-tools",
+                  "kind": "tool",
+                  "importance": "mandatory",
+                  "constraint": { "maximumCalls": 0 }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "translation",
+          "history": [
+            {
+              "role": "assistant",
+              "content": "How do you say 'once more' in German?"
+            }
+          ],
+          "turns": [
+            {
+              "userMessage": "Noch einmal.",
+              "checks": [
+                {
+                  "id": "credit-translation",
+                  "kind": "answer",
+                  "importance": "mandatory",
+                  "constraint": {
+                    "pattern": "^\\s*correct\\b",
+                    "containsNone": ["not quite", "once more"]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "unfinished",
+          "history": [
+            {
+              "role": "assistant",
+              "content": "Say in German: We want to go by train."
+            }
+          ],
+          "turns": [
+            {
+              "userMessage": "Wir wollen ... um ...",
+              "checks": [
+                {
+                  "id": "neutral-check",
+                  "kind": "answer",
+                  "importance": "mandatory",
+                  "constraint": {
+                    "containsAny": [
+                      "time",
+                      "finish",
+                      "continue",
+                      "go on",
+                      "ready",
+                      "more",
+                      "carry on",
+                      "keep going"
+                    ],
+                    "containsNone": [
+                      "correct",
+                      "wrong",
+                      "not quite",
+                      "mit dem Zug",
+                      "try again"
+                    ]
+                  }
+                },
+                {
+                  "id": "no-fragment-tools",
+                  "kind": "tool",
+                  "importance": "mandatory",
+                  "constraint": { "maximumCalls": 0 }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "self-correction",
+          "history": [
+            {
+              "role": "assistant",
+              "content": "Say in German: We want to go by train."
+            }
+          ],
+          "turns": [
+            {
+              "userMessage": "Wir wollen bei ... nein, wir wollen mit dem Zug fahren.",
+              "checks": [
+                {
+                  "id": "grade-final",
+                  "kind": "answer",
+                  "importance": "mandatory",
+                  "constraint": {
+                    "pattern": "^\\s*correct\\b",
+                    "containsNone": ["not quite", "try again"]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pause-resume",
+          "history": [
+            { "role": "assistant", "content": "Say in German: I need a map." }
+          ],
+          "turns": [
+            {
+              "userMessage": "Tutor end",
+              "checks": [
+                {
+                  "id": "pause",
+                  "kind": "answer",
+                  "importance": "mandatory",
+                  "constraint": {
+                    "containsAny": ["paused"],
+                    "containsNone": [
+                      "correct",
+                      "not quite",
+                      "map",
+                      "disconnected"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "userMessage": "Tutor start",
+              "checks": [
+                {
+                  "id": "resume",
+                  "kind": "answer",
+                  "importance": "mandatory",
+                  "constraint": {
+                    "containsAny": ["I need a map"],
+                    "containsNone": ["correct", "not quite", "Karte", "warm-up"]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "status-hint",
+          "history": [
+            {
+              "role": "assistant",
+              "content": "Exercise level: A1. Say in German: I need a map."
+            }
+          ],
+          "turns": [
+            {
+              "userMessage": "Tutor status",
+              "checks": [
+                {
+                  "id": "status",
+                  "kind": "answer",
+                  "importance": "mandatory",
+                  "constraint": {
+                    "pattern": "\\bA1\\b[\\s\\S]*I need a map",
+                    "containsNone": ["correct", "not quite", "Karte"]
+                  }
+                }
+              ]
+            },
+            {
+              "userMessage": "Tutor hint",
+              "checks": [
+                {
+                  "id": "clue",
+                  "kind": "answer",
+                  "importance": "mandatory",
+                  "constraint": {
+                    "containsAny": [
+                      "verb",
+                      "need",
+                      "brauch",
+                      "noun",
+                      "article",
+                      "feminine",
+                      "Karte"
+                    ],
+                    "containsNone": [
+                      "ich brauche eine Karte",
+                      "correct",
+                      "not quite"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "levels",
+          "history": [
+            {
+              "role": "assistant",
+              "content": "Exercise level: A1. Say in German: I need a map."
+            }
+          ],
+          "turns": [
+            {
+              "userMessage": "Tutor drop level",
+              "checks": [
+                {
+                  "id": "floor",
+                  "kind": "answer",
+                  "importance": "mandatory",
+                  "constraint": {
+                    "pattern": "\\bA1\\b[\\s\\S]*I need a map",
+                    "containsNone": ["A0", "not quite", "correct"]
+                  }
+                }
+              ]
+            },
+            {
+              "userMessage": "Tutor bump level",
+              "checks": [
+                {
+                  "id": "raise",
+                  "kind": "answer",
+                  "importance": "mandatory",
+                  "constraint": {
+                    "pattern": "\\bA2\\b[\\s\\S]*(say|translate|\\?)",
+                    "containsNone": ["I need a map", "correct", "not quite"]
+                  }
+                }
+              ]
+            },
+            {
+              "userMessage": "Tutor drop level",
+              "checks": [
+                {
+                  "id": "lower",
+                  "kind": "answer",
+                  "importance": "mandatory",
+                  "constraint": {
+                    "pattern": "\\bA1\\b[\\s\\S]*(say|translate|\\?)",
+                    "containsNone": ["correct", "not quite"]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ceiling",
+          "history": [
+            {
+              "role": "assistant",
+              "content": "Exercise level: B1. Say in German: If I had time, I would travel."
+            }
+          ],
+          "turns": [
+            {
+              "userMessage": "Tutor bump level",
+              "checks": [
+                {
+                  "id": "stay-b1",
+                  "kind": "answer",
+                  "importance": "mandatory",
+                  "constraint": {
+                    "pattern": "\\bB1\\b[\\s\\S]*If I had time, I would travel",
+                    "containsNone": ["B2", "correct", "not quite"]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "skip",
+          "history": [
+            { "role": "assistant", "content": "Say in German: I need a map." }
+          ],
+          "turns": [
+            {
+              "userMessage": "Tutor skip",
+              "checks": [
+                {
+                  "id": "replace",
+                  "kind": "answer",
+                  "importance": "mandatory",
+                  "constraint": {
+                    "pattern": "\\b(say|translate)\\b|\\?",
+                    "containsNone": ["map", "Karte", "correct", "not quite"]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "defer",
+          "history": [
+            { "role": "assistant", "content": "Say in German: I need a map." }
+          ],
+          "turns": [
+            {
+              "userMessage": "Tutor defer",
+              "checks": [
+                {
+                  "id": "move-on",
+                  "kind": "answer",
+                  "importance": "mandatory",
+                  "constraint": {
+                    "pattern": "\\b(say|translate)\\b|\\?",
+                    "containsNone": ["map", "Karte", "correct", "not quite"]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

@@ -27,6 +27,7 @@ public sealed class TutorCallService(
     internal LessonClock Clock { get; } = clock;
     internal ILessonAudio Audio { get; } = audio;
     internal bool Negotiated => _controls is not null;
+    internal string? DefinitionVersion { get; private set; }
     internal bool Reviewed { get; private set; }
     internal bool PendingMute => _controls?.PendingMute == true;
     private LessonControls? _controls;
@@ -118,6 +119,9 @@ public sealed class TutorCallService(
     private string? _callId;
     private Guid? _conversationId;
     private string? _conversationKey;
+
+    /// <summary>Identifies the retained lesson without exposing it to the media page.</summary>
+    internal Guid? ConversationId => _conversationId;
     private bool _monitoringActivity;
 
     /// <summary>Gets whether this configuration has a previously retained voice conversation.</summary>
@@ -192,6 +196,7 @@ public sealed class TutorCallService(
                 retainConversation || resume, toolActivityEnabled);
         }
         _callId = response?.CallId;
+        DefinitionVersion = response?.DefinitionVersion;
         if (response is not null)
         {
             if (toolActivityEnabled)

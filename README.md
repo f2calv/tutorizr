@@ -79,8 +79,9 @@ MAUI Controls dependency is held at `11.0.10`; Microsoft Extensions dependencies
 
 The voice client needs a runtime that brokers realtime calls and a public client registration, as
 described in the [authentication guide](docs/authentication.md#voice-client-sign-in). Release builds
-use the published `CasCap.AgentRuntime.Client` `1.9.0`; Debug builds use an adjacent Agentizr checkout.
-This pin includes agent discovery, login-owned tool context and optional tool-activity contracts.
+use the published `CasCap.AgentRuntime.Client` `1.9.4`; Debug builds use an adjacent Agentizr checkout.
+This pin includes agent discovery, login-owned tool context, optional tool activity and the
+negotiated definition revision used for local feedback.
 
 - **Windows:** set the settings in user secrets, or use the [Debug-only local JSON overlay](docs/authentication.md#client-configuration),
   then start the `Windows Machine` profile.
@@ -133,8 +134,8 @@ recovery, screen changes and explicit resumption.
 
 | Layer | Tied to a particular language? | Where it is defined |
 | --- | --- | --- |
-| Teaching behaviour, persona and curriculum | Yes, per tutor | The tutor's Agentizr agent definition, published with [`IAgentDefinitionAdminClient`](https://github.com/f2calv/agentizr/blob/1.9.0/src/CasCap.AgentRuntime.Client/Abstractions/IAgentDefinitionAdminClient.cs) |
-| Conversation turns and sessions | No | [`IAgentRuntimeClient`](https://github.com/f2calv/agentizr/blob/1.9.0/src/CasCap.AgentRuntime.Client/Abstractions/IAgentRuntimeClient.cs), called by the [Comms responder](https://github.com/f2calv/signalizr/blob/1.3.2/src/CasCap.Comms/Abstractions/ICommsResponder.cs) |
+| Teaching behaviour, persona and curriculum | Yes, per tutor | The tutor's Agentizr agent definition, published with [`IAgentDefinitionAdminClient`](https://github.com/f2calv/agentizr/blob/1.9.4/src/CasCap.AgentRuntime.Client/Abstractions/IAgentDefinitionAdminClient.cs) |
+| Conversation turns and sessions | No | [`IAgentRuntimeClient`](https://github.com/f2calv/agentizr/blob/1.9.4/src/CasCap.AgentRuntime.Client/Abstractions/IAgentRuntimeClient.cs), called by the [Comms responder](https://github.com/f2calv/signalizr/blob/1.3.2/src/CasCap.Comms/Abstractions/ICommsResponder.cs) |
 | Chat, voice notes and live voice | No | Signal through [signalizr](https://github.com/f2calv/signalizr); speech through [`IVoiceTranscriptionService`](https://github.com/f2calv/CasCap.Api.Voice/blob/0.3.1/src/CasCap.Api.Voice/Abstractions/IVoiceTranscriptionService.cs) and [`IVoiceSynthesisService`](https://github.com/f2calv/CasCap.Api.Voice/blob/0.3.1/src/CasCap.Api.Voice/Abstractions/IVoiceSynthesisService.cs); the live voice client |
 | Learner-progress tools | No; designed for language learning | [`TutorMcpQueryService`](src/CasCap.App.Server/Services/TutorMcpQueryService.cs) over [`ILearnerStore`](src/CasCap.App.Server/Abstractions/ILearnerStore.cs): CEFR levels, spaced-repetition terms and mistakes |
 
@@ -158,7 +159,16 @@ The separate communications pipeline can disclose content to the operator's moni
 `MonitorContentEnabled` or `EchoTranscriptToDebugChat` is enabled; both default to `false`.
 
 The live voice client streams microphone audio to Azure OpenAI only while a session is active and
-shows transcripts transiently. It neither logs nor stores audio or transcripts on the device.
+shows transcripts transiently. **Replay** plays the original received tutor clip, not new speech.
+Up to ten clips (16 MiB total) stay in memory. Resume the same retained lesson to replay
+earlier clips. Starting a new lesson, clearing messages or closing the app discards them.
+For calls without retention, End discards them immediately. A bar beside the
+play icon marks an interrupted clip. Tap the blue stop icon to end replay early.
+The app does not save audio or transcripts to disk.
+Thumbs up/down saves only the rating, reply ID and tutor revision on this device for 30 days.
+The selected thumb turns green or red after a successful save.
+Rating requires a runtime and client that report the call's revision. See the
+[voice client details](docs/architecture.md) for limits and cleanup.
 The Tutor page distinguishes learner and tutor messages, shows concise connection progress and an
 elapsed timer from audio connection until hang-up (including reconnecting time). Use **Copy** on a
 message or **Copy conversation** in the page menu to copy visible text without speaker prefixes.
