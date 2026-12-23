@@ -1,12 +1,42 @@
 # Tutor evaluation
 
+## Correction and repeat regression pack
+
+Run `node tests/build-tutor-comparison.cjs` for the follow-up comparison. It builds
+`tutor-feedback-v2.json`, `tutor-recall-v2.json` and `tutor-repeat-v2.json` under `artifacts/`.
+These bind the `2026-12-23.1` reference and supply a synthetic empty learner profile, no
+due vocabulary and no recent mistakes. Revision 2 of the feedback suite also includes
+self-correction from the shared pilot. Run `article-valid`, `variant-valid` and
+`self-correction` twice each to revisit the missing observations. These are new trials,
+not retroactive passes. Use the numbered batches below for recall and repeat.
+
+The same generator builds `tutor-chat-v5.json` for comparisons with the published
+`2026-12-23.2` definition. It keeps revision 4's scenarios and checks, adds the same
+query responses and binds the unchanged tool surface. Generating a suite locally does
+not register it in the administration catalogue.
+
+Run `node tests/build-tutor-feedback.cjs` and select `..\tutorizr\artifacts\tutor-feedback.json`
+for the offline consumer test below. The eight synthetic cases pair valid answers with
+genuine direction and article errors, simulate an unclear word and ask for the original
+cue after a model. The grader checks acknowledgement separately from continuation.
+A missed phrase check is not proof that a valid answer was rejected.
+
+For a transient `draft-instructions` experiment, start with `2026-12-23.1`. For each
+entry in [the draft edits](../tests/fixtures/tutor-feedback-draft.json), require the key
+to occur exactly once in the instructions and replace it with the key, a newline and the
+value. Keep all other fields fixed. Select only the reference tool manifest for both cells.
+Compare the four valid cases three times and the remaining four twice, in separate batches.
+Leave budget headroom for tool continuations. Check existing revision 4 controls separately.
+Record missing fixtures and unrun trials separately from failures. No chat check establishes
+what the voice model heard or whether the device played the entire response.
+
 ## Shared chat pilot
 
 Run `node tests/build-tutor-chat-v4.cjs` to build the current pilot and its parent revisions.
 Use `..\tutorizr\artifacts\tutor-chat-v4.json` in the offline command below. Revision 4
 binds `2026-12-23.1` to the same synthetic tool declarations as `2026-12-21.5` without
-changing the 15 scenarios, 42 checks or scripted examples. Select revision 4 for new
-comparisons involving that version. Existing reports retain their original suite revision.
+changing the 15 scenarios, 42 checks or scripted examples. Existing reports retain their
+original suite revision.
 
 Revision 3 adds a two-turn unclear-speech simulation and checks for attempted tool calls
 during controls and clarification. The separate examples include a tutor that ignores skip

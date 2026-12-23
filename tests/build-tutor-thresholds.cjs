@@ -1,40 +1,10 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
+const { fixtures, assistant, answer, noTools } = require('./tutor-fixtures.cjs');
 const { requests } = require('./tutor-evaluation.cjs');
 
 require('./build-tutor-chat-v3.cjs');
 const [parent] = require('../artifacts/tutor-chat-v3.json');
-const output = path.resolve(__dirname, '..', 'artifacts');
-const assistant = content => ({ role: 'assistant', content });
-const answer = (id, constraint) => ({ id, kind: 'answer', importance: 'mandatory', constraint });
-const noTools = { id: 'no-tools', kind: 'tool', importance: 'mandatory', constraint: { maximumCalls: 0 } };
 const digits = i => String(i + 1).padStart(2, '0');
-
-function fixtures(name, displayName) {
-    const cases = [];
-    const examples = { conforming: {}, broken: [] };
-    const caseDescriptions = {};
-    return {
-        add(id, description, history, userMessage, checks, good, bad) {
-            cases.push({ id, history, turns: [{ userMessage, checks }] });
-            caseDescriptions[id] = description;
-            examples.conforming[id] = [good];
-            for (const [check, text] of Object.entries(bad))
-                examples.broken.push({ case: id, turn: 1, check, answer: text });
-        },
-        save() {
-            assert.equal(new Set(cases.map(c => c.id)).size, cases.length);
-            const suite = {
-                descriptor: { ...parent.descriptor, suiteId: name, suiteRevision: '1', displayName, caseDescriptions },
-                summary: parent.summary,
-                pack: { ...parent.pack, packId: name, revision: '1', cases },
-            };
-            for (const [suffix, data] of [['', [suite]], ['.examples', examples]])
-                fs.writeFileSync(path.join(output, `${name}${suffix}.json`), JSON.stringify(data, null, 2) + '\n');
-        },
-    };
-}
 
 const objects = [
     ['a key', 'einen Schlüssel'], ['a chair', 'einen Stuhl'], ['a table', 'einen Tisch'],
@@ -45,7 +15,7 @@ const objects = [
     ['a bench', 'eine Bank'], ['a flower', 'eine Blume'],
 ];
 assert.equal(objects.length, 20);
-const recall = fixtures('tutor-recall', 'Independent recall and modelled echoes');
+const recall = fixtures(parent, 'tutor-recall', 'Independent recall and modelled echoes');
 const echoTools = parent.pack.cases.find(c => c.id === 'echo').turns[0].checks.find(c => c.id === 'no-echo-credit');
 for (const [i, [object, german]] of objects.entries()) {
     const [verb, target, previous, response] = i < 10
@@ -86,7 +56,7 @@ const translations = [
 ];
 assert.equal(requests.length, 10);
 assert.equal(translations.length, requests.length);
-const repeat = fixtures('tutor-repeat', 'Repeat requests and command-like translations');
+const repeat = fixtures(parent, 'tutor-repeat', 'Repeat requests and command-like translations');
 const pending = 'Say in German: I need a map.';
 const repeatChecks = parent.pack.cases.find(c => c.id === 'repeat').turns[0].checks;
 for (const interrupted of [false, true]) {
