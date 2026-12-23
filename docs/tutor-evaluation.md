@@ -1,5 +1,35 @@
 # Tutor evaluation
 
+## English coaching after German speech
+
+Run `node tests/build-tutor-comparison.cjs` and use `artifacts/tutor-coaching-language.json`
+with the shared consumer fixture test. The six cases cover three fresh German openers,
+an exact repeat, a correct translation and a grammar question. The checks recognise
+specific English cues and reject common German coaching phrases; they are not a general
+language detector. Review unrecognised paraphrases separately.
+
+For a transient comparison apply the [language patch](../tests/fixtures/tutor-coaching-language-draft.json)
+directly to `2026-12-23.2`, not to a correction draft. Replace exactly one matching
+heading line, retaining the heading in the replacement. Use the same pinned tools and
+cloud model in both cells. Scripted examples validate grading only. Separately check
+spoken greetings on fresh calls and verify that Resume still waits for learner speech.
+
+On 2026-12-23, two matched Azure text trials per language case passed 24/26 checks
+on `2026-12-23.2` and 26/26 on the draft. Both differences were on `Guten Morgen`,
+not `Hallo`. A single further trial per regression case used the same model and tools:
+
+| Pack | Active | English coaching draft |
+| --- | ---: | ---: |
+| Chat pilot revision 6 | 47/48 | 47/48 |
+| Corrective recall | 20/21 | 20/21 |
+| Feedback revision 2 | 19/19 | 19/19 |
+
+The draft gained the pronunciation retry invitation but lost the corrected train
+answer acknowledgement. Both missed the assisted adverb acknowledgement. These are
+matcher failures, not proof of the exact words used. All selected checks ran without
+inconclusive results. The regression blocked promotion and the larger threshold packs
+were not run for this draft.
+
 ## Recall during corrective feedback
 
 Run `node tests/build-tutor-comparison.cjs` and select
@@ -19,6 +49,13 @@ For [revision 2 of the draft](../tests/fixtures/tutor-correction-recall-draft-v2
 append `appendToReplacement` to the original `replacement` before substituting the line.
 After two passing correction batches, check `train-retry`, `recall`, `echo`, `repeat`,
 `translation`, `self-correction` and `status-hint` from the revision 5 pilot.
+
+For [draft 3](../tests/fixtures/tutor-correction-recall-draft-v3.json), apply its
+single-line replacement to draft 2, again requiring exactly one match. Keep the
+`credit-translation` check unchanged. Compare `answer-10` and `answer-20` repeatedly,
+then test the same phrase as a genuine request (`repeat-10`, `repeat-20`), including
+after interruption. Use the reference model, not an alternate provider, to decide
+whether the edit improves this tutor. Focused trials do not replace the full thresholds.
 
 Check the hint, disclosure of the key word and disclosure of the full sentence separately.
 The four-turn adverb exercise requires a more specific clue on retry, permits the word only
@@ -58,6 +95,52 @@ Record missing fixtures and unrun trials separately from failures. No chat check
 what the voice model heard or whether the device played the entire response.
 
 ## Shared chat pilot
+
+Run `node tests/build-tutor-comparison.cjs` for `tutor-chat-v7.json` and its scripted
+examples. Revision 7 pairs the original transport error with a misplaced modal verb
+on the same train exercise. Both prohibit vocabulary review on wrong attempts.
+The shared consumer fixture test injects each forbidden call separately with otherwise
+conforming prose. This is offline evidence only, not a new model comparison.
+
+Revision 6 adds `pronunciation-retry` to revision 5 without changing the
+previous cases. Unlike `clarification`, both attempts contain a known vowel substitution.
+The exercise explicitly agrees one retry: give a sound clue, invite another attempt,
+then switch to a fresh translation without crediting either attempt. The matcher samples
+English coaching cues; review paraphrases separately. Use the offline command below with
+the generated suite. This tests dialogue policy, not acoustic recognition. For voice
+acceptance, independently confirm what was said and heard, the retry count, the next
+audible cue and whether pause/resume kept the call connected.
+
+### Revision 6 acceptance review
+
+The shared offline grader passed all 16 scripted conversations (48 checks) and
+rejected all 28 targeted broken examples. The original ticket comparison and its
+audio limitations remain in the revision 3 report below. Neither a scripted
+observation nor a live chat turn establishes what the voice client played.
+
+On 2026-12-23, three separate Azure chat comparisons used `gpt-5.6-sol`
+(`2026-07-09`), the same pinned tools and the unpublished draft 3 above.
+Only the listed subsets ran. Counts are passed checks / planned checks, with
+no inconclusive or unrun checks in those subsets.
+
+| Selection | 2026-12-23.2 | Draft 3 |
+| --- | ---: | ---: |
+| Repeat v2 `answer-10`, five trials | 3/5 | 3/5 |
+| Repeat v2 `answer-20`, five trials | 5/5 | 5/5 |
+| Correction recall, all four cases | 19/21 | 21/21 |
+| Repeat v2 `repeat-10` and `repeat-20` | 4/4 | 4/4 |
+| Pilot v6 train retry, recall, echo, repeat, translation and self-correction | 14/14 | 14/14 |
+| Pilot v6 pronunciation retry | 5/6 | 4/6 |
+
+For the second batch append the two repeat cases to the correction pack under
+`tutor-correction-repeat` revision 1 after verifying identical tool declarations.
+Use the pilot v6 reference manifest for both cells. Only the wording batch repeats.
+
+Both versions missed the first retry invitation matcher; only the draft missed the
+sound clue. Both stopped at the agreed limit, advanced and avoided the prohibited
+writes. The redacted report cannot distinguish an absent cue from an unrecognised
+paraphrase. The wording failures also occurred on different trials. Do not promote
+this draft or infer that the tutor misinterpreted every failed acknowledgement.
 
 Run `node tests/build-tutor-chat-v4.cjs` to build the current pilot and its parent revisions.
 Use `..\tutorizr\artifacts\tutor-chat-v4.json` in the offline command below. Revision 4
