@@ -96,4 +96,4 @@ if (require.main === module) {
     }
 }
 
-module.exports = { evaluate, template };
+module.exports = { evaluate, requests, template };

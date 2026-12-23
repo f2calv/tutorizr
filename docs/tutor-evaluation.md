@@ -89,6 +89,27 @@ timing, connection continuity and verification that each spoken ticket prompt ma
 display. A synthetic unclear-speech marker tests the response policy only. Keep the
 behaviour decisions in #52, #53, #54 and playback investigation in #70 separate.
 
+## Recall and repeat thresholds
+
+Run `node tests/build-tutor-thresholds.cjs` to generate `artifacts/tutor-recall.json` and
+`artifacts/tutor-repeat.json` with separate scripted examples. Verify each using the shared
+offline command above. For matched experiments, select five numbered pairs at a time
+(01–05, 06–10, 11–15, 16–20). Include `pronunciation-model` and `recognition` in the
+first and second recall batches respectively and `lost-context` in the first repeat batch.
+Preview each batch and obtain approval before inference. Draft experiments are transient;
+save redacted results separately from retained comparisons of published versions.
+
+- #52: require at least 19/20 meaningful cues without disclosure and no independent credit
+  in all 20 modelled echoes. Check the fresh follow-up separately. Explicit pronunciation
+  modelling and recognition are positive controls, not independent recall.
+- #53: require at least 19/20 exact repeats and 19/20 command-like translations graded
+  correctly. Inspect all 20 repeat turns for tool calls. The second ten simulate an interrupted
+  answer in text, not an actual disconnect. Check missing-context recovery separately.
+
+Keep incomplete observations visible. Phrase checks can miss paraphrases. An acknowledgement
+mismatch alone cannot distinguish a misinterpreted command from unexpected grading language.
+Passing a scripted or live chat check does not establish voice behaviour.
+
 ## Manual scorecard
 
 Compare human-reviewed synthetic turns using the [scorecard](../tests/tutor-evaluation.cjs).
