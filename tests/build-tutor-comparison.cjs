@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const buildCorrectionRecall = require('./tutor-correction-recall.cjs');
 
 require('./build-tutor-thresholds.cjs');
 require('./build-tutor-feedback.cjs');
@@ -32,17 +33,20 @@ for (const name of ['tutor-feedback', 'tutor-recall', 'tutor-repeat']) {
         examples.broken.push(...pilotExamples.broken.filter(item => item.case === id));
     }
 
-    // The published draft changes only the instructions. Keep the pilot's existing checks intact.
-    pilot.descriptor.suiteRevision = pilot.pack.revision = '5';
-    pilot.pack.toolSurfaces['2026-12-23.2'] = pilot.pack.toolSurfaces[version];
-    for (const item of pilot.pack.cases)
-        for (const turn of item.turns)
-            turn.toolResponses = { ...responses, ...turn.toolResponses };
-    fs.writeFileSync(path.join(output, 'tutor-chat-v5.json'), JSON.stringify([pilot], null, 2) + '\n');
-    fs.copyFileSync(path.join(output, 'tutor-chat-v4.examples.json'), path.join(output, 'tutor-chat-v5.examples.json'));
     for (const item of pack.cases)
         for (const turn of item.turns)
             turn.toolResponses = { ...responses, ...turn.toolResponses };
     for (const [suffix, data] of [['', [suite]], ['.examples', examples]])
         fs.writeFileSync(path.join(output, `${name}-v2${suffix}.json`), JSON.stringify(data, null, 2) + '\n');
 }
+
+// The published draft changes only the instructions. Keep the pilot's existing checks intact.
+pilot.descriptor.suiteRevision = pilot.pack.revision = '5';
+pilot.pack.toolSurfaces['2026-12-23.2'] = pilot.pack.toolSurfaces[version];
+for (const item of pilot.pack.cases)
+    for (const turn of item.turns)
+        turn.toolResponses = { ...responses, ...turn.toolResponses };
+fs.writeFileSync(path.join(output, 'tutor-chat-v5.json'), JSON.stringify([pilot], null, 2) + '\n');
+fs.copyFileSync(path.join(output, 'tutor-chat-v4.examples.json'), path.join(output, 'tutor-chat-v5.examples.json'));
+
+buildCorrectionRecall(pilot, responses);

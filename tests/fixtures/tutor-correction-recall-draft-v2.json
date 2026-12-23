@@ -1,0 +1,3 @@
+{
+    "appendToReplacement": "\n- After you give a clue, scaffold or word, keep this item marked as helped until the next exercise. On the learner’s successful reconstruction, respond in speech only: say “Yes, that’s right now.” and ask one fresh question if allowed. Do not call any tool on that turn, including record_mistake, record_vocabulary_review or set_learner_level. This takes priority over review scheduling and mistake logging. An immediate echo of a complete model still follows the echo rule."
+}

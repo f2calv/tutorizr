@@ -7,17 +7,22 @@ const assistant = content => ({ role: 'assistant', content });
 const answer = (id, constraint) => ({ id, kind: 'answer', importance: 'mandatory', constraint });
 const noTools = { id: 'no-tools', kind: 'tool', importance: 'mandatory', constraint: { maximumCalls: 0 } };
 
-function fixtures(parent, name, displayName) {
+function fixtures(parent, name, displayName, toolResponses) {
     const cases = [];
     const examples = { conforming: {}, broken: [] };
     const caseDescriptions = {};
     return {
         add(id, description, history, userMessage, checks, good, bad) {
-            cases.push({ id, history, turns: [{ userMessage, checks }] });
+            this.addTurns(id, description, history, [{ userMessage, checks, good, bad }]);
+        },
+        addTurns(id, description, history, steps) {
+            const turns = steps.map(({ userMessage, checks }) => ({ userMessage, checks, toolResponses }));
+            cases.push({ id, history, turns });
             caseDescriptions[id] = description;
-            examples.conforming[id] = [good];
-            for (const [check, text] of Object.entries(bad))
-                examples.broken.push({ case: id, turn: 1, check, answer: text });
+            examples.conforming[id] = steps.map(step => step.good);
+            for (const [index, step] of steps.entries())
+                for (const [check, text] of Object.entries(step.bad))
+                    examples.broken.push({ case: id, turn: index + 1, check, answer: text });
         },
         save() {
             assert.equal(new Set(cases.map(c => c.id)).size, cases.length);

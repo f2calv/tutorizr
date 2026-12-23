@@ -1,5 +1,32 @@
 # Tutor evaluation
 
+## Recall during corrective feedback
+
+Run `node tests/build-tutor-comparison.cjs` and select
+`..\tutorizr\artifacts\tutor-correction-recall.json` in the offline command below.
+This separate [#52](https://github.com/f2calv/tutorizr/issues/52) suite targets feedback
+after an incorrect attempt, not just the initial prompt. Compare `2026-12-23.2` with a
+draft using the same cases and tool declarations.
+
+To reproduce the [recall draft](../tests/fixtures/tutor-correction-recall-draft.json),
+split the reference instructions on `\n`. Require exactly one line beginning with
+`replaceLineStartingWith`, replace that whole line with `replacement` and rejoin with
+`\n`. Use the `draft-instructions` factor without publishing. Run the four cases twice
+in separate batches, allowing for tool continuations. Check for forbidden tool attempts
+after assisted reconstruction even if the spoken acknowledgement check passes.
+
+For [revision 2 of the draft](../tests/fixtures/tutor-correction-recall-draft-v2.json),
+append `appendToReplacement` to the original `replacement` before substituting the line.
+After two passing correction batches, check `train-retry`, `recall`, `echo`, `repeat`,
+`translation`, `self-correction` and `status-hint` from the revision 5 pilot.
+
+Check the hint, disclosure of the key word and disclosure of the full sentence separately.
+The four-turn adverb exercise requires a more specific clue on retry, permits the word only
+when requested, then checks acknowledgement and fresh practice without a review write.
+Article, conjugation and preposition cases isolate first-attempt feedback. The patterns
+cover selected phrasings, not every valid hint or translation. Scripted passes verify the
+grader, not the live tutor or spoken output.
+
 ## Correction and repeat regression pack
 
 Run `node tests/build-tutor-comparison.cjs` for the follow-up comparison. It builds
