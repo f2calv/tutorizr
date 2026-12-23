@@ -1,4 +1,47 @@
-# Offline tutor evaluation
+# Tutor evaluation
+
+## Shared chat pilot
+
+Run `node tests/build-tutor-chat-v2.cjs` from this repository to generate revision 2 and
+its examples in `artifacts/`. Use `..\tutorizr\artifacts\tutor-chat-v2.json` in the command
+below to verify that revision. It starts recall mid-lesson, accepts varied acknowledgement
+wording and includes descriptions for the case picker. The same synthetic tool declarations
+are pinned to six published versions. Recheck compatibility in preview before inference.
+Use the same pack revision and selection for every cell of a comparison.
+
+The [approved-suite input](../tests/fixtures/tutor-chat-v1.json) contains synthetic conversations and
+turn-local checks. The [scripted examples](../tests/fixtures/tutor-chat-v1.examples.json) are separate
+test inputs, never prompts or registration data. To check both from the Agentizr repository
+with the two checkouts alongside each other, after approving offline tests:
+
+```powershell
+$env:AppConfig__KeyVaultName = 'skip'
+$env:CASCAP_EVALUATION_SUITE = (Resolve-Path ..\tutorizr\tests\fixtures\tutor-chat-v1.json).Path
+dotnet test --project src\CasCap.Backend.Tests -c Release --filter-class CasCap.Tests.Unit.ConsumerEvaluationFixtureTests
+```
+
+Require a non-skipped pass. This exercises the shared catalog and grader, not a model.
+For a separately approved comparison, register the suite alongside existing registrations,
+use a priced tool-capable profile and preview both versions under matched conditions.
+The active version occupies the baseline slot and the inactive one the candidate slot.
+Report by version: 2026-12-21.5 is the frozen reference, not a presumed improvement over
+2026-12-21.1. Do not activate a version to change its slot.
+
+Start with `train-retry`, `repeat`, `translation`, `recall`, `echo` and `ticket-sequence`.
+The train error is the transport expression (`mit dem Zug`), not verb placement.
+Separate the diagnosis, unchanged retry, corrected answer and continuation verdicts.
+These text patterns are narrow regression signals, not a general German grammar judge.
+Report ambiguous paraphrases separately. Record a failed setup or absent trial as not run,
+missing observations as inconclusive and unknown costs as unknown.
+
+Both revisions pin the same synthetic tool declarations, not live discovery or learner state.
+An attempted write is not proof of a saved change. Unexpected reads without fixtures can
+make a turn inconclusive. A repeated train prompt instead of bus fails the second text check;
+correct text cannot establish that the bus prompt was heard. Playback association, actual
+pause duration, connection continuity and pronunciation retry limits require voice evidence.
+This one-trial pilot does not establish the separate 20-trial recall and repeat thresholds.
+
+## Manual scorecard
 
 Compare human-reviewed synthetic turns using the [scorecard](../tests/tutor-evaluation.cjs).
 This scores observations, not definition text. It never calls a provider or loads learner data.
