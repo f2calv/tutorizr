@@ -228,6 +228,31 @@ prefix measurements. On Android, its layout parameters are initialized before me
 Individual messages or the currently displayed conversation can be copied explicitly to the system clipboard;
 the app does not log the text or save it to device storage. Clipboard retention and synchronization
 are controlled by the operating system, not the app.
+
+Recent tutor replies can be replayed locally. The media page records only the incoming
+WebRTC audio track between output buffer events, never the microphone. It matches
+clips by response ID within the call, not transcript arrival order. The cache holds at
+most ten clips and 16 MiB of encoded data; a single oversized clip is discarded.
+Interrupted clips have a bar beside the play symbol. Missing audio, unsupported recording
+and eviction leave no play button. Provider event timing can differ from device
+playback: a clip does not prove exactly what was audible. Replay temporarily disables
+microphone transmission, respects manual mute and yields to live output. Clearing
+messages, switching tutors, starting a new lesson or destroying the media page discards
+clips. End stops playback and the microphone. Only resumable lessons keep clips in memory
+across calls. Resume checks the retained conversation identity locally; replay uses the
+current connection for playback and the original call generation plus response ID for
+clip lookup. The limits apply across all calls in the lesson. No audio is uploaded by replay.
+
+Playback and rating icons update in place without replacing transcript rows or triggering
+the scroll-to-latest behaviour for new messages. Thumbs up/down saves only the selected
+reply ID, its call's definition revision and
+the rating in app-private device storage. A later rating replaces the previous one.
+Expired files are removed after 30 days on the next conversation page appearance
+or rating. Clearing the transcript does not delete ratings. Nothing is sent to the
+server or to issue tracking. Without an item ID or a revision supplied at negotiation,
+rating is unavailable; the client does not substitute the currently active revision.
+Debug uses the sibling runtime client; the pinned release client lacks that field.
+
 **Clear messages** clears all transient messages, including hidden ones. It neither interrupts the current
 call nor discards the device's Resume reference or deletes server-retained context.
 

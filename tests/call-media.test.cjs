@@ -9,6 +9,8 @@ const page = fs.readFileSync(path.join(__dirname,
 const script = page.match(/<script>([\s\S]*?)<\/script>/)[1];
 const diagnosticsScript = fs.readFileSync(path.join(__dirname,
     '..', 'src', 'CasCap.App.Maui', 'Resources', 'Raw', 'wwwroot', 'audio-diagnostics.js'), 'utf8');
+const replyScript = fs.readFileSync(path.join(__dirname,
+    '..', 'src', 'CasCap.App.Maui', 'Resources', 'Raw', 'wwwroot', 'reply-audio.js'), 'utf8');
 
 function harness() {
     let now = 0;
@@ -84,6 +86,7 @@ function harness() {
         clearTimeout: id => timers.delete(id),
     });
     vm.runInContext(diagnosticsScript, context);
+    vm.runInContext(replyScript, context);
     vm.runInContext(script, context);
     return {
         context, messages, diagnostics, connections, tracks, remote, handlers, prompts,
@@ -103,6 +106,150 @@ function harness() {
         elapseWithoutTimers(milliseconds) { now += milliseconds; },
     };
 }
+
+async function replayHarness(retain = false) {
+    const h = harness();
+    const tutor = Object.assign(new EventTarget(), { kind: 'audio' });
+    const played = [];
+    const recorders = [];
+    const urls = new Map();
+    Object.assign(h.context, {
+        Blob,
+        URL: {
+            createObjectURL(blob) { const url = `clip-${played.length}`; urls.set(url, blob); return url; },
+            revokeObjectURL(url) { urls.delete(url); },
+        },
+        Audio: class {
+            async play() { played.push(this); this.data = urls.get(this.src); }
+            pause() { this.paused = true; }
+            removeAttribute() {}
+        },
+        MediaStream: class {
+            constructor(tracks) { assert.deepEqual(Array.from(tracks), [tutor]); }
+        },
+        MediaRecorder: class {
+            constructor() { recorders.push(this); }
+            start() { this.state = 'recording'; }
+            stop() { this.state = 'inactive'; queueMicrotask(() => this.onstop()); }
+        },
+    });
+    async function connect(call, resume) {
+        await h.context.createOffer(call, resume, retain);
+        h.connections.at(-1).ontrack({ track: tutor, streams: [{}] });
+        await h.context.acceptAnswer('answer', call);
+        h.state('connected');
+    }
+    await connect(5, false);
+    function buffer(action, id) {
+        h.providerEvent({ type: `output_audio_buffer.${action}`, response_id: id });
+    }
+    async function clip(id, partial = false, bytes = id) {
+        buffer('started', id);
+        recorders.at(-1).ondataavailable({ data: new Blob([bytes]) });
+        buffer(partial ? 'cleared' : 'stopped', id);
+        await Promise.resolve();
+    }
+    return { ...h, buffer, clip, played, urls, recorders, connect };
+}
+
+test('resume keeps original clips distinct even when the provider reuses a response ID', async () => {
+    const h = await replayHarness(true);
+    await h.clip('same:id', true, 'older');
+    await h.context.toggleReplay('same:id', 5);
+    h.context.stopMedia(5);
+    h.context.hangUp(5);
+    assert.equal(h.urls.size, 0);
+    assert.equal(h.tracks[0].stopped, true);
+    await h.connect(7, true);
+    await h.clip('same:id', false, 'newer');
+    assert.equal(await h.context.toggleReplay('same:id', 5), false);
+    assert.equal(await h.context.toggleReplay('same:id', 7, 5), true);
+    assert.equal(await h.played.at(-1).data.text(), 'older');
+    assert.equal(h.messages.at(-1).generation, 7);
+    assert.equal(h.messages.at(-1).origin, 5);
+    assert.equal(h.messages.at(-1).responseId, 'same:id');
+    h.played.at(-1).onended();
+    assert.equal(h.messages.at(-1).status, 'partial');
+    assert.equal(await h.context.toggleReplay('same:id', 7), true);
+    assert.equal(await h.played.at(-1).data.text(), 'newer');
+    h.context.hangUp(7);
+    await h.connect(9, false);
+    assert.equal(await h.context.toggleReplay('same:id', 9, 5), false);
+    assert.equal(await h.context.toggleReplay('same:id', 9, 7), false);
+});
+
+test('clearing between calls removes retained audio and non-retained calls discard on end', async () => {
+    for (const retain of [true, false]) {
+        const h = await replayHarness(retain);
+        await h.clip('old');
+        h.context.hangUp(5);
+        if (retain) {
+            assert.equal(h.context.clearReplies(4), false);
+            assert.equal(h.context.clearReplies(5), true);
+        }
+        else
+            assert.equal(h.messages.at(-1).status, 'unavailable');
+        await h.connect(7, true);
+        assert.equal(await h.context.toggleReplay('old', 7, 5), false);
+    }
+});
+
+test('replay targets original remote bytes, suspends capture and preserves manual mute without a turn', async () => {
+    const h = await replayHarness();
+    await h.clip('first', true);
+    await h.clip('second');
+    h.providerEvent({ type: 'response.output_audio_transcript.done', response_id: 'first', item_id: 'item', transcript: 'text' });
+    assert.equal(h.messages.at(-1).status, 'partial');
+    assert.equal(h.messages.at(-1).replyId, 'item');
+    assert.equal(await h.context.toggleReplay('first', 5), true);
+    assert.equal(await h.played[0].data.text(), 'first');
+    assert.equal(h.tracks[0].enabled, false);
+    await h.context.toggleReplay('second', 5);
+    assert.equal(h.played[0].paused, true);
+    assert.equal(await h.played[1].data.text(), 'second');
+    h.played[1].onended();
+    assert.equal(h.tracks[0].enabled, true);
+    h.context.setMuted(true, 5);
+    await h.context.toggleReplay('first', 5);
+    await h.context.toggleReplay('first', 5);
+    assert.equal(h.tracks[0].enabled, false);
+    assert.equal(h.urls.size, 0);
+    assert.deepEqual(h.connections[0].channel.sent, []);
+});
+
+test('live audio preempts replay, clear rejects late data, and hang-up invalidates clips', async () => {
+    const h = await replayHarness();
+    await h.clip('first');
+    await h.context.toggleReplay('first', 5);
+    h.buffer('started', 'second');
+    assert.equal(h.played[0].paused, true);
+    assert.equal(await h.context.toggleReplay('first', 5), false);
+    h.context.clearReplies(5);
+    h.recorders.at(-1).ondataavailable({ data: new Blob(['late']) });
+    h.buffer('stopped', 'second');
+    await Promise.resolve();
+    assert.equal(await h.context.toggleReplay('second', 5), false);
+    assert.equal(await h.context.toggleReplay('first', 5), false);
+    await h.clip('third');
+    assert.equal(await h.context.toggleReplay('third', 4), false);
+    await h.context.toggleReplay('third', 5);
+    h.context.hangUp(5);
+    assert.equal(h.urls.size, 0);
+    assert.equal(h.played.at(-1).paused, true);
+});
+
+test('reply cache enforces both clip and byte ceilings', async () => {
+    const h = await replayHarness();
+    for (let i = 0; i < 11; i++)
+        await h.clip(String(i));
+    assert.equal(await h.context.toggleReplay('0', 5), false);
+    assert.equal(await h.context.toggleReplay('1', 5), true);
+    await h.clip('large', false, new Uint8Array(16 * 1024 * 1024));
+    assert.equal(await h.context.toggleReplay('10', 5), false);
+    assert.equal(await h.context.toggleReplay('large', 5), true);
+    await h.clip('oversize', false, new Uint8Array(16 * 1024 * 1024 + 1));
+    assert.equal(await h.context.toggleReplay('oversize', 5), false);
+});
 
 test('post-cancellation activity uses the route floor, not provider speech or a notice blackout', async () => {
     const h = harness();

@@ -6,6 +6,7 @@
     <link rel="icon" href="data:,">
     <script src="_framework/hybridwebview.js"></script>
     <script src="audio-diagnostics.js"></script>
+    <script src="reply-audio.js"></script>
     <script>
         // Owns the microphone, WebRTC media and the filtered event channel. The host exchanges SDP with the
         // Agent Runtime; this page never sees tokens, instructions or tool calls.
@@ -24,6 +25,14 @@
         let toneContext = null;
         let quietPrompt = null;
         let playbackId = null;
+        let tutorTrack = null;
+        let resumable = false;
+        const clipKey = (id, origin = callGeneration) => id && `${origin}:${id}`;
+        const replies = createReplyAudio((key, status) => {
+            const separator = key.indexOf(':');
+            notify({ type: 'replay', origin: Number(key.slice(0, separator)),
+                responseId: key.slice(separator + 1), status });
+        }, updateMicrophone);
         const finishedPlayback = new Set();
         let callForeground = true;
         let manuallyMuted = false;
@@ -64,6 +73,8 @@
                     return;
                 const muted = !stream.getAudioTracks().some(track => track.enabled);
                 if (muted) {
+                    if (hearing && replies.playing)
+                        notify({ type: 'microphone', hearing: false });
                     hearing = false;
                     return;
                 }
@@ -118,12 +129,15 @@
                     notify({ type: 'transcript', speaker: 'learner', text: event.transcript ?? '' });
                     break;
                 case 'response.output_audio_transcript.done':
-                    notify({ type: 'transcript', speaker: 'tutor', text: event.transcript ?? '' });
+                    notify({ type: 'transcript', speaker: 'tutor', text: event.transcript ?? '',
+                        replyId: event.item_id, responseId: event.response_id, status: replies.status(clipKey(event.response_id)) });
                     break;
                 case 'output_audio_buffer.started': {
                     const id = event.response_id ?? null;
                     if ((audioPlaying && playbackId === id) || finishedPlayback.has(id))
                         break;
+                    replies.stop();
+                    replies.start(clipKey(id), tutorTrack);
                     playbackId = id;
                     audioPlaying = true;
                     notify({ type: 'state', value: 'speaking' });
@@ -139,6 +153,7 @@
                     }
                     if (!audioPlaying || id !== playbackId)
                         break;
+                    replies.finish(event.type === 'output_audio_buffer.cleared');
                     playbackId = null;
                     audioPlaying = false;
                     if (!finishBackgroundIfDue())
@@ -194,8 +209,11 @@
         }
 
         // Returns the SDP offer, or null when the microphone or peer connection cannot start.
-        async function createOffer(call) {
+        async function createOffer(call, resume = false, retain = false) {
             hangUp();
+            if (!resume || !retain)
+                replies.clear();
+            resumable = retain;
             const generation = mediaGeneration;
             callGeneration = call ?? generation;
             sequence = 0;
@@ -222,6 +240,7 @@
                 connection.ontrack = event => {
                     if (peer === connection) {
                         remote.srcObject = event.streams[0];
+                        tutorTrack = event.track;
                         diagnostics?.track(event.track);
                     }
                 };
@@ -231,6 +250,10 @@
                         return;
                     if (controlled && connection.connectionState !== 'connected')
                         admitted = false;
+                    if (connection.connectionState !== 'connected') {
+                        replies.stop();
+                        replies.finish(true);
+                    }
                     updateMicrophone();
                     diagnostics?.emit('connection-state', { status: connection.connectionState });
                     if (connection.connectionState === 'disconnected') {
@@ -321,6 +344,7 @@
             document.getElementById('remote').muted = !available;
             if (!available) {
                 manuallyMuted = true;
+                replies.stop();
                 toneContext?.close();
                 toneContext = null;
             }
@@ -338,7 +362,7 @@
         }
 
         async function playQuietPrompt(wav, call) {
-            if (call !== callGeneration || quietPrompt || !routeAvailable || manuallyMuted || peer?.connectionState !== 'connected')
+            if (call !== callGeneration || quietPrompt || replies.playing || !routeAvailable || manuallyMuted || peer?.connectionState !== 'connected')
                 return false;
             toneContext ??= new AudioContext();
             const context = toneContext;
@@ -370,6 +394,7 @@
         function playCue(countdown, call) {
             if (call !== callGeneration || !routeAvailable || peer?.connectionState !== 'connected')
                 return false;
+            replies.stop();
             try {
                 toneContext ??= new AudioContext();
                 const context = toneContext;
@@ -401,9 +426,23 @@
             return true;
         }
 
+        function toggleReplay(id, call, origin = call) {
+            if (call !== callGeneration || !callForeground || !routeAvailable || audioPlaying || quietPrompt
+                || peer?.connectionState !== 'connected' || !answerAccepted || (controlled && !admitted))
+                return false;
+            return replies.toggle(clipKey(id, origin));
+        }
+
+        function clearReplies(call) {
+            if (call !== callGeneration)
+                return false;
+            replies.clear();
+            return true;
+        }
+
         function updateMicrophone() {
             const enabled = answerAccepted && (!controlled || admitted) && routeAvailable
-                && peer?.connectionState === 'connected' && callForeground && !manuallyMuted;
+                && peer?.connectionState === 'connected' && callForeground && !manuallyMuted && !replies.playing;
             if (!enabled)
                 stopQuietPrompt(callGeneration);
             microphone?.getAudioTracks().forEach(track => { track.enabled = enabled; });
@@ -424,6 +463,8 @@
             if (foreground && finishBackgroundIfDue())
                 return false;
             callForeground = foreground;
+            if (!foreground)
+                replies.stop();
             updateMicrophone();
             diagnostics?.emit('foreground-state', { foreground });
             if (foreground) {
@@ -442,6 +483,12 @@
                 return false;
             answerAccepted = false;
             admitted = routeAvailable = false;
+            tutorTrack = null;
+            replies.stop();
+            if (resumable)
+                replies.finish(true);
+            else
+                replies.clear();
             document.getElementById('remote').muted = true;
             updateMicrophone();
             microphone?.getTracks().forEach(track => track.stop());

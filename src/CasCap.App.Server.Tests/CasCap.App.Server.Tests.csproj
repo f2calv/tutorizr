@@ -21,6 +21,7 @@
     <Compile Include="..\CasCap.App.Maui\Models\TranscriptMessage.cs" Link="Models\TranscriptMessage.cs" />
     <Compile Include="..\CasCap.App.Maui\Models\VoiceCapabilities.cs" Link="Models\VoiceCapabilities.cs" />
     <Compile Include="..\CasCap.App.Maui\Services\TranscriptHistory.cs" Link="Services\TranscriptHistory.cs" />
+    <Compile Include="..\CasCap.App.Maui\Services\ReplyFeedbackStore.cs" Link="Services\ReplyFeedbackStore.cs" />
     <Compile Include="..\CasCap.App.Maui\Services\TranscriptTextFlow.cs" Link="Services\TranscriptTextFlow.cs" />
     <Compile Include="..\CasCap.App.Maui\Services\VoiceCapabilityClient.cs" Link="Services\VoiceCapabilityClient.cs" />
     <Compile Include="..\CasCap.App.Maui\Services\AgentDiscovery.cs" Link="Services\AgentDiscovery.cs" />

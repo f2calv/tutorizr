@@ -158,7 +158,16 @@ The separate communications pipeline can disclose content to the operator's moni
 `MonitorContentEnabled` or `EchoTranscriptToDebugChat` is enabled; both default to `false`.
 
 The live voice client streams microphone audio to Azure OpenAI only while a session is active and
-shows transcripts transiently. It neither logs nor stores audio or transcripts on the device.
+shows transcripts transiently. **Replay** plays the original received tutor clip, not new speech.
+Up to ten clips (16 MiB total) stay in memory. Resume the same retained lesson to replay
+earlier clips. Starting a new lesson, clearing messages or closing the app discards them.
+For calls without retention, End discards them immediately. A bar beside the
+play icon marks an interrupted clip. Tap the blue stop icon to end replay early.
+The app does not save audio or transcripts to disk.
+Thumbs up/down saves only the rating, reply ID and tutor revision on this device for 30 days.
+The selected thumb turns green or red after a successful save.
+Rating requires a runtime and client that report the call's revision. See the
+[voice client details](docs/architecture.md) for limits and cleanup.
 The Tutor page distinguishes learner and tutor messages, shows concise connection progress and an
 elapsed timer from audio connection until hang-up (including reconnecting time). Use **Copy** on a
 message or **Copy conversation** in the page menu to copy visible text without speaker prefixes.
