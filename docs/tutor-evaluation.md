@@ -2,8 +2,12 @@
 
 ## Shared chat pilot
 
-Run `node tests/build-tutor-chat-v3.cjs` to build the current pilot, including its revision 2
-inputs. Use `..\tutorizr\artifacts\tutor-chat-v3.json` in the offline command below.
+Run `node tests/build-tutor-chat-v4.cjs` to build the current pilot and its parent revisions.
+Use `..\tutorizr\artifacts\tutor-chat-v4.json` in the offline command below. Revision 4
+binds `2026-12-23.1` to the same synthetic tool declarations as `2026-12-21.5` without
+changing the 15 scenarios, 42 checks or scripted examples. Select revision 4 for new
+comparisons involving that version. Existing reports retain their original suite revision.
+
 Revision 3 adds a two-turn unclear-speech simulation and checks for attempted tool calls
 during controls and clarification. The separate examples include a tutor that ignores skip
 and repeats the pending question, and one that correctly replaces it.
@@ -29,7 +33,7 @@ dotnet test --project src\CasCap.Backend.Tests -c Release --filter-class CasCap.
 Require a non-skipped pass. This exercises the shared catalog and grader, not a model.
 For a separately approved comparison, register the suite alongside existing registrations,
 use a priced tool-capable profile and preview both versions under matched conditions.
-The active version occupies the baseline slot and the inactive one the candidate slot.
+The reference can be active or inactive; the candidate must be inactive.
 Report by version: 2026-12-21.5 is the frozen reference, not a presumed improvement over
 2026-12-21.1. Do not activate a version to change its slot.
 
