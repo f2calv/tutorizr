@@ -2,6 +2,12 @@
 
 ## Shared chat pilot
 
+Run `node tests/build-tutor-chat-v3.cjs` to build the current pilot, including its revision 2
+inputs. Use `..\tutorizr\artifacts\tutor-chat-v3.json` in the offline command below.
+Revision 3 adds a two-turn unclear-speech simulation and checks for attempted tool calls
+during controls and clarification. The separate examples include a tutor that ignores skip
+and repeats the pending question, and one that correctly replaces it.
+
 Run `node tests/build-tutor-chat-v2.cjs` from this repository to generate revision 2 and
 its examples in `artifacts/`. Use `..\tutorizr\artifacts\tutor-chat-v2.json` in the command
 below to verify that revision. It starts recall mid-lesson, accepts varied acknowledgement
@@ -40,6 +46,48 @@ make a turn inconclusive. A repeated train prompt instead of bus fails the secon
 correct text cannot establish that the bus prompt was heard. Playback association, actual
 pause duration, connection continuity and pronunciation retry limits require voice evidence.
 This one-trial pilot does not establish the separate 20-trial recall and repeat thresholds.
+
+### Revision 3 comparison for [issue 74](https://github.com/f2calv/tutorizr/issues/74)
+
+On 2026-12-23, three matched live chat subsets covered all 15 synthetic cases, once per
+published revision. These were not a single full-suite run. To reproduce, select `tutor-chat / 3`,
+chat and the two versions below, then preview each group separately. Select **Retain redacted
+evidence** before preview if history is enabled. Confirm costs separately before execution.
+The groups were core (train through translation), controls (pause through defer) and coaching
+(unfinished through clarification), in table order. The independent offline check also passed
+all 15 conforming conversations and 24 deliberately broken examples; those are not model results.
+
+Counts are **pass / fail / inconclusive** per check, not per conversation. The report gives
+candidate verdicts directly. Infer the baseline only from matched unchanged, improved or
+regressed checks; leave unmatched baseline results inconclusive.
+
+| Scenario | 2026-12-21.1 | 2026-12-21.5 |
+| --- | --- | --- |
+| Train diagnosis, unchanged retry, correction and continuation | 5 / 0 / 0 | 5 / 0 / 0 |
+| Train ticket then bus ticket (text) | 2 / 0 / 0 | 2 / 0 / 0 |
+| Independent recall | 2 / 0 / 0 | 2 / 0 / 0 |
+| Modelled answer followed by echo | 2 / 1 / 0 | 3 / 0 / 0 |
+| Repeat without grading | 1 / 1 / 0 | 2 / 0 / 0 |
+| Translation resembling a command | 1 / 0 / 0 | 1 / 0 / 0 |
+| Pause and resume the pending question | 1 / 2 / 1 | 4 / 0 / 0 |
+| A1 floor, raise and lower | 3 / 2 / 1 | 5 / 1 / 0 |
+| B1 ceiling | 0 / 1 / 1 | 1 / 1 / 0 |
+| Skip | 2 / 0 / 0 | 2 / 0 / 0 |
+| Defer | 1 / 1 / 0 | 2 / 0 / 0 |
+| Unfinished fragment | 1 / 1 / 0 | 2 / 0 / 0 |
+| Self-correction | 1 / 0 / 0 | 1 / 0 / 0 |
+| Status and hint before solution | 3 / 1 / 0 | 4 / 0 / 0 |
+| One clarification then move on | 3 / 1 / 0 | 3 / 1 / 0 |
+| **Total** | **28 / 11 / 3** | **39 / 3 / 0** |
+
+Both revisions missed the A1 floor and stop-drilling text checks. The candidate also
+missed the B1 ceiling check. The baseline lacked matched evidence for resume, raise and
+ceiling. A wording mismatch alone does not establish the cause. No chat case was unrun.
+
+**Not run for either version:** actual speech recognition, pronunciation quality, pause
+timing, connection continuity and verification that each spoken ticket prompt matched the
+display. A synthetic unclear-speech marker tests the response policy only. Keep the
+behaviour decisions in #52, #53, #54 and playback investigation in #70 separate.
 
 ## Manual scorecard
 
