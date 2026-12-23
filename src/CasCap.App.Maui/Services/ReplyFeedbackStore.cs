@@ -17,10 +17,24 @@ internal sealed class ReplyFeedbackStore(string directory, TimeProvider time)
                 File.Delete(file);
     }
 
-    internal void Save(TranscriptMessage message, bool helpful)
+    internal bool TrySave(TranscriptMessage message, bool helpful)
     {
         if (!message.CanRate)
             throw new InvalidOperationException("A rating requires an identified tutor reply and revision.");
+        try
+        {
+            Save(message, helpful);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+        message.Helpful = helpful;
+        return true;
+    }
+
+    private void Save(TranscriptMessage message, bool helpful)
+    {
         Directory.CreateDirectory(directory);
         Prune();
         var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{message.DefinitionVersion}\n{message.ReplyId}")));

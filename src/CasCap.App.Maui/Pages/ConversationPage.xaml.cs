@@ -452,15 +452,10 @@ public sealed partial class ConversationPage : ContentPage
         if (sender is not ImageButton { BindingContext: TranscriptMessage { CanRate: true } message, CommandParameter: string rating })
             return;
         var helpful = rating == "up";
-        try
-        {
-            _feedback.Save(message, helpful);
-            message.Helpful = helpful;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
+        if (!_feedback.TrySave(message, helpful))
             await DisplayAlertAsync("Rating not saved", "Could not save this rating on your device. Try again.", "OK");
-        }
+        else
+            SemanticScreenReader.Default.Announce(helpful ? "Rated helpful" : "Rated unhelpful");
     }
 
     private async void OnReplayClicked(object? sender, EventArgs e)

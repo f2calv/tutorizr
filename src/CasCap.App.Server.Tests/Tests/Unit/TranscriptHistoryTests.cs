@@ -90,20 +90,50 @@ public sealed class TranscriptHistoryTests
             var store = new ReplyFeedbackStore(directory.FullName, clock);
             var first = Message("not retained", false, "first", "1");
             var second = Message("not retained", false, "second", "2");
-            store.Save(first, true);
-            store.Save(first, false);
+            second.ReplayState = "playing";
+            Assert.True(store.TrySave(first, true));
+            Assert.True(first.Helpful);
+            Assert.True(store.TrySave(first, false));
+            Assert.False(first.Helpful);
+            Assert.Null(second.Helpful);
+            Assert.Equal("playing", second.ReplayState);
             var file = Assert.Single(directory.GetFiles());
             using var rating = System.Text.Json.JsonDocument.Parse(File.ReadAllText(file.FullName));
             Assert.Equal(3, rating.RootElement.EnumerateObject().Count());
             Assert.Equal("first", rating.RootElement.GetProperty("replyId").GetString());
             Assert.Equal("1", rating.RootElement.GetProperty("definitionVersion").GetString());
             Assert.False(rating.RootElement.GetProperty("helpful").GetBoolean());
-            Assert.Throws<InvalidOperationException>(() => store.Save(Message("unknown", false, "second"), true));
+            Assert.Throws<InvalidOperationException>(() => store.TrySave(Message("unknown", false, "second"), true));
             file.LastWriteTimeUtc = clock.GetUtcNow().UtcDateTime;
             clock.Advance(TimeSpan.FromDays(30));
-            store.Save(second, true);
+            Assert.True(store.TrySave(second, true));
             Assert.False(File.Exists(file.FullName));
             Assert.Single(directory.GetFiles());
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Rating_FailedReplacementPreservesSavedSelectionAndAllowsRetry()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            var store = new ReplyFeedbackStore(directory.FullName, TimeProvider.System);
+            var reply = Message("not retained", false, "first", "1");
+            Assert.True(store.TrySave(reply, true));
+            var path = Assert.Single(directory.GetFiles()).FullName;
+            var saved = File.ReadAllText(path);
+            var blocked = Directory.CreateDirectory(path + ".tmp");
+            Assert.False(store.TrySave(reply, false));
+            Assert.True(reply.Helpful);
+            Assert.Equal(saved, File.ReadAllText(path));
+            blocked.Delete();
+            Assert.True(store.TrySave(reply, false));
+            Assert.False(reply.Helpful);
         }
         finally
         {

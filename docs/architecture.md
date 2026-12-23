@@ -247,6 +247,8 @@ Playback and rating icons update in place without replacing transcript rows or t
 the scroll-to-latest behaviour for new messages. Thumbs up/down saves only the selected
 reply ID, its call's definition revision and
 the rating in app-private device storage. A later rating replaces the previous one.
+Only a successful save changes the selected icon and announces the rating to a screen
+reader. A failed write shows a retry alert and leaves the previous selection intact.
 Expired files are removed after 30 days on the next conversation page appearance
 or rating. Clearing the transcript does not delete ratings. Nothing is sent to the
 server or to issue tracking. Without an item ID or a revision supplied at negotiation,
