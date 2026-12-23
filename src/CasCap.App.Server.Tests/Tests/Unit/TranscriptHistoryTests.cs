@@ -61,7 +61,8 @@ public sealed class TranscriptHistoryTests
         history.Add(latest);
         var changes = new List<string?>();
         var collectionChanges = 0;
-        ((System.Collections.Specialized.INotifyCollectionChanged)history.Visible).CollectionChanged += (_, _) => collectionChanges++;
+        System.Collections.Specialized.INotifyCollectionChanged visible = history.Visible;
+        visible.CollectionChanged += (_, _) => collectionChanges++;
         first.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
         first.ReplayState = "playing";
         first.Helpful = true;

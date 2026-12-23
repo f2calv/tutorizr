@@ -244,6 +244,29 @@ public sealed partial class ConversationPage : ContentPage
         await _starting;
     }
 
+    private async Task PrepareCallAsync(bool resume, CancellationToken token)
+    {
+        if (!resume && _transcript.HasMessages)
+            await ClearTranscriptAsync();
+        _authenticating = true;
+        UpdateKeepAwake();
+        try
+        {
+            await _callService.PrepareAsync(token);
+        }
+        finally
+        {
+            _authenticating = false;
+            UpdateKeepAwake();
+        }
+    }
+
+    private async Task<bool> ConfirmLessonLimitAsync(bool resume, bool retain, CancellationToken token)
+    {
+        var preview = await _callService.PreviewAsync(resume, retain, token);
+        return preview is null || await DisplayAlertAsync("Lesson limit", preview, "Continue", "Cancel");
+    }
+
     private async Task StartCallAsync(bool resume, bool retain)
     {
         var started = Stopwatch.GetTimestamp();
@@ -266,19 +289,7 @@ public sealed partial class ConversationPage : ContentPage
         _connecting = timeout;
         try
         {
-            if (!resume && _transcript.HasMessages)
-                await ClearTranscriptAsync();
-            _authenticating = true;
-            UpdateKeepAwake();
-            try
-            {
-                await _callService.PrepareAsync(timeout.Token);
-            }
-            finally
-            {
-                _authenticating = false;
-                UpdateKeepAwake();
-            }
+            await PrepareCallAsync(resume, timeout.Token);
             timeout.Token.ThrowIfCancellationRequested();
             if (!_foreground)
             {
@@ -288,8 +299,7 @@ public sealed partial class ConversationPage : ContentPage
                 return;
             }
             stage = "Lesson limit";
-            if (await _callService.PreviewAsync(resume, retain, timeout.Token) is { } preview
-                && !await DisplayAlertAsync("Lesson limit", preview, "Continue", "Cancel"))
+            if (!await ConfirmLessonLimitAsync(resume, retain, timeout.Token))
             {
                 Clock.Stop();
                 DetailLabel.Text = "Call cancelled.";
