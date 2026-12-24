@@ -130,6 +130,13 @@ Signal remains an admin/debug path without learner ownership.
 The [voice lifecycle](docs/architecture.md#voice-call-lifecycle) explains connection
 recovery, screen changes and explicit resumption.
 
+## Contributing Changes
+
+Small fixes go straight through Copilot. Larger changes start with a short specification; the central
+[spec-driven development guide](https://github.com/f2calv/.github/blob/main/docs/spec-driven-development.md)
+explains the routes. This repository adds only its [own principles](.specify/memory/constitution.md#project-principles)
+and [specifications](specs/).
+
 ## Languages and the Example Tutor
 
 | Layer | Tied to a particular language? | Where it is defined |
