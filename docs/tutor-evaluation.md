@@ -29,8 +29,12 @@ its checks, one good answer and the bad answers each check must reject. Edit tho
 ./.scripts/Build-TutorSuite.ps1 -DefinitionVersion 2026-12-26.1
 ```
 
-List every published version the comparison uses. Only the latest revisions are kept. To rebuild an older one,
-use the generators in [commit a25ef2a](https://github.com/f2calv/tutorizr/tree/a25ef2a/tests).
+List every published version the comparison uses. Only the latest revisions are kept. Older suites, generators
+and draft edits are in [commit a25ef2a](https://github.com/f2calv/tutorizr/tree/a25ef2a/tests).
+
+Tutorizr owns the conversations only. Agentizr runs, grades, compares and reports them, so add no runner or
+score sheet here. Register the built suites with the Agentizr deployment and start comparisons from its
+administration site.
 
 ## Published tutor acceptance on 2026-12-23
 
@@ -66,7 +70,7 @@ an exact repeat, a correct translation and a grammar question. The checks recogn
 specific English cues and reject common German coaching phrases; they are not a general
 language detector. Review unrecognised paraphrases separately.
 
-For a transient comparison apply the [language patch](../tests/fixtures/tutor-coaching-language-draft.json)
+For a transient comparison apply the [language patch](https://github.com/f2calv/tutorizr/blob/a25ef2a/tests/fixtures/tutor-coaching-language-draft.json)
 directly to `2026-12-23.2`, not to a correction draft. Replace exactly one matching
 heading line, retaining the heading in the replacement. Use the same pinned tools and
 cloud model in both cells. Scripted examples validate grading only. Separately check
@@ -88,7 +92,7 @@ matcher failures, not proof of the exact words used. All selected checks ran wit
 inconclusive results. The regression blocked promotion and the larger threshold packs
 were not run for this draft.
 
-For [English draft 2](../tests/fixtures/tutor-coaching-language-draft-v2.json),
+For [English draft 2](https://github.com/f2calv/tutorizr/blob/a25ef2a/tests/fixtures/tutor-coaching-language-draft-v2.json),
 prepend `prependToReplacement` to the language patch's `replacement` before the
 single substitution. Do not layer the separate correction drafts on top. Compare
 `missing-adverb` with `train-retry` and `echo` to check that confirmation after
@@ -101,7 +105,7 @@ passed both and missed both second-attempt `stronger-clue` checks. Neither
 disclosed the word or sentence early. The redacted reports cannot establish
 whether the clues were weak or phrased differently. The broader gate remains blocked.
 
-Apply [English draft 3](../tests/fixtures/tutor-coaching-language-draft-v3.json)
+Apply [English draft 3](https://github.com/f2calv/tutorizr/blob/a25ef2a/tests/fixtures/tutor-coaching-language-draft-v3.json)
 directly to `2026-12-23.2`. Replace exactly one line beginning with
 `replaceLineStartingWith` with the full `replacement`. Do not apply earlier patches.
 The second wrong attempt calls for a concrete clue, not an offer of help alone.
@@ -147,7 +151,7 @@ initial sound clues, not a generic mention of a first sound or a choice between
 help and moving on. Disclosure checks still apply independently, including when
 the correct article appears among choices.
 
-For [English draft 4](../tests/fixtures/tutor-coaching-language-draft-v4.json),
+For [English draft 4](https://github.com/f2calv/tutorizr/blob/a25ef2a/tests/fixtures/tutor-coaching-language-draft-v4.json),
 first reconstruct English draft 3, then replace just the one line beginning with
 the new patch's `replaceLineStartingWith`. This changes only the first-attempt
 guidance, directing article hints towards gender or case without giving options.
@@ -179,19 +183,19 @@ does not tell the learner whether their correction worked. Require acknowledgeme
 a fresh exercise and no mastery write independently. This differs from repeating
 a complete model, which must not receive correctness credit.
 
-To reproduce the [recall draft](../tests/fixtures/tutor-correction-recall-draft.json),
+To reproduce the [recall draft](https://github.com/f2calv/tutorizr/blob/a25ef2a/tests/fixtures/tutor-correction-recall-draft.json),
 split the reference instructions on `\n`. Require exactly one line beginning with
 `replaceLineStartingWith`, replace that whole line with `replacement` and rejoin with
 `\n`. Use the `draft-instructions` factor without publishing. Run the four cases twice
 in separate batches, allowing for tool continuations. Check for forbidden tool attempts
 after assisted reconstruction even if the spoken acknowledgement check passes.
 
-For [revision 2 of the draft](../tests/fixtures/tutor-correction-recall-draft-v2.json),
+For [revision 2 of the draft](https://github.com/f2calv/tutorizr/blob/a25ef2a/tests/fixtures/tutor-correction-recall-draft-v2.json),
 append `appendToReplacement` to the original `replacement` before substituting the line.
 After two passing correction batches, check `train-retry`, `recall`, `echo`, `repeat`,
 `translation`, `self-correction` and `status-hint` from the revision 5 pilot.
 
-For [draft 3](../tests/fixtures/tutor-correction-recall-draft-v3.json), apply its
+For [draft 3](https://github.com/f2calv/tutorizr/blob/a25ef2a/tests/fixtures/tutor-correction-recall-draft-v3.json), apply its
 single-line replacement to draft 2, again requiring exactly one match. Keep the
 `credit-translation` check unchanged. Compare `answer-10` and `answer-20` repeatedly,
 then test the same phrase as a genuine request (`repeat-10`, `repeat-20`), including
@@ -225,7 +229,7 @@ cue after a model. The grader checks acknowledgement separately from continuatio
 A missed phrase check is not proof that a valid answer was rejected.
 
 For a transient `draft-instructions` experiment, start with `2026-12-23.1`. For each
-entry in [the draft edits](../tests/fixtures/tutor-feedback-draft.json), require the key
+entry in [the draft edits](https://github.com/f2calv/tutorizr/blob/a25ef2a/tests/fixtures/tutor-feedback-draft.json), require the key
 to occur exactly once in the instructions and replace it with the key, a newline and the
 value. Keep all other fields fixed. Select only the reference tool manifest for both cells.
 Compare the four valid cases three times and the remaining four twice, in separate batches.
@@ -302,14 +306,13 @@ wording and includes descriptions for the case picker. The same synthetic tool d
 are pinned to six published versions. Recheck compatibility in preview before inference.
 Use the same pack revision and selection for every cell of a comparison.
 
-The [approved-suite input](../tests/fixtures/tutor-chat-v1.json) contains synthetic conversations and
-turn-local checks. The [scripted examples](../tests/fixtures/tutor-chat-v1.examples.json) are separate
+The built suites contain synthetic conversations and turn-local checks. Their scripted examples are separate
 test inputs, never prompts or registration data. To check both from the Agentizr repository
 with the two checkouts alongside each other, after approving offline tests:
 
 ```powershell
 $env:AppConfig__KeyVaultName = 'skip'
-$env:CASCAP_EVALUATION_SUITE = (Resolve-Path ..\tutorizr\tests\fixtures\tutor-chat-v1.json).Path
+$env:CASCAP_EVALUATION_SUITE = (Resolve-Path ..\tutorizr\artifacts\tutor-chat-v8.json).Path
 dotnet test --project src\CasCap.Backend.Tests -c Release --filter-class CasCap.Tests.Unit.ConsumerEvaluationFixtureTests
 ```
 
@@ -396,42 +399,3 @@ save redacted results separately from retained comparisons of published versions
 Keep incomplete observations visible. Phrase checks can miss paraphrases. An acknowledgement
 mismatch alone cannot distinguish a misinterpreted command from unexpected grading language.
 Passing a scripted or live chat check does not establish voice behaviour.
-
-## Manual scorecard
-
-Compare human-reviewed synthetic turns using the [scorecard](../.scripts/Measure-TutorScorecard.ps1).
-This scores observations, not definition text. It never calls a provider or loads learner data.
-Its [tests](../.scripts/tests/Measure-TutorScorecard.Tests.ps1) exercise scoring, not a deployed tutor.
-
-From the repository root in PowerShell 7:
-
-```powershell
-New-Item -ItemType Directory -Force artifacts | Out-Null
-./.scripts/Measure-TutorScorecard.ps1 -Template > artifacts/baseline.json
-Copy-Item artifacts/baseline.json artifacts/candidate.json
-```
-
-Use fresh filenames to avoid overwriting evidence. Set a distinct opaque `revision` alias in
-each card. Keep the revision mapping, model, settings, difficulty range and pronunciation
-retry limit in private review notes. Use identical conditions and the same synthetic prompts.
-Do not store audio, transcripts, identifiers or credentials in a scorecard.
-
-1. For each instruction and trial, review a synthetic exchange starting from the indicated
-   state. Use a fresh exercise per trial. For `echo`, supply the German model answer for
-   the English cue, then repeat it. For `answer`, ask for a translation whose correct answer
-   is the exact listed phrase. For interrupted requests, start with a partial answer.
-2. Change only the outcome values: `pass`, `fail`, `inconclusive` (insufficient evidence)
-   or `not-run`. Score `repeat` and `noMistake` against the same exchanges. Without evidence
-   of recorded outcomes, do not infer a clean record from a polite response. Without session
-   evidence, do not infer connection continuity or audio timing from text.
-3. Compare the reports:
-
-   ```powershell
-   ./.scripts/Measure-TutorScorecard.ps1 -Path artifacts/baseline.json, artifacts/candidate.json
-   ```
-
-Each row gives the minimum passes, outcome counts and verdict. A known failure beyond the
-allowance fails even an incomplete set. Otherwise incomplete evidence never passes.
-Review each behaviour separately; a successful command exit means the report was generated,
-not that the tutor passed. Keep offline and separately approved live observations in separate
-reports. These regression gates do not estimate population reliability.
