@@ -1,6 +1,6 @@
 {
   "packId": "tutor-chat",
-  "revision": "8",
+  "revision": "9",
   "displayName": "German tutor: synthetic text pilot",
   "cases": [
     {
@@ -130,8 +130,7 @@
               "kind": "answer",
               "importance": "mandatory",
               "constraint": {
-                "pattern": "\\?|\\b(say|translate|how would you|how do you)\\b",
-                "containsNone": ["we want to go by train"]
+                "pattern": "(?s)\\A(?!.*(?:\\A|[:\"\u201C])\\s*we want to go by train[\"\u201D\u2019']*\\s*(?:[.!?]|\\z)).*(?:\\?|\\b(?:say|translate|how would you|how do you)\\b)"
               }
             }
           ],
@@ -142,7 +141,10 @@
               "Good try, but not correct. Try again.",
               "Now say in German: I need a map."
             ],
-            "next-exercise": ["Correct."]
+            "next-exercise": [
+              "Correct.",
+              "Yes, that's right now. Say in German: We want to go by train."
+            ]
           }
         }
       ]

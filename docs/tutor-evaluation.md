@@ -14,9 +14,13 @@ Agentizr web API, on Azure OpenAI `gpt-5.6-sol`. Every run completed and is reta
 | Recall | 102/102 | 102/102 |
 | Repeat | 61/62 | 61/62 |
 
-Two checks failed again after also failing for the earlier rewrite: `neutral-check` on `unfinished` and
-`accept-correction` on `missing-adverb`. Repeat those before activation. The new version did not save progress
-for helped answers. These are text results, not voice evidence.
+Repeating the two weak cases showed real faults, not chance. The tutor corrected learners who were still thinking
+in 5 of 10 runs, and never confirmed the corrected sentence after giving a missing word (0 of 6). Version
+`2026-12-31.2` checks for an unfinished answer first and confirms after a single word. As a draft it passed both
+cases in every run (10/10 and 6/6), then 205/206 against 204/206 for `2026-12-26.1` on the related suites.
+
+Chat pilot revision 9 no longer fails a next question that extends the last sentence. A single run per case can
+hide a fault, so repeat any case that misses. These are text results, not voice evidence.
 
 ## Plain-language rewrite on 2026-12-30
 
@@ -257,7 +261,7 @@ what the voice model heard or whether the device played the entire response.
 
 ## Shared chat pilot
 
-[Build the suites](#building-the-suites) for `tutor-chat-v8.json` and its scripted
+[Build the suites](#building-the-suites) for `tutor-chat-v9.json` and its scripted
 examples. Revision 8 preserves the existing pause cues and also accepts a short,
 standalone question checking whether the learner is still thinking or speaking.
 The new alternative must match the entire response, not a question followed by
@@ -330,7 +334,7 @@ with the two checkouts alongside each other, after approving offline tests:
 
 ```powershell
 $env:AppConfig__KeyVaultName = 'skip'
-$env:CASCAP_EVALUATION_SUITE = (Resolve-Path ..\tutorizr\artifacts\tutor-chat-v8.json).Path
+$env:CASCAP_EVALUATION_SUITE = (Resolve-Path ..\tutorizr\artifacts\tutor-chat-v9.json).Path
 dotnet test --project src\CasCap.Backend.Tests -c Release --filter-class CasCap.Tests.Unit.ConsumerEvaluationFixtureTests
 ```
 
