@@ -1,5 +1,23 @@
 # Tutor evaluation
 
+## Single-exercise version on 2026-12-31
+
+All six suites compared the active `2026-12-26.1` with the inactive `2026-12-31.1` once each through the
+Agentizr web API, on Azure OpenAI `gpt-5.6-sol`. Every run completed and is retained in Agentizr.
+
+| Suite | 2026-12-26.1 | 2026-12-31.1 |
+| --- | ---: | ---: |
+| Chat pilot | 51/53 | 51/53 |
+| Coaching language | 13/13 | 13/13 |
+| Correction recall | 20/21 | 20/21 |
+| Feedback | 19/19 | 18/19 |
+| Recall | 102/102 | 102/102 |
+| Repeat | 61/62 | 61/62 |
+
+Two checks failed again after also failing for the earlier rewrite: `neutral-check` on `unfinished` and
+`accept-correction` on `missing-adverb`. Repeat those before activation. The new version did not save progress
+for helped answers. These are text results, not voice evidence.
+
 ## Plain-language rewrite on 2026-12-30
 
 An unpublished rewrite was compared with the active `2026-12-26.1` on Azure OpenAI
