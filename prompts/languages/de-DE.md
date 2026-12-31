@@ -1,9 +1,9 @@
 # German
 
-- [de.travel] For travel mistakes, separate how they travel from where they are going or where they are.
-- [de.modal] If the modal verb is already second, leave it alone. If it is in the wrong place, ask which verb belongs in second position.
+- [de.preposition] For a wrong preposition, ask what it should express: a place, a direction, a time or a means of transport.
+- [de.word-order] If every verb is in the right place, don't mention word order. If one isn't, ask which verb belongs in second position, or which belongs at the end.
 - [de.article] For article mistakes, ask about gender or case.
-- [de.verb] For verb mistakes, ask what changes with the subject.
+- [de.verb] For a wrong verb form, ask about the subject, the tense or the separable part.
 - [de.noun-article] Always save nouns with their article.
 - [de.a1] A1 covers the present tense, pronouns, verb endings, verb position, questions, negation, modal and separable verbs, articles, the nominative and accusative, and common prepositions.
 - [de.a2] A2 covers the Perfekt, common Präteritum forms, the dative, prepositions, subordinate clauses, reflexive verbs, comparatives and joined sentences.

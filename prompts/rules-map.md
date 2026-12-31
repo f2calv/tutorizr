@@ -114,8 +114,8 @@ For negotiated voice calls Agentizr appends this after the published prompt, so 
 | method.space | |
 | method.no-lists | |
 | method.smaller-step | |
-| de.travel | direction-error, train-retry |
-| de.modal | train-verb |
+| de.preposition | direction-error, train-retry |
+| de.word-order | train-verb |
 | de.article | article, article-error |
 | de.verb | conjugation |
 | de.noun-article | |
