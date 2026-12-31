@@ -7,11 +7,12 @@ Checks the tutor's rule files and joins them into one prompt.
 
 .DESCRIPTION
 Each rule is one line with an ID, such as "- [cue.repeat] ...". The script joins the shared rules, the teaching
-method, one language and one exercise, removes the IDs and fills in the two languages. It writes the result to
-the built folder, ready to publish to Agentizr. It never contacts a service.
+method, one language and one exercise and removes the IDs. It writes the result to the built folder, ready to
+publish to Agentizr with the fields in definition.json. Agentizr fills in the {{Name}} placeholders for
+each lesson. The script never contacts a service.
 
 The build fails for a missing or duplicate ID, a rule that is not in rules-map.md, an unknown tool, a language
-named in a shared rule, an overlong rule, or a spoken command that differs from the app's Commands page.
+named in a shared rule, an overlong rule, an undeclared placeholder, or a spoken command that differs from the app's Commands page.
 
 .PARAMETER Exercise
 Name of a file in the exercises folder, without its extension.
@@ -19,8 +20,6 @@ Name of a file in the exercises folder, without its extension.
 .PARAMETER TargetLanguage
 Language being learnt, such as de-DE. Needs a matching file in the languages folder.
 
-.PARAMETER LearnerLanguage
-Language the tutor speaks to the learner, such as en-GB.
 
 .PARAMETER PromptRoot
 Folder that holds the rule files. Defaults to the repository's prompts folder.
@@ -32,7 +31,7 @@ The app page that lists the spoken commands.
 ./.scripts/Build-TutorPrompt.ps1
 
 .EXAMPLE
-./.scripts/Build-TutorPrompt.ps1 -Exercise vocabulary-check -LearnerLanguage fr-FR
+./.scripts/Build-TutorPrompt.ps1 -Exercise vocabulary-check
 #>
 [CmdletBinding()]
 param(
@@ -42,8 +41,6 @@ param(
     [ValidatePattern('^[a-z]{2,3}-[A-Z]{2}$', Options = 'None')]
     [string] $TargetLanguage = 'de-DE',
 
-    [ValidatePattern('^[a-z]{2,3}-[A-Z]{2}$', Options = 'None')]
-    [string] $LearnerLanguage = 'en-GB',
 
     [string] $PromptRoot = (Join-Path $PSScriptRoot '../prompts'),
 
@@ -112,11 +109,23 @@ function Get-AppContractError([string] $AppRules, [string] $Page) {
         Where-Object { $_ -cnotin $known } | ForEach-Object { "app.md: the app does not know $_" }
 }
 
+function Get-ArgumentError([string] $Text, [string] $Root, [string] $TargetName) {
+    $definition = Get-Content -LiteralPath (Join-Path $Root 'definition.json') -Raw | ConvertFrom-Json
+    $declared = @($definition.instructionArgumentDefinitions)
+    $used = @([regex]::Matches($Text + $definition.prompt, '\{\{(.*?)\}\}') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+    $used | Where-Object { $_ -cnotin $declared.name } | ForEach-Object { "definition.json: {{$_}} is not declared" }
+    $declared.name | Where-Object { $_ -cnotin $used } | ForEach-Object { "definition.json: $_ is never used" }
+    foreach ($argument in $declared) {
+        if ($argument.defaultValue -cnotin $argument.choices) { "definition.json: the default for $($argument.name) is not one of its choices" }
+    }
+    # The prompt holds the hints for one language, so no other choice would be safe.
+    $target = $declared | Where-Object name -CEQ 'TargetLanguage'
+    if ($target -and ($target.choices -join '|') -cne $TargetName) { "definition.json: TargetLanguage must offer only $TargetName" }
+}
+
 function Invoke-Build {
     $root = (Resolve-Path -LiteralPath $PromptRoot).Path
-    if ($TargetLanguage -eq $LearnerLanguage) { throw 'Choose two different languages.' }
     $targetName = Get-LanguageName $TargetLanguage
-    $learnerName = Get-LanguageName $LearnerLanguage
     $exerciseFiles = @(Get-ChildItem (Join-Path $root 'exercises') -Filter *.md | ForEach-Object { "exercises/$($_.Name)" })
     $languageFiles = @(Get-ChildItem (Join-Path $root 'languages') -Filter *.md | ForEach-Object { "languages/$($_.Name)" })
     $languageFile = "languages/$TargetLanguage.md"
@@ -138,13 +147,13 @@ function Invoke-Build {
         $section = (Read-PromptText (Join-Path $root $_)).Trim()
         $_ -eq 'job.md' ? $section : $section -replace '(?m)^# ', '## '
     }
-    $text = [regex]::Replace(($sections -join "`n`n"), "(?m)$idPattern", '$1')
-    $text = $text.Replace('{{TargetLanguage}}', $targetName).Replace('{{LearnerLanguage}}', $learnerName) + "`n"
-    if ($text.Contains('{{')) { throw 'The prompt still contains an unknown placeholder.' }
+    $text = [regex]::Replace(($sections -join "`n`n"), "(?m)$idPattern", '$1') + "`n"
+    $problems = @(Get-ArgumentError -Text $text -Root $root -TargetName $targetName)
+    if ($problems.Count) { throw "The arguments have $($problems.Count) problem(s):`n$($problems -join "`n")" }
 
     $folder = Join-Path $root 'built'
     $null = New-Item -ItemType Directory -Path $folder -Force
-    $name = "$Exercise.$TargetLanguage.$LearnerLanguage.md"
+    $name = "$Exercise.$TargetLanguage.md"
     [IO.File]::WriteAllText((Join-Path $folder $name), $text)
     Write-Host "built/${name}: $($text.Length) characters"
 }

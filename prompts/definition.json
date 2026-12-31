@@ -1,0 +1,22 @@
+{
+  "description": "Spoken language tutor that builds sentences through recall, from A1 to B1.",
+  "prompt": "Start a {{TargetLanguage}} lesson and coach me in {{LearnerLanguage}}.",
+  "instructionArgumentDefinitions": [
+    {
+      "name": "TargetLanguage",
+      "description": "Language being learnt.",
+      "required": false,
+      "defaultValue": "German",
+      "choices": ["German"],
+      "allowFreeText": false
+    },
+    {
+      "name": "LearnerLanguage",
+      "description": "Language the tutor speaks to the learner.",
+      "required": false,
+      "defaultValue": "British English",
+      "choices": ["British English", "American English", "French"],
+      "allowFreeText": false
+    }
+  ]
+}

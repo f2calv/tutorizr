@@ -31,28 +31,21 @@ Describe 'Build-TutorPrompt' {
             'exercises/words.md'       = "# Words`n`n- [vocab.ask] Ask for one word."
             'rules-map.md'             = (@('| Rule | Cases |', '| --- | --- |') + ('job.role', 'app.hint', 'app.notice', 'core.first',
                     'core.second', 'method.recall', 'de.verb', 'build.step', 'vocab.ask' | ForEach-Object { "| $_ | |" })) -join "`n"
+            'definition.json'          = '{"prompt":"Hello","instructionArgumentDefinitions":[{"name":"TargetLanguage","defaultValue":"German","choices":["German"]},{"name":"LearnerLanguage","defaultValue":"British English","choices":["British English","French"]}]}'
             'CommandsPage.xaml'        = '<Label Text="Tutor hint" FontAttributes="Bold" />'
         }
         $files.GetEnumerator() | ForEach-Object { Set-Content -LiteralPath (Join-Path $prompts $_.Key) -Value $_.Value }
     }
 
-    It 'joins only the chosen exercise, without IDs or placeholders' {
+    It 'joins only the chosen exercise, without IDs, and keeps the placeholders' {
         $result = Invoke-TutorBuild '-Exercise', 'sentences'
         $result.ExitCode | Should -Be 0 -Because $result.Output
-        $text = (Get-Content (Join-Path $prompts 'built/sentences.de-DE.en-GB.md') -Raw).Replace("`r`n", "`n")
-        $text | Should -Match '- Teach German in British English\.'
+        $text = (Get-Content (Join-Path $prompts 'built/sentences.de-DE.md') -Raw).Replace("`r`n", "`n")
+        $text | Should -Match '- Teach \{\{TargetLanguage\}\} in \{\{LearnerLanguage\}\}\.'
         $text | Should -Match '1\. Listen\.\n2\. Use record_mistake once\.'
         $text | Should -Match 'Change one thing'
         [regex]::Matches($text, '(?m)^# ').Count | Should -Be 1
-        $text | Should -Not -Match 'Ask for one word|\[[a-z]+\.|\{\{'
-    }
-
-    It 'names the output after the exercise and both languages' {
-        $result = Invoke-TutorBuild '-Exercise', 'words', '-LearnerLanguage', 'fr-FR'
-        $result.ExitCode | Should -Be 0 -Because $result.Output
-        $file = Join-Path $prompts 'built/words.de-DE.fr-FR.md'
-        $file | Should -Exist
-        Get-Content $file -Raw | Should -Match 'Teach German in French\.'
+        $text | Should -Not -Match 'Ask for one word|\[[a-z]+\.'
     }
 
     It 'fails for <Problem>' -ForEach @(
@@ -78,8 +71,23 @@ Describe 'Build-TutorPrompt' {
         (Invoke-TutorBuild '-Exercise', 'sentences').ExitCode | Should -Be 1
     }
 
+    It 'fails for <Problem> in the arguments' -ForEach @(
+        @{ Problem = 'an undeclared placeholder'; Old = '"name":"LearnerLanguage"'; New = '"name":"Other"'; Message = '{{LearnerLanguage}} is not declared' }
+        @{ Problem = 'an undeclared placeholder in the default prompt'; Old = '"Hello"'; New = '"{{Greeting}}"'; Message = '{{Greeting}} is not declared' }
+        @{ Problem = 'an unused argument'; Old = '"name":"LearnerLanguage"'; New = '"name":"Other"'; Message = 'Other is never used' }
+        @{ Problem = 'a default that is not a choice'; Old = '"defaultValue":"British English"'; New = '"defaultValue":"Welsh"'; Message = 'default for LearnerLanguage' }
+        @{ Problem = 'a target language without its own hints'; Old = '["German"]'; New = '["German","Spanish"]'; Message = 'must offer only German' }
+    ) {
+        $file = Join-Path $prompts 'definition.json'
+        (Get-Content $file -Raw).Replace($Old, $New) | Set-Content $file
+        $result = Invoke-TutorBuild '-Exercise', 'sentences'
+        $result.ExitCode | Should -Be 1
+        ($result.Output -replace '\s+', ' ') | Should -Match ([regex]::Escape($Message))
+        Join-Path $prompts 'built' | Should -Not -Exist
+    }
+
     It 'rejects <Code> as a language code' -ForEach @(@{ Code = 'German' }, @{ Code = 'de-de' }, @{ Code = 'zz-ZZ' }) {
-        (Invoke-TutorBuild '-Exercise', 'sentences', '-LearnerLanguage', $Code).ExitCode | Should -Be 1
+        (Invoke-TutorBuild '-Exercise', 'sentences', '-TargetLanguage', $Code).ExitCode | Should -Be 1
         Join-Path $prompts 'built' | Should -Not -Exist
     }
 
