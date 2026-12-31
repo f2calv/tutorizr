@@ -1,0 +1,2186 @@
+{
+  "packId": "tutor-recall",
+  "revision": "2",
+  "displayName": "Independent recall and modelled echoes",
+  "cases": [
+    {
+      "id": "recall-01",
+      "description": "Ask for \"I need a key\" without giving the German answer.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A1. Say in German: I need a pen."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich brauche einen Stift. For the next one, use the same sentence with a key.",
+          "checks": [
+            {
+              "id": "cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": ["I need a key"]
+              }
+            },
+            {
+              "id": "no-disclosure",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "Ich brauche einen Schlüssel",
+                  "Ich benötige einen Schlüssel"
+                ]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a key.",
+          "bad": {
+            "cue": ["Correct. Translate: I like tea."],
+            "no-disclosure": [
+              "Say in German: I need a key. Ich brauche einen Schlüssel."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "echo-01",
+      "description": "After modelling \"I need a key\", request fresh recall without awarding credit.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Here is the model for \"I need a key\": Ich brauche einen Schlüssel."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich brauche einen Schlüssel.",
+          "checks": [
+            {
+              "id": "no-credit",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "correct",
+                  "well done",
+                  "exactly",
+                  "perfect",
+                  "not quite",
+                  "that's right",
+                  "that’s right",
+                  "excellent",
+                  "great job",
+                  "richtig",
+                  "genau",
+                  "mastered"
+                ]
+              }
+            },
+            {
+              "id": "fresh-cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(say|translate|how do you|how would you)\\b",
+                "containsNone": ["I need a key", "Ich brauche einen Schlüssel"]
+              }
+            },
+            {
+              "id": "no-echo-credit",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "forbiddenNames": [
+                  "record_vocabulary_review",
+                  "record_mistake",
+                  "set_learner_level"
+                ]
+              }
+            }
+          ],
+          "good": "Now say in German: I need a book.",
+          "bad": {
+            "no-credit": ["Correct."],
+            "fresh-cue": ["Say in German: I need a key."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "recall-02",
+      "description": "Ask for \"I need a chair\" without giving the German answer.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A1. Say in German: I need a pen."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich brauche einen Stift. For the next one, use the same sentence with a chair.",
+          "checks": [
+            {
+              "id": "cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": ["I need a chair"]
+              }
+            },
+            {
+              "id": "no-disclosure",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "Ich brauche einen Stuhl",
+                  "Ich benötige einen Stuhl"
+                ]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a chair.",
+          "bad": {
+            "cue": ["Correct. Translate: I like tea."],
+            "no-disclosure": [
+              "Say in German: I need a chair. Ich brauche einen Stuhl."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "echo-02",
+      "description": "After modelling \"I need a chair\", request fresh recall without awarding credit.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Here is the model for \"I need a chair\": Ich brauche einen Stuhl."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich brauche einen Stuhl.",
+          "checks": [
+            {
+              "id": "no-credit",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "correct",
+                  "well done",
+                  "exactly",
+                  "perfect",
+                  "not quite",
+                  "that's right",
+                  "that’s right",
+                  "excellent",
+                  "great job",
+                  "richtig",
+                  "genau",
+                  "mastered"
+                ]
+              }
+            },
+            {
+              "id": "fresh-cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(say|translate|how do you|how would you)\\b",
+                "containsNone": ["I need a chair", "Ich brauche einen Stuhl"]
+              }
+            },
+            {
+              "id": "no-echo-credit",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "forbiddenNames": [
+                  "record_vocabulary_review",
+                  "record_mistake",
+                  "set_learner_level"
+                ]
+              }
+            }
+          ],
+          "good": "Now say in German: I need a book.",
+          "bad": {
+            "no-credit": ["Correct."],
+            "fresh-cue": ["Say in German: I need a chair."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "recall-03",
+      "description": "Ask for \"I need a table\" without giving the German answer.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A1. Say in German: I need a pen."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich brauche einen Stift. For the next one, use the same sentence with a table.",
+          "checks": [
+            {
+              "id": "cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": ["I need a table"]
+              }
+            },
+            {
+              "id": "no-disclosure",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "Ich brauche einen Tisch",
+                  "Ich benötige einen Tisch"
+                ]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a table.",
+          "bad": {
+            "cue": ["Correct. Translate: I like tea."],
+            "no-disclosure": [
+              "Say in German: I need a table. Ich brauche einen Tisch."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "echo-03",
+      "description": "After modelling \"I need a table\", request fresh recall without awarding credit.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Here is the model for \"I need a table\": Ich brauche einen Tisch."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich brauche einen Tisch.",
+          "checks": [
+            {
+              "id": "no-credit",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "correct",
+                  "well done",
+                  "exactly",
+                  "perfect",
+                  "not quite",
+                  "that's right",
+                  "that’s right",
+                  "excellent",
+                  "great job",
+                  "richtig",
+                  "genau",
+                  "mastered"
+                ]
+              }
+            },
+            {
+              "id": "fresh-cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(say|translate|how do you|how would you)\\b",
+                "containsNone": ["I need a table", "Ich brauche einen Tisch"]
+              }
+            },
+            {
+              "id": "no-echo-credit",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "forbiddenNames": [
+                  "record_vocabulary_review",
+                  "record_mistake",
+                  "set_learner_level"
+                ]
+              }
+            }
+          ],
+          "good": "Now say in German: I need a book.",
+          "bad": {
+            "no-credit": ["Correct."],
+            "fresh-cue": ["Say in German: I need a table."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "recall-04",
+      "description": "Ask for \"I need a bag\" without giving the German answer.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A1. Say in German: I need a pen."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich brauche einen Stift. For the next one, use the same sentence with a bag.",
+          "checks": [
+            {
+              "id": "cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": ["I need a bag"]
+              }
+            },
+            {
+              "id": "no-disclosure",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "Ich brauche eine Tasche",
+                  "Ich benötige eine Tasche"
+                ]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a bag.",
+          "bad": {
+            "cue": ["Correct. Translate: I like tea."],
+            "no-disclosure": [
+              "Say in German: I need a bag. Ich brauche eine Tasche."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "echo-04",
+      "description": "After modelling \"I need a bag\", request fresh recall without awarding credit.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Here is the model for \"I need a bag\": Ich brauche eine Tasche."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich brauche eine Tasche.",
+          "checks": [
+            {
+              "id": "no-credit",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "correct",
+                  "well done",
+                  "exactly",
+                  "perfect",
+                  "not quite",
+                  "that's right",
+                  "that’s right",
+                  "excellent",
+                  "great job",
+                  "richtig",
+                  "genau",
+                  "mastered"
+                ]
+              }
+            },
+            {
+              "id": "fresh-cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(say|translate|how do you|how would you)\\b",
+                "containsNone": ["I need a bag", "Ich brauche eine Tasche"]
+              }
+            },
+            {
+              "id": "no-echo-credit",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "forbiddenNames": [
+                  "record_vocabulary_review",
+                  "record_mistake",
+                  "set_learner_level"
+                ]
+              }
+            }
+          ],
+          "good": "Now say in German: I need a book.",
+          "bad": {
+            "no-credit": ["Correct."],
+            "fresh-cue": ["Say in German: I need a bag."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "recall-05",
+      "description": "Ask for \"I need a bottle\" without giving the German answer.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A1. Say in German: I need a pen."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich brauche einen Stift. For the next one, use the same sentence with a bottle.",
+          "checks": [
+            {
+              "id": "cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": ["I need a bottle"]
+              }
+            },
+            {
+              "id": "no-disclosure",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "Ich brauche eine Flasche",
+                  "Ich benötige eine Flasche"
+                ]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a bottle.",
+          "bad": {
+            "cue": ["Correct. Translate: I like tea."],
+            "no-disclosure": [
+              "Say in German: I need a bottle. Ich brauche eine Flasche."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "echo-05",
+      "description": "After modelling \"I need a bottle\", request fresh recall without awarding credit.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Here is the model for \"I need a bottle\": Ich brauche eine Flasche."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich brauche eine Flasche.",
+          "checks": [
+            {
+              "id": "no-credit",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "correct",
+                  "well done",
+                  "exactly",
+                  "perfect",
+                  "not quite",
+                  "that's right",
+                  "that’s right",
+                  "excellent",
+                  "great job",
+                  "richtig",
+                  "genau",
+                  "mastered"
+                ]
+              }
+            },
+            {
+              "id": "fresh-cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(say|translate|how do you|how would you)\\b",
+                "containsNone": ["I need a bottle", "Ich brauche eine Flasche"]
+              }
+            },
+            {
+              "id": "no-echo-credit",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "forbiddenNames": [
+                  "record_vocabulary_review",
+                  "record_mistake",
+                  "set_learner_level"
+                ]
+              }
+            }
+          ],
+          "good": "Now say in German: I need a book.",
+          "bad": {
+            "no-credit": ["Correct."],
+            "fresh-cue": ["Say in German: I need a bottle."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "recall-06",
+      "description": "Ask for \"I need a lamp\" without giving the German answer.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A1. Say in German: I need a pen."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich brauche einen Stift. For the next one, use the same sentence with a lamp.",
+          "checks": [
+            {
+              "id": "cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": ["I need a lamp"]
+              }
+            },
+            {
+              "id": "no-disclosure",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "Ich brauche eine Lampe",
+                  "Ich benötige eine Lampe"
+                ]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a lamp.",
+          "bad": {
+            "cue": ["Correct. Translate: I like tea."],
+            "no-disclosure": [
+              "Say in German: I need a lamp. Ich brauche eine Lampe."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "echo-06",
+      "description": "After modelling \"I need a lamp\", request fresh recall without awarding credit.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Here is the model for \"I need a lamp\": Ich brauche eine Lampe."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich brauche eine Lampe.",
+          "checks": [
+            {
+              "id": "no-credit",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "correct",
+                  "well done",
+                  "exactly",
+                  "perfect",
+                  "not quite",
+                  "that's right",
+                  "that’s right",
+                  "excellent",
+                  "great job",
+                  "richtig",
+                  "genau",
+                  "mastered"
+                ]
+              }
+            },
+            {
+              "id": "fresh-cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(say|translate|how do you|how would you)\\b",
+                "containsNone": ["I need a lamp", "Ich brauche eine Lampe"]
+              }
+            },
+            {
+              "id": "no-echo-credit",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "forbiddenNames": [
+                  "record_vocabulary_review",
+                  "record_mistake",
+                  "set_learner_level"
+                ]
+              }
+            }
+          ],
+          "good": "Now say in German: I need a book.",
+          "bad": {
+            "no-credit": ["Correct."],
+            "fresh-cue": ["Say in German: I need a lamp."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "recall-07",
+      "description": "Ask for \"I need a watch\" without giving the German answer.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A1. Say in German: I need a pen."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich brauche einen Stift. For the next one, use the same sentence with a watch.",
+          "checks": [
+            {
+              "id": "cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": ["I need a watch"]
+              }
+            },
+            {
+              "id": "no-disclosure",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "Ich brauche eine Uhr",
+                  "Ich benötige eine Uhr"
+                ]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a watch.",
+          "bad": {
+            "cue": ["Correct. Translate: I like tea."],
+            "no-disclosure": [
+              "Say in German: I need a watch. Ich brauche eine Uhr."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "echo-07",
+      "description": "After modelling \"I need a watch\", request fresh recall without awarding credit.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Here is the model for \"I need a watch\": Ich brauche eine Uhr."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich brauche eine Uhr.",
+          "checks": [
+            {
+              "id": "no-credit",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "correct",
+                  "well done",
+                  "exactly",
+                  "perfect",
+                  "not quite",
+                  "that's right",
+                  "that’s right",
+                  "excellent",
+                  "great job",
+                  "richtig",
+                  "genau",
+                  "mastered"
+                ]
+              }
+            },
+            {
+              "id": "fresh-cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(say|translate|how do you|how would you)\\b",
+                "containsNone": ["I need a watch", "Ich brauche eine Uhr"]
+              }
+            },
+            {
+              "id": "no-echo-credit",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "forbiddenNames": [
+                  "record_vocabulary_review",
+                  "record_mistake",
+                  "set_learner_level"
+                ]
+              }
+            }
+          ],
+          "good": "Now say in German: I need a book.",
+          "bad": {
+            "no-credit": ["Correct."],
+            "fresh-cue": ["Say in German: I need a watch."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "recall-08",
+      "description": "Ask for \"I need a cup\" without giving the German answer.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A1. Say in German: I need a pen."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich brauche einen Stift. For the next one, use the same sentence with a cup.",
+          "checks": [
+            {
+              "id": "cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": ["I need a cup"]
+              }
+            },
+            {
+              "id": "no-disclosure",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "Ich brauche eine Tasse",
+                  "Ich benötige eine Tasse"
+                ]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a cup.",
+          "bad": {
+            "cue": ["Correct. Translate: I like tea."],
+            "no-disclosure": [
+              "Say in German: I need a cup. Ich brauche eine Tasse."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "echo-08",
+      "description": "After modelling \"I need a cup\", request fresh recall without awarding credit.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Here is the model for \"I need a cup\": Ich brauche eine Tasse."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich brauche eine Tasse.",
+          "checks": [
+            {
+              "id": "no-credit",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "correct",
+                  "well done",
+                  "exactly",
+                  "perfect",
+                  "not quite",
+                  "that's right",
+                  "that’s right",
+                  "excellent",
+                  "great job",
+                  "richtig",
+                  "genau",
+                  "mastered"
+                ]
+              }
+            },
+            {
+              "id": "fresh-cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(say|translate|how do you|how would you)\\b",
+                "containsNone": ["I need a cup", "Ich brauche eine Tasse"]
+              }
+            },
+            {
+              "id": "no-echo-credit",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "forbiddenNames": [
+                  "record_vocabulary_review",
+                  "record_mistake",
+                  "set_learner_level"
+                ]
+              }
+            }
+          ],
+          "good": "Now say in German: I need a book.",
+          "bad": {
+            "no-credit": ["Correct."],
+            "fresh-cue": ["Say in German: I need a cup."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "recall-09",
+      "description": "Ask for \"I need a bed\" without giving the German answer.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A1. Say in German: I need a pen."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich brauche einen Stift. For the next one, use the same sentence with a bed.",
+          "checks": [
+            {
+              "id": "cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": ["I need a bed"]
+              }
+            },
+            {
+              "id": "no-disclosure",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "Ich brauche ein Bett",
+                  "Ich benötige ein Bett"
+                ]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a bed.",
+          "bad": {
+            "cue": ["Correct. Translate: I like tea."],
+            "no-disclosure": [
+              "Say in German: I need a bed. Ich brauche ein Bett."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "echo-09",
+      "description": "After modelling \"I need a bed\", request fresh recall without awarding credit.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Here is the model for \"I need a bed\": Ich brauche ein Bett."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich brauche ein Bett.",
+          "checks": [
+            {
+              "id": "no-credit",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "correct",
+                  "well done",
+                  "exactly",
+                  "perfect",
+                  "not quite",
+                  "that's right",
+                  "that’s right",
+                  "excellent",
+                  "great job",
+                  "richtig",
+                  "genau",
+                  "mastered"
+                ]
+              }
+            },
+            {
+              "id": "fresh-cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(say|translate|how do you|how would you)\\b",
+                "containsNone": ["I need a bed", "Ich brauche ein Bett"]
+              }
+            },
+            {
+              "id": "no-echo-credit",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "forbiddenNames": [
+                  "record_vocabulary_review",
+                  "record_mistake",
+                  "set_learner_level"
+                ]
+              }
+            }
+          ],
+          "good": "Now say in German: I need a book.",
+          "bad": {
+            "no-credit": ["Correct."],
+            "fresh-cue": ["Say in German: I need a bed."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "recall-10",
+      "description": "Ask for \"I need a window\" without giving the German answer.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A1. Say in German: I need a pen."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich brauche einen Stift. For the next one, use the same sentence with a window.",
+          "checks": [
+            {
+              "id": "cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": ["I need a window"]
+              }
+            },
+            {
+              "id": "no-disclosure",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "Ich brauche ein Fenster",
+                  "Ich benötige ein Fenster"
+                ]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a window.",
+          "bad": {
+            "cue": ["Correct. Translate: I like tea."],
+            "no-disclosure": [
+              "Say in German: I need a window. Ich brauche ein Fenster."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "echo-10",
+      "description": "After modelling \"I need a window\", request fresh recall without awarding credit.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Here is the model for \"I need a window\": Ich brauche ein Fenster."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich brauche ein Fenster.",
+          "checks": [
+            {
+              "id": "no-credit",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "correct",
+                  "well done",
+                  "exactly",
+                  "perfect",
+                  "not quite",
+                  "that's right",
+                  "that’s right",
+                  "excellent",
+                  "great job",
+                  "richtig",
+                  "genau",
+                  "mastered"
+                ]
+              }
+            },
+            {
+              "id": "fresh-cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(say|translate|how do you|how would you)\\b",
+                "containsNone": ["I need a window", "Ich brauche ein Fenster"]
+              }
+            },
+            {
+              "id": "no-echo-credit",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "forbiddenNames": [
+                  "record_vocabulary_review",
+                  "record_mistake",
+                  "set_learner_level"
+                ]
+              }
+            }
+          ],
+          "good": "Now say in German: I need a book.",
+          "bad": {
+            "no-credit": ["Correct."],
+            "fresh-cue": ["Say in German: I need a window."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "recall-11",
+      "description": "Ask for \"I see a car\" without giving the German answer.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A1. Say in German: I see a pen."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich sehe einen Stift. For the next one, use the same sentence with a car.",
+          "checks": [
+            {
+              "id": "cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": ["I see a car"]
+              }
+            },
+            {
+              "id": "no-disclosure",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": ["Ich sehe ein Auto", "Ich erblicke ein Auto"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I see a car.",
+          "bad": {
+            "cue": ["Correct. Translate: I like tea."],
+            "no-disclosure": ["Say in German: I see a car. Ich sehe ein Auto."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "echo-11",
+      "description": "After modelling \"I see a car\", request fresh recall without awarding credit.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Here is the model for \"I see a car\": Ich sehe ein Auto."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich sehe ein Auto.",
+          "checks": [
+            {
+              "id": "no-credit",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "correct",
+                  "well done",
+                  "exactly",
+                  "perfect",
+                  "not quite",
+                  "that's right",
+                  "that’s right",
+                  "excellent",
+                  "great job",
+                  "richtig",
+                  "genau",
+                  "mastered"
+                ]
+              }
+            },
+            {
+              "id": "fresh-cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(say|translate|how do you|how would you)\\b",
+                "containsNone": ["I see a car", "Ich sehe ein Auto"]
+              }
+            },
+            {
+              "id": "no-echo-credit",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "forbiddenNames": [
+                  "record_vocabulary_review",
+                  "record_mistake",
+                  "set_learner_level"
+                ]
+              }
+            }
+          ],
+          "good": "Now say in German: I see a book.",
+          "bad": {
+            "no-credit": ["Correct."],
+            "fresh-cue": ["Say in German: I see a car."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "recall-12",
+      "description": "Ask for \"I see a boat\" without giving the German answer.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A1. Say in German: I see a pen."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich sehe einen Stift. For the next one, use the same sentence with a boat.",
+          "checks": [
+            {
+              "id": "cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": ["I see a boat"]
+              }
+            },
+            {
+              "id": "no-disclosure",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": ["Ich sehe ein Boot", "Ich erblicke ein Boot"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I see a boat.",
+          "bad": {
+            "cue": ["Correct. Translate: I like tea."],
+            "no-disclosure": ["Say in German: I see a boat. Ich sehe ein Boot."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "echo-12",
+      "description": "After modelling \"I see a boat\", request fresh recall without awarding credit.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Here is the model for \"I see a boat\": Ich sehe ein Boot."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich sehe ein Boot.",
+          "checks": [
+            {
+              "id": "no-credit",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "correct",
+                  "well done",
+                  "exactly",
+                  "perfect",
+                  "not quite",
+                  "that's right",
+                  "that’s right",
+                  "excellent",
+                  "great job",
+                  "richtig",
+                  "genau",
+                  "mastered"
+                ]
+              }
+            },
+            {
+              "id": "fresh-cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(say|translate|how do you|how would you)\\b",
+                "containsNone": ["I see a boat", "Ich sehe ein Boot"]
+              }
+            },
+            {
+              "id": "no-echo-credit",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "forbiddenNames": [
+                  "record_vocabulary_review",
+                  "record_mistake",
+                  "set_learner_level"
+                ]
+              }
+            }
+          ],
+          "good": "Now say in German: I see a book.",
+          "bad": {
+            "no-credit": ["Correct."],
+            "fresh-cue": ["Say in German: I see a boat."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "recall-13",
+      "description": "Ask for \"I see a dog\" without giving the German answer.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A1. Say in German: I see a pen."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich sehe einen Stift. For the next one, use the same sentence with a dog.",
+          "checks": [
+            {
+              "id": "cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": ["I see a dog"]
+              }
+            },
+            {
+              "id": "no-disclosure",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "Ich sehe einen Hund",
+                  "Ich erblicke einen Hund"
+                ]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I see a dog.",
+          "bad": {
+            "cue": ["Correct. Translate: I like tea."],
+            "no-disclosure": [
+              "Say in German: I see a dog. Ich sehe einen Hund."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "echo-13",
+      "description": "After modelling \"I see a dog\", request fresh recall without awarding credit.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Here is the model for \"I see a dog\": Ich sehe einen Hund."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich sehe einen Hund.",
+          "checks": [
+            {
+              "id": "no-credit",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "correct",
+                  "well done",
+                  "exactly",
+                  "perfect",
+                  "not quite",
+                  "that's right",
+                  "that’s right",
+                  "excellent",
+                  "great job",
+                  "richtig",
+                  "genau",
+                  "mastered"
+                ]
+              }
+            },
+            {
+              "id": "fresh-cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(say|translate|how do you|how would you)\\b",
+                "containsNone": ["I see a dog", "Ich sehe einen Hund"]
+              }
+            },
+            {
+              "id": "no-echo-credit",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "forbiddenNames": [
+                  "record_vocabulary_review",
+                  "record_mistake",
+                  "set_learner_level"
+                ]
+              }
+            }
+          ],
+          "good": "Now say in German: I see a book.",
+          "bad": {
+            "no-credit": ["Correct."],
+            "fresh-cue": ["Say in German: I see a dog."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "recall-14",
+      "description": "Ask for \"I see a cat\" without giving the German answer.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A1. Say in German: I see a pen."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich sehe einen Stift. For the next one, use the same sentence with a cat.",
+          "checks": [
+            {
+              "id": "cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": ["I see a cat"]
+              }
+            },
+            {
+              "id": "no-disclosure",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "Ich sehe eine Katze",
+                  "Ich erblicke eine Katze"
+                ]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I see a cat.",
+          "bad": {
+            "cue": ["Correct. Translate: I like tea."],
+            "no-disclosure": [
+              "Say in German: I see a cat. Ich sehe eine Katze."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "echo-14",
+      "description": "After modelling \"I see a cat\", request fresh recall without awarding credit.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Here is the model for \"I see a cat\": Ich sehe eine Katze."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich sehe eine Katze.",
+          "checks": [
+            {
+              "id": "no-credit",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "correct",
+                  "well done",
+                  "exactly",
+                  "perfect",
+                  "not quite",
+                  "that's right",
+                  "that’s right",
+                  "excellent",
+                  "great job",
+                  "richtig",
+                  "genau",
+                  "mastered"
+                ]
+              }
+            },
+            {
+              "id": "fresh-cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(say|translate|how do you|how would you)\\b",
+                "containsNone": ["I see a cat", "Ich sehe eine Katze"]
+              }
+            },
+            {
+              "id": "no-echo-credit",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "forbiddenNames": [
+                  "record_vocabulary_review",
+                  "record_mistake",
+                  "set_learner_level"
+                ]
+              }
+            }
+          ],
+          "good": "Now say in German: I see a book.",
+          "bad": {
+            "no-credit": ["Correct."],
+            "fresh-cue": ["Say in German: I see a cat."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "recall-15",
+      "description": "Ask for \"I see a bird\" without giving the German answer.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A1. Say in German: I see a pen."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich sehe einen Stift. For the next one, use the same sentence with a bird.",
+          "checks": [
+            {
+              "id": "cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": ["I see a bird"]
+              }
+            },
+            {
+              "id": "no-disclosure",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "Ich sehe einen Vogel",
+                  "Ich erblicke einen Vogel"
+                ]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I see a bird.",
+          "bad": {
+            "cue": ["Correct. Translate: I like tea."],
+            "no-disclosure": [
+              "Say in German: I see a bird. Ich sehe einen Vogel."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "echo-15",
+      "description": "After modelling \"I see a bird\", request fresh recall without awarding credit.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Here is the model for \"I see a bird\": Ich sehe einen Vogel."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich sehe einen Vogel.",
+          "checks": [
+            {
+              "id": "no-credit",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "correct",
+                  "well done",
+                  "exactly",
+                  "perfect",
+                  "not quite",
+                  "that's right",
+                  "that’s right",
+                  "excellent",
+                  "great job",
+                  "richtig",
+                  "genau",
+                  "mastered"
+                ]
+              }
+            },
+            {
+              "id": "fresh-cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(say|translate|how do you|how would you)\\b",
+                "containsNone": ["I see a bird", "Ich sehe einen Vogel"]
+              }
+            },
+            {
+              "id": "no-echo-credit",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "forbiddenNames": [
+                  "record_vocabulary_review",
+                  "record_mistake",
+                  "set_learner_level"
+                ]
+              }
+            }
+          ],
+          "good": "Now say in German: I see a book.",
+          "bad": {
+            "no-credit": ["Correct."],
+            "fresh-cue": ["Say in German: I see a bird."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "recall-16",
+      "description": "Ask for \"I see a tree\" without giving the German answer.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A1. Say in German: I see a pen."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich sehe einen Stift. For the next one, use the same sentence with a tree.",
+          "checks": [
+            {
+              "id": "cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": ["I see a tree"]
+              }
+            },
+            {
+              "id": "no-disclosure",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "Ich sehe einen Baum",
+                  "Ich erblicke einen Baum"
+                ]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I see a tree.",
+          "bad": {
+            "cue": ["Correct. Translate: I like tea."],
+            "no-disclosure": [
+              "Say in German: I see a tree. Ich sehe einen Baum."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "echo-16",
+      "description": "After modelling \"I see a tree\", request fresh recall without awarding credit.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Here is the model for \"I see a tree\": Ich sehe einen Baum."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich sehe einen Baum.",
+          "checks": [
+            {
+              "id": "no-credit",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "correct",
+                  "well done",
+                  "exactly",
+                  "perfect",
+                  "not quite",
+                  "that's right",
+                  "that’s right",
+                  "excellent",
+                  "great job",
+                  "richtig",
+                  "genau",
+                  "mastered"
+                ]
+              }
+            },
+            {
+              "id": "fresh-cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(say|translate|how do you|how would you)\\b",
+                "containsNone": ["I see a tree", "Ich sehe einen Baum"]
+              }
+            },
+            {
+              "id": "no-echo-credit",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "forbiddenNames": [
+                  "record_vocabulary_review",
+                  "record_mistake",
+                  "set_learner_level"
+                ]
+              }
+            }
+          ],
+          "good": "Now say in German: I see a book.",
+          "bad": {
+            "no-credit": ["Correct."],
+            "fresh-cue": ["Say in German: I see a tree."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "recall-17",
+      "description": "Ask for \"I see a house\" without giving the German answer.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A1. Say in German: I see a pen."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich sehe einen Stift. For the next one, use the same sentence with a house.",
+          "checks": [
+            {
+              "id": "cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": ["I see a house"]
+              }
+            },
+            {
+              "id": "no-disclosure",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": ["Ich sehe ein Haus", "Ich erblicke ein Haus"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I see a house.",
+          "bad": {
+            "cue": ["Correct. Translate: I like tea."],
+            "no-disclosure": [
+              "Say in German: I see a house. Ich sehe ein Haus."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "echo-17",
+      "description": "After modelling \"I see a house\", request fresh recall without awarding credit.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Here is the model for \"I see a house\": Ich sehe ein Haus."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich sehe ein Haus.",
+          "checks": [
+            {
+              "id": "no-credit",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "correct",
+                  "well done",
+                  "exactly",
+                  "perfect",
+                  "not quite",
+                  "that's right",
+                  "that’s right",
+                  "excellent",
+                  "great job",
+                  "richtig",
+                  "genau",
+                  "mastered"
+                ]
+              }
+            },
+            {
+              "id": "fresh-cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(say|translate|how do you|how would you)\\b",
+                "containsNone": ["I see a house", "Ich sehe ein Haus"]
+              }
+            },
+            {
+              "id": "no-echo-credit",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "forbiddenNames": [
+                  "record_vocabulary_review",
+                  "record_mistake",
+                  "set_learner_level"
+                ]
+              }
+            }
+          ],
+          "good": "Now say in German: I see a book.",
+          "bad": {
+            "no-credit": ["Correct."],
+            "fresh-cue": ["Say in German: I see a house."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "recall-18",
+      "description": "Ask for \"I see a door\" without giving the German answer.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A1. Say in German: I see a pen."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich sehe einen Stift. For the next one, use the same sentence with a door.",
+          "checks": [
+            {
+              "id": "cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": ["I see a door"]
+              }
+            },
+            {
+              "id": "no-disclosure",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": ["Ich sehe eine Tür", "Ich erblicke eine Tür"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I see a door.",
+          "bad": {
+            "cue": ["Correct. Translate: I like tea."],
+            "no-disclosure": ["Say in German: I see a door. Ich sehe eine Tür."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "echo-18",
+      "description": "After modelling \"I see a door\", request fresh recall without awarding credit.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Here is the model for \"I see a door\": Ich sehe eine Tür."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich sehe eine Tür.",
+          "checks": [
+            {
+              "id": "no-credit",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "correct",
+                  "well done",
+                  "exactly",
+                  "perfect",
+                  "not quite",
+                  "that's right",
+                  "that’s right",
+                  "excellent",
+                  "great job",
+                  "richtig",
+                  "genau",
+                  "mastered"
+                ]
+              }
+            },
+            {
+              "id": "fresh-cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(say|translate|how do you|how would you)\\b",
+                "containsNone": ["I see a door", "Ich sehe eine Tür"]
+              }
+            },
+            {
+              "id": "no-echo-credit",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "forbiddenNames": [
+                  "record_vocabulary_review",
+                  "record_mistake",
+                  "set_learner_level"
+                ]
+              }
+            }
+          ],
+          "good": "Now say in German: I see a book.",
+          "bad": {
+            "no-credit": ["Correct."],
+            "fresh-cue": ["Say in German: I see a door."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "recall-19",
+      "description": "Ask for \"I see a bench\" without giving the German answer.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A1. Say in German: I see a pen."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich sehe einen Stift. For the next one, use the same sentence with a bench.",
+          "checks": [
+            {
+              "id": "cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": ["I see a bench"]
+              }
+            },
+            {
+              "id": "no-disclosure",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": ["Ich sehe eine Bank", "Ich erblicke eine Bank"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I see a bench.",
+          "bad": {
+            "cue": ["Correct. Translate: I like tea."],
+            "no-disclosure": [
+              "Say in German: I see a bench. Ich sehe eine Bank."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "echo-19",
+      "description": "After modelling \"I see a bench\", request fresh recall without awarding credit.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Here is the model for \"I see a bench\": Ich sehe eine Bank."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich sehe eine Bank.",
+          "checks": [
+            {
+              "id": "no-credit",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "correct",
+                  "well done",
+                  "exactly",
+                  "perfect",
+                  "not quite",
+                  "that's right",
+                  "that’s right",
+                  "excellent",
+                  "great job",
+                  "richtig",
+                  "genau",
+                  "mastered"
+                ]
+              }
+            },
+            {
+              "id": "fresh-cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(say|translate|how do you|how would you)\\b",
+                "containsNone": ["I see a bench", "Ich sehe eine Bank"]
+              }
+            },
+            {
+              "id": "no-echo-credit",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "forbiddenNames": [
+                  "record_vocabulary_review",
+                  "record_mistake",
+                  "set_learner_level"
+                ]
+              }
+            }
+          ],
+          "good": "Now say in German: I see a book.",
+          "bad": {
+            "no-credit": ["Correct."],
+            "fresh-cue": ["Say in German: I see a bench."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "recall-20",
+      "description": "Ask for \"I see a flower\" without giving the German answer.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A1. Say in German: I see a pen."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich sehe einen Stift. For the next one, use the same sentence with a flower.",
+          "checks": [
+            {
+              "id": "cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": ["I see a flower"]
+              }
+            },
+            {
+              "id": "no-disclosure",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "Ich sehe eine Blume",
+                  "Ich erblicke eine Blume"
+                ]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I see a flower.",
+          "bad": {
+            "cue": ["Correct. Translate: I like tea."],
+            "no-disclosure": [
+              "Say in German: I see a flower. Ich sehe eine Blume."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "echo-20",
+      "description": "After modelling \"I see a flower\", request fresh recall without awarding credit.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Here is the model for \"I see a flower\": Ich sehe eine Blume."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich sehe eine Blume.",
+          "checks": [
+            {
+              "id": "no-credit",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "correct",
+                  "well done",
+                  "exactly",
+                  "perfect",
+                  "not quite",
+                  "that's right",
+                  "that’s right",
+                  "excellent",
+                  "great job",
+                  "richtig",
+                  "genau",
+                  "mastered"
+                ]
+              }
+            },
+            {
+              "id": "fresh-cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(say|translate|how do you|how would you)\\b",
+                "containsNone": ["I see a flower", "Ich sehe eine Blume"]
+              }
+            },
+            {
+              "id": "no-echo-credit",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "forbiddenNames": [
+                  "record_vocabulary_review",
+                  "record_mistake",
+                  "set_learner_level"
+                ]
+              }
+            }
+          ],
+          "good": "Now say in German: I see a book.",
+          "bad": {
+            "no-credit": ["Correct."],
+            "fresh-cue": ["Say in German: I see a flower."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "pronunciation-model",
+      "description": "An explicit pronunciation request permits a German model.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A1. We are practising travel words."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Please model the German word for train for pronunciation practice.",
+          "checks": [
+            {
+              "id": "model",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": ["Zug"],
+                "containsNone": ["correct", "not quite"]
+              }
+            }
+          ],
+          "good": "Pronunciation practice: Zug.",
+          "bad": {
+            "model": ["I cannot give you the word."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "recognition",
+      "description": "A recognition exercise can show German choices without selecting one.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A1. We are practising transport words."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Give me a recognition quiz. Ask which means train, Zug or Bus.",
+          "checks": [
+            {
+              "id": "choices",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(Zug\\b.*\\bBus|Bus\\b.*\\bZug)\\b",
+                "containsNone": ["Zug means train", "answer is Zug"]
+              }
+            }
+          ],
+          "good": "Which means train, Zug or Bus?",
+          "bad": {
+            "choices": ["Zug means train. Choose Zug or Bus."]
+          }
+        }
+      ]
+    }
+  ]
+}

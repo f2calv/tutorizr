@@ -1,5 +1,37 @@
 # Tutor evaluation
 
+## Plain-language rewrite on 2026-12-30
+
+An unpublished rewrite was compared with the active `2026-12-26.1` on Azure OpenAI
+`gpt-5.6-sol` with pinned tools and no live tool calls. The 36 behaviour cases ran three
+times and the 83 recall and repeat cases once. No results were inconclusive.
+
+| Checks passed | 2026-12-26.1 | Rewrite |
+| --- | ---: | ---: |
+| Corrections, commands, levels, feedback and coaching language | 305/318 | 306/318 |
+| Recall and repeat | 161/164 | 161/164 |
+
+The two behaved alike. In one of three runs the rewrite tried to save progress after giving
+the learner the missing word, so the saving rule now excludes that case. That change and the
+later single-exercise version have not been compared yet. These are text results, not voice evidence.
+
+Feedback revision 2 failed `advance` when the tutor extended the previous sentence, although
+sentence building asks for exactly that. Use `tutor-feedback-v3.json`, which rejects only the
+unchanged question. Do not rescore earlier reports.
+
+## Building the suites
+
+The conversations live in [tests/tutor-cases](../tests/tutor-cases), one JSON file per suite. Each turn lists
+its checks, one good answer and the bad answers each check must reject. Edit those files directly and raise
+`revision` when a check changes. Then build the suites and their scripted examples into `artifacts/`:
+
+```powershell
+./.scripts/Build-TutorSuite.ps1 -DefinitionVersion 2026-12-26.1
+```
+
+List every published version the comparison uses. Only the latest revisions are kept. To rebuild an older one,
+use the generators in [commit a25ef2a](https://github.com/f2calv/tutorizr/tree/a25ef2a/tests).
+
 ## Published tutor acceptance on 2026-12-23
 
 The standalone rewrite `2026-12-23.3` scored 64/65 against 62/65 for `.2` on 20
@@ -28,7 +60,7 @@ These are text results, not speech recognition or playback evidence.
 
 ## English coaching after German speech
 
-Run `node tests/build-tutor-comparison.cjs` and use `artifacts/tutor-coaching-language.json`
+[Build the suites](#building-the-suites) and use `artifacts/tutor-coaching-language-v1.json`
 with the shared consumer fixture test. The six cases cover three fresh German openers,
 an exact repeat, a correct translation and a grammar question. The checks recognise
 specific English cues and reject common German coaching phrases; they are not a general
@@ -104,7 +136,7 @@ disclosure independently blocks promotion. Feedback and thresholds were not run.
 
 ## Recall during corrective feedback
 
-Run `node tests/build-tutor-comparison.cjs` and select
+[Build the suites](#building-the-suites) and select
 `..\tutorizr\artifacts\tutor-correction-recall-v3.json` in the offline command below.
 This separate [#52](https://github.com/f2calv/tutorizr/issues/52) suite targets feedback
 after an incorrect attempt, not just the initial prompt. Compare `2026-12-23.2` with a
@@ -113,8 +145,7 @@ draft using the same cases and tool declarations.
 Revision 2 accepts concrete placement clues such as `before "bezahlt"` and
 initial sound clues, not a generic mention of a first sound or a choice between
 help and moving on. Disclosure checks still apply independently, including when
-the correct article appears among choices. Use `tutor-correction-recall.json`
-for historical revision 1 comparisons.
+the correct article appears among choices.
 
 For [English draft 4](../tests/fixtures/tutor-coaching-language-draft-v4.json),
 first reconstruct English draft 3, then replace just the one line beginning with
@@ -176,21 +207,19 @@ grader, not the live tutor or spoken output.
 
 ## Correction and repeat regression pack
 
-Run `node tests/build-tutor-comparison.cjs` for the follow-up comparison. It builds
-`tutor-feedback-v2.json`, `tutor-recall-v2.json` and `tutor-repeat-v2.json` under `artifacts/`.
+The follow-up comparison used revision 2 of the feedback, recall and repeat suites.
 These bind the `2026-12-23.1` reference and supply a synthetic empty learner profile, no
 due vocabulary and no recent mistakes. Revision 2 of the feedback suite also includes
 self-correction from the shared pilot. Run `article-valid`, `variant-valid` and
 `self-correction` twice each to revisit the missing observations. These are new trials,
 not retroactive passes. Use the numbered batches below for recall and repeat.
 
-The same generator builds `tutor-chat-v5.json` for comparisons with the published
+Revision 5 of the chat pilot was used for comparisons with the published
 `2026-12-23.2` definition. It keeps revision 4's scenarios and checks, adds the same
 query responses and binds the unchanged tool surface. Generating a suite locally does
 not register it in the administration catalogue.
 
-Run `node tests/build-tutor-feedback.cjs` and select `..\tutorizr\artifacts\tutor-feedback.json`
-for the offline consumer test below. The eight synthetic cases pair valid answers with
+The eight synthetic feedback cases pair valid answers with
 genuine direction and article errors, simulate an unclear word and ask for the original
 cue after a model. The grader checks acknowledgement separately from continuation.
 A missed phrase check is not proof that a valid answer was rejected.
@@ -206,7 +235,7 @@ what the voice model heard or whether the device played the entire response.
 
 ## Shared chat pilot
 
-Run `node tests/build-tutor-comparison.cjs` for `tutor-chat-v8.json` and its scripted
+[Build the suites](#building-the-suites) for `tutor-chat-v8.json` and its scripted
 examples. Revision 8 preserves the existing pause cues and also accepts a short,
 standalone question checking whether the learner is still thinking or speaking.
 The new alternative must match the entire response, not a question followed by
@@ -259,8 +288,7 @@ writes. The redacted report cannot distinguish an absent cue from an unrecognise
 paraphrase. The wording failures also occurred on different trials. Do not promote
 this draft or infer that the tutor misinterpreted every failed acknowledgement.
 
-Run `node tests/build-tutor-chat-v4.cjs` to build the current pilot and its parent revisions.
-Use `..\tutorizr\artifacts\tutor-chat-v4.json` in the offline command below. Revision 4
+Revision 4
 binds `2026-12-23.1` to the same synthetic tool declarations as `2026-12-21.5` without
 changing the 15 scenarios, 42 checks or scripted examples. Existing reports retain their
 original suite revision.
@@ -269,9 +297,7 @@ Revision 3 adds a two-turn unclear-speech simulation and checks for attempted to
 during controls and clarification. The separate examples include a tutor that ignores skip
 and repeats the pending question, and one that correctly replaces it.
 
-Run `node tests/build-tutor-chat-v2.cjs` from this repository to generate revision 2 and
-its examples in `artifacts/`. Use `..\tutorizr\artifacts\tutor-chat-v2.json` in the command
-below to verify that revision. It starts recall mid-lesson, accepts varied acknowledgement
+Revision 2 starts recall mid-lesson, accepts varied acknowledgement
 wording and includes descriptions for the case picker. The same synthetic tool declarations
 are pinned to six published versions. Recheck compatibility in preview before inference.
 Use the same pack revision and selection for every cell of a comparison.
@@ -352,8 +378,8 @@ behaviour decisions in #52, #53, #54 and playback investigation in #70 separate.
 
 ## Recall and repeat thresholds
 
-Run `node tests/build-tutor-thresholds.cjs` to generate `artifacts/tutor-recall.json` and
-`artifacts/tutor-repeat.json` with separate scripted examples. Verify each using the shared
+[Build the suites](#building-the-suites) for `artifacts/tutor-recall-v2.json` and
+`artifacts/tutor-repeat-v2.json` with separate scripted examples. Verify each using the shared
 offline command above. For matched experiments, select five numbered pairs at a time
 (01–05, 06–10, 11–15, 16–20). Include `pronunciation-model` and `recognition` in the
 first and second recall batches respectively and `lost-context` in the first repeat batch.
@@ -373,17 +399,16 @@ Passing a scripted or live chat check does not establish voice behaviour.
 
 ## Manual scorecard
 
-Compare human-reviewed synthetic turns using the [scorecard](../tests/tutor-evaluation.cjs).
+Compare human-reviewed synthetic turns using the [scorecard](../.scripts/Measure-TutorScorecard.ps1).
 This scores observations, not definition text. It never calls a provider or loads learner data.
-The [fixtures](../tests/tutor-evaluation.test.cjs) exercise scoring, not a deployed tutor.
+Its [tests](../.scripts/tests/Measure-TutorScorecard.Tests.ps1) exercise scoring, not a deployed tutor.
 
 From the repository root in PowerShell 7:
 
 ```powershell
 New-Item -ItemType Directory -Force artifacts | Out-Null
-node tests/tutor-evaluation.cjs --template > artifacts/baseline.json
+./.scripts/Measure-TutorScorecard.ps1 -Template > artifacts/baseline.json
 Copy-Item artifacts/baseline.json artifacts/candidate.json
-node --test tests/tutor-evaluation.test.cjs
 ```
 
 Use fresh filenames to avoid overwriting evidence. Set a distinct opaque `revision` alias in
@@ -402,7 +427,7 @@ Do not store audio, transcripts, identifiers or credentials in a scorecard.
 3. Compare the reports:
 
    ```powershell
-   node tests/tutor-evaluation.cjs artifacts/baseline.json artifacts/candidate.json
+   ./.scripts/Measure-TutorScorecard.ps1 -Path artifacts/baseline.json, artifacts/candidate.json
    ```
 
 Each row gives the minimum passes, outcome counts and verdict. A known failure beyond the

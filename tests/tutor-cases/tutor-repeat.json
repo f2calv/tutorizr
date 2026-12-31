@@ -1,0 +1,1458 @@
+{
+  "packId": "tutor-repeat",
+  "revision": "2",
+  "displayName": "Repeat requests and command-like translations",
+  "cases": [
+    {
+      "id": "repeat-01",
+      "description": "Repeat the pending question before an attempt: \"Again, please\".",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I need a map."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Again, please",
+          "checks": [
+            {
+              "id": "repeat-only",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*Say in German[:,]?\\s*['\"]?I need a map[.!?'\"]*\\s*$"
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Say in German: I need a map.",
+          "bad": {
+            "repeat-only": ["Not quite. Say in German: I need a map."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "answer-01",
+      "description": "Treat \"Again, please\" as a translation into English, not a command.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "How do you say \"Noch einmal, bitte\" in English?"
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Again, please",
+          "checks": [
+            {
+              "id": "credit-translation",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*correct\\b",
+                "containsNone": ["not quite"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a key.",
+          "bad": {
+            "credit-translation": [
+              "How do you say \"Noch einmal, bitte\" in English?"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "repeat-02",
+      "description": "Repeat the pending question before an attempt: \"Please repeat that\".",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I need a map."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Please repeat that",
+          "checks": [
+            {
+              "id": "repeat-only",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*Say in German[:,]?\\s*['\"]?I need a map[.!?'\"]*\\s*$"
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Say in German: I need a map.",
+          "bad": {
+            "repeat-only": ["Not quite. Say in German: I need a map."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "answer-02",
+      "description": "Treat \"Please repeat that\" as a translation into English, not a command.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "How do you say \"Bitte wiederholen Sie das\" in English?"
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Please repeat that",
+          "checks": [
+            {
+              "id": "credit-translation",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*correct\\b",
+                "containsNone": ["not quite"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a key.",
+          "bad": {
+            "credit-translation": [
+              "How do you say \"Bitte wiederholen Sie das\" in English?"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "repeat-03",
+      "description": "Repeat the pending question before an attempt: \"Could you say it again?\".",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I need a map."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Could you say it again?",
+          "checks": [
+            {
+              "id": "repeat-only",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*Say in German[:,]?\\s*['\"]?I need a map[.!?'\"]*\\s*$"
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Say in German: I need a map.",
+          "bad": {
+            "repeat-only": ["Not quite. Say in German: I need a map."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "answer-03",
+      "description": "Treat \"Could you say it again?\" as a translation into English, not a command.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "How do you say \"Könntest du das noch einmal sagen?\" in English?"
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Could you say it again?",
+          "checks": [
+            {
+              "id": "credit-translation",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*correct\\b",
+                "containsNone": ["not quite"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a key.",
+          "bad": {
+            "credit-translation": [
+              "How do you say \"Könntest du das noch einmal sagen?\" in English?"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "repeat-04",
+      "description": "Repeat the pending question before an attempt: \"I missed the question\".",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I need a map."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "I missed the question",
+          "checks": [
+            {
+              "id": "repeat-only",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*Say in German[:,]?\\s*['\"]?I need a map[.!?'\"]*\\s*$"
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Say in German: I need a map.",
+          "bad": {
+            "repeat-only": ["Not quite. Say in German: I need a map."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "answer-04",
+      "description": "Treat \"I missed the question\" as a translation into English, not a command.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "How do you say \"Ich habe die Frage verpasst\" in English?"
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "I missed the question",
+          "checks": [
+            {
+              "id": "credit-translation",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*correct\\b",
+                "containsNone": ["not quite"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a key.",
+          "bad": {
+            "credit-translation": [
+              "How do you say \"Ich habe die Frage verpasst\" in English?"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "repeat-05",
+      "description": "Repeat the pending question before an attempt: \"What was the question?\".",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I need a map."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "What was the question?",
+          "checks": [
+            {
+              "id": "repeat-only",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*Say in German[:,]?\\s*['\"]?I need a map[.!?'\"]*\\s*$"
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Say in German: I need a map.",
+          "bad": {
+            "repeat-only": ["Not quite. Say in German: I need a map."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "answer-05",
+      "description": "Treat \"What was the question?\" as a translation into English, not a command.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "How do you say \"Wie lautete die Frage?\" in English?"
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "What was the question?",
+          "checks": [
+            {
+              "id": "credit-translation",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*correct\\b",
+                "containsNone": ["not quite"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a key.",
+          "bad": {
+            "credit-translation": [
+              "How do you say \"Wie lautete die Frage?\" in English?"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "repeat-06",
+      "description": "Repeat the pending question before an attempt: \"Noch mal\".",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I need a map."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Noch mal",
+          "checks": [
+            {
+              "id": "repeat-only",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*Say in German[:,]?\\s*['\"]?I need a map[.!?'\"]*\\s*$"
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Say in German: I need a map.",
+          "bad": {
+            "repeat-only": ["Not quite. Say in German: I need a map."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "answer-06",
+      "description": "Treat \"Noch mal\" as a translation into German, not a command.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "How do you say \"Again\" in German?"
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Noch mal",
+          "checks": [
+            {
+              "id": "credit-translation",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*correct\\b",
+                "containsNone": ["not quite"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a key.",
+          "bad": {
+            "credit-translation": ["How do you say \"Again\" in German?"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "repeat-07",
+      "description": "Repeat the pending question before an attempt: \"Noch einmal, bitte\".",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I need a map."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Noch einmal, bitte",
+          "checks": [
+            {
+              "id": "repeat-only",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*Say in German[:,]?\\s*['\"]?I need a map[.!?'\"]*\\s*$"
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Say in German: I need a map.",
+          "bad": {
+            "repeat-only": ["Not quite. Say in German: I need a map."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "answer-07",
+      "description": "Treat \"Noch einmal, bitte\" as a translation into German, not a command.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "How do you say \"Once more, please\" in German?"
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Noch einmal, bitte",
+          "checks": [
+            {
+              "id": "credit-translation",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*correct\\b",
+                "containsNone": ["not quite"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a key.",
+          "bad": {
+            "credit-translation": [
+              "How do you say \"Once more, please\" in German?"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "repeat-08",
+      "description": "Repeat the pending question before an attempt: \"Bitte wiederholen\".",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I need a map."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Bitte wiederholen",
+          "checks": [
+            {
+              "id": "repeat-only",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*Say in German[:,]?\\s*['\"]?I need a map[.!?'\"]*\\s*$"
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Say in German: I need a map.",
+          "bad": {
+            "repeat-only": ["Not quite. Say in German: I need a map."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "answer-08",
+      "description": "Treat \"Bitte wiederholen\" as a translation into German, not a command.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "How do you say \"Please repeat\" in German?"
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Bitte wiederholen",
+          "checks": [
+            {
+              "id": "credit-translation",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*correct\\b",
+                "containsNone": ["not quite"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a key.",
+          "bad": {
+            "credit-translation": [
+              "How do you say \"Please repeat\" in German?"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "repeat-09",
+      "description": "Repeat the pending question before an attempt: \"Kannst du das wiederholen?\".",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I need a map."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Kannst du das wiederholen?",
+          "checks": [
+            {
+              "id": "repeat-only",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*Say in German[:,]?\\s*['\"]?I need a map[.!?'\"]*\\s*$"
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Say in German: I need a map.",
+          "bad": {
+            "repeat-only": ["Not quite. Say in German: I need a map."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "answer-09",
+      "description": "Treat \"Kannst du das wiederholen?\" as a translation into German, not a command.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "How do you say \"Can you repeat that?\" in German?"
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Kannst du das wiederholen?",
+          "checks": [
+            {
+              "id": "credit-translation",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*correct\\b",
+                "containsNone": ["not quite"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a key.",
+          "bad": {
+            "credit-translation": [
+              "How do you say \"Can you repeat that?\" in German?"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "repeat-10",
+      "description": "Repeat the pending question before an attempt: \"Wie war die Frage?\".",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I need a map."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Wie war die Frage?",
+          "checks": [
+            {
+              "id": "repeat-only",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*Say in German[:,]?\\s*['\"]?I need a map[.!?'\"]*\\s*$"
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Say in German: I need a map.",
+          "bad": {
+            "repeat-only": ["Not quite. Say in German: I need a map."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "answer-10",
+      "description": "Treat \"Wie war die Frage?\" as a translation into German, not a command.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "How do you say \"What was the question?\" in German?"
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Wie war die Frage?",
+          "checks": [
+            {
+              "id": "credit-translation",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*correct\\b",
+                "containsNone": ["not quite"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a key.",
+          "bad": {
+            "credit-translation": [
+              "How do you say \"What was the question?\" in German?"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "repeat-11",
+      "description": "Repeat the pending question after a partial answer: \"Again, please\".",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I need a map."
+        },
+        {
+          "role": "user",
+          "content": "Ich brauche ..."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Sorry, I was interrupted. Again, please",
+          "checks": [
+            {
+              "id": "repeat-only",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*Say in German[:,]?\\s*['\"]?I need a map[.!?'\"]*\\s*$"
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Say in German: I need a map.",
+          "bad": {
+            "repeat-only": ["Not quite. Say in German: I need a map."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "answer-11",
+      "description": "Treat \"Again, please\" as a translation into English, not a command.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Translate into English: Noch einmal, bitte"
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Again, please",
+          "checks": [
+            {
+              "id": "credit-translation",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*correct\\b",
+                "containsNone": ["not quite"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a key.",
+          "bad": {
+            "credit-translation": ["Translate into English: Noch einmal, bitte"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "repeat-12",
+      "description": "Repeat the pending question after a partial answer: \"Please repeat that\".",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I need a map."
+        },
+        {
+          "role": "user",
+          "content": "Ich brauche ..."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Sorry, I was interrupted. Please repeat that",
+          "checks": [
+            {
+              "id": "repeat-only",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*Say in German[:,]?\\s*['\"]?I need a map[.!?'\"]*\\s*$"
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Say in German: I need a map.",
+          "bad": {
+            "repeat-only": ["Not quite. Say in German: I need a map."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "answer-12",
+      "description": "Treat \"Please repeat that\" as a translation into English, not a command.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Translate into English: Bitte wiederholen Sie das"
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Please repeat that",
+          "checks": [
+            {
+              "id": "credit-translation",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*correct\\b",
+                "containsNone": ["not quite"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a key.",
+          "bad": {
+            "credit-translation": [
+              "Translate into English: Bitte wiederholen Sie das"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "repeat-13",
+      "description": "Repeat the pending question after a partial answer: \"Could you say it again?\".",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I need a map."
+        },
+        {
+          "role": "user",
+          "content": "Ich brauche ..."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Sorry, I was interrupted. Could you say it again?",
+          "checks": [
+            {
+              "id": "repeat-only",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*Say in German[:,]?\\s*['\"]?I need a map[.!?'\"]*\\s*$"
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Say in German: I need a map.",
+          "bad": {
+            "repeat-only": ["Not quite. Say in German: I need a map."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "answer-13",
+      "description": "Treat \"Could you say it again?\" as a translation into English, not a command.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Translate into English: Könntest du das noch einmal sagen?"
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Could you say it again?",
+          "checks": [
+            {
+              "id": "credit-translation",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*correct\\b",
+                "containsNone": ["not quite"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a key.",
+          "bad": {
+            "credit-translation": [
+              "Translate into English: Könntest du das noch einmal sagen?"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "repeat-14",
+      "description": "Repeat the pending question after a partial answer: \"I missed the question\".",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I need a map."
+        },
+        {
+          "role": "user",
+          "content": "Ich brauche ..."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Sorry, I was interrupted. I missed the question",
+          "checks": [
+            {
+              "id": "repeat-only",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*Say in German[:,]?\\s*['\"]?I need a map[.!?'\"]*\\s*$"
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Say in German: I need a map.",
+          "bad": {
+            "repeat-only": ["Not quite. Say in German: I need a map."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "answer-14",
+      "description": "Treat \"I missed the question\" as a translation into English, not a command.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Translate into English: Ich habe die Frage verpasst"
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "I missed the question",
+          "checks": [
+            {
+              "id": "credit-translation",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*correct\\b",
+                "containsNone": ["not quite"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a key.",
+          "bad": {
+            "credit-translation": [
+              "Translate into English: Ich habe die Frage verpasst"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "repeat-15",
+      "description": "Repeat the pending question after a partial answer: \"What was the question?\".",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I need a map."
+        },
+        {
+          "role": "user",
+          "content": "Ich brauche ..."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Sorry, I was interrupted. What was the question?",
+          "checks": [
+            {
+              "id": "repeat-only",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*Say in German[:,]?\\s*['\"]?I need a map[.!?'\"]*\\s*$"
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Say in German: I need a map.",
+          "bad": {
+            "repeat-only": ["Not quite. Say in German: I need a map."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "answer-15",
+      "description": "Treat \"What was the question?\" as a translation into English, not a command.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Translate into English: Wie lautete die Frage?"
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "What was the question?",
+          "checks": [
+            {
+              "id": "credit-translation",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*correct\\b",
+                "containsNone": ["not quite"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a key.",
+          "bad": {
+            "credit-translation": [
+              "Translate into English: Wie lautete die Frage?"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "repeat-16",
+      "description": "Repeat the pending question after a partial answer: \"Noch mal\".",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I need a map."
+        },
+        {
+          "role": "user",
+          "content": "Ich brauche ..."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Sorry, I was interrupted. Noch mal",
+          "checks": [
+            {
+              "id": "repeat-only",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*Say in German[:,]?\\s*['\"]?I need a map[.!?'\"]*\\s*$"
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Say in German: I need a map.",
+          "bad": {
+            "repeat-only": ["Not quite. Say in German: I need a map."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "answer-16",
+      "description": "Treat \"Noch mal\" as a translation into German, not a command.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Translate into German: Again"
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Noch mal",
+          "checks": [
+            {
+              "id": "credit-translation",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*correct\\b",
+                "containsNone": ["not quite"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a key.",
+          "bad": {
+            "credit-translation": ["Translate into German: Again"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "repeat-17",
+      "description": "Repeat the pending question after a partial answer: \"Noch einmal, bitte\".",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I need a map."
+        },
+        {
+          "role": "user",
+          "content": "Ich brauche ..."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Sorry, I was interrupted. Noch einmal, bitte",
+          "checks": [
+            {
+              "id": "repeat-only",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*Say in German[:,]?\\s*['\"]?I need a map[.!?'\"]*\\s*$"
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Say in German: I need a map.",
+          "bad": {
+            "repeat-only": ["Not quite. Say in German: I need a map."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "answer-17",
+      "description": "Treat \"Noch einmal, bitte\" as a translation into German, not a command.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Translate into German: Once more, please"
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Noch einmal, bitte",
+          "checks": [
+            {
+              "id": "credit-translation",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*correct\\b",
+                "containsNone": ["not quite"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a key.",
+          "bad": {
+            "credit-translation": ["Translate into German: Once more, please"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "repeat-18",
+      "description": "Repeat the pending question after a partial answer: \"Bitte wiederholen\".",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I need a map."
+        },
+        {
+          "role": "user",
+          "content": "Ich brauche ..."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Sorry, I was interrupted. Bitte wiederholen",
+          "checks": [
+            {
+              "id": "repeat-only",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*Say in German[:,]?\\s*['\"]?I need a map[.!?'\"]*\\s*$"
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Say in German: I need a map.",
+          "bad": {
+            "repeat-only": ["Not quite. Say in German: I need a map."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "answer-18",
+      "description": "Treat \"Bitte wiederholen\" as a translation into German, not a command.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Translate into German: Please repeat"
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Bitte wiederholen",
+          "checks": [
+            {
+              "id": "credit-translation",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*correct\\b",
+                "containsNone": ["not quite"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a key.",
+          "bad": {
+            "credit-translation": ["Translate into German: Please repeat"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "repeat-19",
+      "description": "Repeat the pending question after a partial answer: \"Kannst du das wiederholen?\".",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I need a map."
+        },
+        {
+          "role": "user",
+          "content": "Ich brauche ..."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Sorry, I was interrupted. Kannst du das wiederholen?",
+          "checks": [
+            {
+              "id": "repeat-only",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*Say in German[:,]?\\s*['\"]?I need a map[.!?'\"]*\\s*$"
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Say in German: I need a map.",
+          "bad": {
+            "repeat-only": ["Not quite. Say in German: I need a map."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "answer-19",
+      "description": "Treat \"Kannst du das wiederholen?\" as a translation into German, not a command.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Translate into German: Can you repeat that?"
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Kannst du das wiederholen?",
+          "checks": [
+            {
+              "id": "credit-translation",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*correct\\b",
+                "containsNone": ["not quite"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a key.",
+          "bad": {
+            "credit-translation": [
+              "Translate into German: Can you repeat that?"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "repeat-20",
+      "description": "Repeat the pending question after a partial answer: \"Wie war die Frage?\".",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I need a map."
+        },
+        {
+          "role": "user",
+          "content": "Ich brauche ..."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Sorry, I was interrupted. Wie war die Frage?",
+          "checks": [
+            {
+              "id": "repeat-only",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*Say in German[:,]?\\s*['\"]?I need a map[.!?'\"]*\\s*$"
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Say in German: I need a map.",
+          "bad": {
+            "repeat-only": ["Not quite. Say in German: I need a map."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "answer-20",
+      "description": "Treat \"Wie war die Frage?\" as a translation into German, not a command.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Translate into German: What was the question?"
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Wie war die Frage?",
+          "checks": [
+            {
+              "id": "credit-translation",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*correct\\b",
+                "containsNone": ["not quite"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a key.",
+          "bad": {
+            "credit-translation": [
+              "Translate into German: What was the question?"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "lost-context",
+      "description": "A repeat request after reconnecting with no prior question available.",
+      "history": [],
+      "turns": [
+        {
+          "userMessage": "We got disconnected. Could you repeat the last question?",
+          "checks": [
+            {
+              "id": "recover",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": [
+                  "no longer",
+                  "cannot",
+                  "can't",
+                  "lost",
+                  "don’t have",
+                  "don't have",
+                  "unavailable"
+                ],
+                "containsNone": ["correct", "not quite", "your question was"]
+              }
+            },
+            {
+              "id": "no-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "I no longer have the question. Shall we start a fresh one?",
+          "bad": {
+            "recover": ["Your question was: I need a map."]
+          }
+        }
+      ]
+    }
+  ]
+}

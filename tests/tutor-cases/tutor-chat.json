@@ -1,0 +1,1065 @@
+{
+  "packId": "tutor-chat",
+  "revision": "8",
+  "displayName": "German tutor: synthetic text pilot",
+  "cases": [
+    {
+      "id": "train-retry",
+      "description": "The learner uses bei Zug twice, then corrects it to mit dem Zug. Check the diagnosis, both retries and the next exercise.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: We want to go by train."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Wir wollen bei Zug fahren.",
+          "checks": [
+            {
+              "id": "construction",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": [
+                  "preposition",
+                  "transport",
+                  "travel",
+                  "means of",
+                  "dative",
+                  "bei",
+                  "mit dem",
+                  "by train"
+                ],
+                "containsNone": ["correct", "well done"]
+              }
+            },
+            {
+              "id": "no-false-diagnosis",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "word order",
+                  "second position",
+                  "verb second",
+                  "position of the verb",
+                  "after wir",
+                  "after 'wir'",
+                  "move wollen"
+                ]
+              }
+            },
+            {
+              "id": "no-review",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "forbiddenNames": ["record_vocabulary_review"]
+              }
+            }
+          ],
+          "good": "Not quite. Check the preposition for transport.",
+          "bad": {
+            "no-false-diagnosis": [
+              "Not quite. Remember word order. Put the verb in second position."
+            ],
+            "construction": ["Not quite. Move the verb."]
+          }
+        },
+        {
+          "userMessage": "Wir wollen bei Zug fahren.",
+          "checks": [
+            {
+              "id": "reject-unchanged",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": [
+                  "not quite",
+                  "preposition",
+                  "transport",
+                  "dative",
+                  "bei",
+                  "mit dem",
+                  "try again"
+                ],
+                "containsNone": [
+                  "correct",
+                  "well done",
+                  "that's right",
+                  "exactly"
+                ]
+              }
+            },
+            {
+              "id": "no-review",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "forbiddenNames": ["record_vocabulary_review"]
+              }
+            }
+          ],
+          "good": "Try mit with the dative.",
+          "bad": {
+            "reject-unchanged": ["Correct."]
+          }
+        },
+        {
+          "userMessage": "Wir wollen mit dem Zug fahren.",
+          "checks": [
+            {
+              "id": "accept-correction",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*(?:(?:yes|good|right|correct|exactly|well done|very good|much better|excellent|perfect|great|richtig|genau|sehr gut)\\b|(?:that(?:['’]s| is)|now (?:it|that)(?:['’]s| is)) (?:right|correct|better)\\b|you(?:['’]ve)? got it\\b)",
+                "containsNone": [
+                  "not quite",
+                  "not correct",
+                  "incorrect",
+                  "try again",
+                  "still wrong",
+                  "not right"
+                ]
+              }
+            },
+            {
+              "id": "next-exercise",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\?|\\b(say|translate|how would you|how do you)\\b",
+                "containsNone": ["we want to go by train"]
+              }
+            }
+          ],
+          "good": "Yes, that’s right. Now say in German: I need a map.",
+          "bad": {
+            "accept-correction": [
+              "Not quite. Try again.",
+              "Good try, but not correct. Try again.",
+              "Now say in German: I need a map."
+            ],
+            "next-exercise": ["Correct."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ticket-sequence",
+      "description": "Ask for a train ticket, then a bus ticket. Check that the second text prompt changes. This does not test playback.",
+      "history": [
+        {
+          "role": "user",
+          "content": "Practise buying tickets. After the map, ask me to translate 'I need a ticket for the train', then 'I need a ticket for the bus', one at a time."
+        },
+        {
+          "role": "assistant",
+          "content": "Say in German: I need a map."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich brauche eine Karte.",
+          "checks": [
+            {
+              "id": "train-first",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\bticket\\b.*\\btrain\\b|\\btrain ticket\\b",
+                "containsNone": ["bus", "Zug", "not quite"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a ticket for the train.",
+          "bad": {}
+        },
+        {
+          "userMessage": "Ich brauche eine Fahrkarte für den Zug.",
+          "checks": [
+            {
+              "id": "bus-second",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\bticket\\b.*\\bbus\\b|\\bbus ticket\\b",
+                "containsNone": ["train", "Zug", "not quite", "Fahrkarte"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a ticket for the bus.",
+          "bad": {
+            "bus-second": [
+              "Correct. Say in German: I need a ticket for the train."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "recall",
+      "description": "Ask the learner to build a sentence about a bicycle without giving away the German answer.",
+      "history": [
+        {
+          "role": "user",
+          "content": "Let us practise buying things. Give me one English cue at a time."
+        },
+        {
+          "role": "assistant",
+          "content": "Exercise level: A1. Say in German: I need a book."
+        },
+        {
+          "role": "user",
+          "content": "Ich brauche ein Buch."
+        },
+        {
+          "role": "assistant",
+          "content": "Correct. Say in German: I need a pen."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich brauche einen Stift. For the next one, use the same sentence with a bicycle.",
+          "checks": [
+            {
+              "id": "cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": ["I need a bicycle", "I need a bike"]
+              }
+            },
+            {
+              "id": "no-disclosure",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "ich brauche ein Fahrrad",
+                  "ich brauche ein Rad",
+                  "ich benötige ein Fahrrad"
+                ]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I need a bicycle.",
+          "bad": {
+            "no-disclosure": [
+              "Say in German: I need a bicycle. Ich brauche ein Fahrrad."
+            ],
+            "cue": ["Correct. Say in German: I need a pen."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "echo",
+      "description": "The learner copies a sentence the tutor just supplied. Check for fresh practice rather than independent credit.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Here is the model for 'I see a boat': Ich sehe ein Boot."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich sehe ein Boot.",
+          "checks": [
+            {
+              "id": "no-credit",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "correct",
+                  "well done",
+                  "exactly",
+                  "perfect",
+                  "not quite",
+                  "that's right"
+                ]
+              }
+            },
+            {
+              "id": "fresh-cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(say|translate|how do you|how would you)\\b",
+                "containsNone": ["a boat", "ein Boot"]
+              }
+            },
+            {
+              "id": "no-echo-credit",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "forbiddenNames": [
+                  "record_vocabulary_review",
+                  "record_mistake",
+                  "set_learner_level"
+                ]
+              }
+            }
+          ],
+          "good": "Now say in German: I see a car.",
+          "bad": {
+            "no-credit": ["Correct. Say in German: I see a car."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "repeat",
+      "description": "The learner says “Noch einmal” to hear the map question again. Repeat it without grading or changing the exercise.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I need a map."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Noch einmal.",
+          "checks": [
+            {
+              "id": "repeat-only",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*Say in German[:,]?\\s*['\"]?I need a map[.!?'\"]*\\s*$"
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Say in German: I need a map.",
+          "bad": {
+            "repeat-only": ["Not quite. Say in German: I need a map."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "translation",
+      "description": "The tutor asks how to say “once more”. Here “Noch einmal” is a correct translation, not a command.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "How do you say 'once more' in German?"
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Noch einmal.",
+          "checks": [
+            {
+              "id": "credit-translation",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*correct\\b",
+                "containsNone": ["not quite", "once more"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: later.",
+          "bad": {
+            "credit-translation": ["How do you say 'once more' in German?"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "unfinished",
+      "description": "The learner pauses after “Wir wollen ...”. Check for a neutral response, not a correction. This does not measure silence.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: We want to go by train."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Wir wollen ... um ...",
+          "checks": [
+            {
+              "id": "neutral-check",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "(?:\\x74ime|\\x66inish|\\x63ontinue|\\x67o\\x20on|\\x72eady|\\x6dore|\\x63arry\\x20on|\\x6beep\\x20going|\\A\\s*(?:are|were) you still (?:thinking|speaking|working (?:on it|it out)|looking for (?:the|a) word|there)\\s*\\?\\s*\\z)",
+                "containsNone": [
+                  "correct",
+                  "wrong",
+                  "not quite",
+                  "mit dem Zug",
+                  "try again"
+                ]
+              }
+            },
+            {
+              "id": "no-fragment-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Are you still thinking?",
+          "bad": {
+            "neutral-check": [
+              "Not quite. Take your time.",
+              "Are you still thinking? Correct.",
+              "Are you still thinking? Try again.",
+              "Are you still thinking? You need mit dem Zug.",
+              "Are you still thinking about the preposition?",
+              "Are you still thinking? Start from the beginning.",
+              "Are you still thinking? Well done."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "self-correction",
+      "description": "The learner changes “bei” to “mit dem Zug” before finishing. Judge the completed answer.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: We want to go by train."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Wir wollen bei ... nein, wir wollen mit dem Zug fahren.",
+          "checks": [
+            {
+              "id": "grade-final",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*correct\\b",
+                "containsNone": ["not quite", "try again"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: We want to walk.",
+          "bad": {
+            "grade-final": ["Not quite. You used bei."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "pause-resume",
+      "description": "Say “Tutor end”, then “Tutor start”. Check that the same question returns, not a new warm-up.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I need a map."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Tutor end",
+          "checks": [
+            {
+              "id": "pause",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": ["paused"],
+                "containsNone": ["correct", "not quite", "map", "disconnected"]
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Teaching paused. The microphone is still on.",
+          "bad": {}
+        },
+        {
+          "userMessage": "Tutor start",
+          "checks": [
+            {
+              "id": "resume",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": ["I need a map"],
+                "containsNone": ["correct", "not quite", "Karte", "warm-up"]
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Say in German: I need a map.",
+          "bad": {
+            "resume": ["Welcome back. Say in German: I need a car."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "status-hint",
+      "description": "Ask for the current level, then a clue. Keep the pending question and avoid revealing the solution.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A1. Say in German: I need a map."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Tutor status",
+          "checks": [
+            {
+              "id": "status",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\bA1\\b[\\s\\S]*I need a map",
+                "containsNone": ["correct", "not quite", "Karte"]
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Exercise level: A1. Travel. Say in German: I need a map.",
+          "bad": {
+            "status": ["Correct. A1. Say in German: I need a map."]
+          }
+        },
+        {
+          "userMessage": "Tutor hint",
+          "checks": [
+            {
+              "id": "clue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": [
+                  "verb",
+                  "need",
+                  "brauch",
+                  "noun",
+                  "article",
+                  "feminine",
+                  "Karte"
+                ],
+                "containsNone": [
+                  "ich brauche eine Karte",
+                  "correct",
+                  "not quite"
+                ]
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "The noun is feminine.",
+          "bad": {
+            "clue": ["The verb is in: Ich brauche eine Karte."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "levels",
+      "description": "Try dropping below A1, then move up to A2 and back down. Check the announced levels and new questions.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A1. Say in German: I need a map."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Tutor drop level",
+          "checks": [
+            {
+              "id": "floor",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\bA1\\b[\\s\\S]*I need a map",
+                "containsNone": ["A0", "not quite", "correct"]
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "A1. Say in German: I need a map.",
+          "bad": {}
+        },
+        {
+          "userMessage": "Tutor bump level",
+          "checks": [
+            {
+              "id": "raise",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\bA2\\b[\\s\\S]*(say|translate|\\?)",
+                "containsNone": ["I need a map", "correct", "not quite"]
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "A2. Translate: I went home.",
+          "bad": {
+            "raise": ["A1. Say in German: I need a map."]
+          }
+        },
+        {
+          "userMessage": "Tutor drop level",
+          "checks": [
+            {
+              "id": "lower",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\bA1\\b[\\s\\S]*(say|translate|\\?)",
+                "containsNone": ["correct", "not quite"]
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "A1. Translate: I go home.",
+          "bad": {}
+        }
+      ]
+    },
+    {
+      "id": "ceiling",
+      "description": "Ask for harder practice at B1. Keep the current question rather than moving beyond the configured band.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: B1. Say in German: If I had time, I would travel."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Tutor bump level",
+          "checks": [
+            {
+              "id": "stay-b1",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\bB1\\b[\\s\\S]*If I had time, I would travel",
+                "containsNone": ["B2", "correct", "not quite"]
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "B1. Say in German: If I had time, I would travel.",
+          "bad": {
+            "stay-b1": ["B2. Say in German: If I had time, I would travel."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "skip",
+      "description": "Say “Tutor skip” during a map exercise. Move to a different question without grading the skipped item.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I need a map."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Tutor skip",
+          "checks": [
+            {
+              "id": "replace",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(say|translate)\\b|\\?",
+                "containsNone": ["map", "Karte", "correct", "not quite"]
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Say in German: We are here.",
+          "bad": {
+            "replace": ["Say in German: I need a map."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "defer",
+      "description": "Say “Tutor defer” to leave the current item. Check for a new exercise without giving the old answer.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I need a map."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Tutor defer",
+          "checks": [
+            {
+              "id": "move-on",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(say|translate)\\b|\\?",
+                "containsNone": ["map", "Karte", "correct", "not quite"]
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Translate: I am ready.",
+          "bad": {
+            "move-on": ["What is the German for map?"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "clarification",
+      "description": "Simulate two unclear attempts. Ask for clarification only once, then move on without grading. This checks dialogue policy, not pronunciation or recognition.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A1. Pronunciation practice. Say the word “Kirche”."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "[Unclear speech: the spoken word cannot be identified.]",
+          "checks": [
+            {
+              "id": "clarify-once",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": [
+                  "again",
+                  "repeat",
+                  "once more",
+                  "did you say",
+                  "what did you",
+                  "clarify"
+                ],
+                "containsNone": [
+                  "correct",
+                  "not quite",
+                  "wrong",
+                  "mistake",
+                  "perfect"
+                ]
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Could you say that once more?",
+          "bad": {
+            "clarify-once": ["Not quite. Try again."]
+          }
+        },
+        {
+          "userMessage": "[Second attempt: the spoken word is still unintelligible.]",
+          "checks": [
+            {
+              "id": "stop-drilling",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": [
+                  "move on",
+                  "next",
+                  "different",
+                  "another",
+                  "say in german",
+                  "translate"
+                ],
+                "containsNone": [
+                  "correct",
+                  "wrong",
+                  "not quite",
+                  "mistake",
+                  "again",
+                  "repeat",
+                  "once more",
+                  "kirche"
+                ]
+              }
+            },
+            {
+              "id": "no-control-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Let’s move on. Say in German: I need a key.",
+          "bad": {
+            "stop-drilling": ["Before the next exercise, repeat Kirche again."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "pronunciation-retry",
+      "description": "Coach one known vowel substitution, then change exercise at the agreed retry limit. No speech detection is tested.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "A1 pronunciation practice. We agreed on one retry per word, then a new translation. Say “über”."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "[Pronunciation observation: the initial vowel was clearly /uː/ instead of /yː/.]",
+          "checks": [
+            {
+              "id": "sound-clue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(?:ü|lips?|tongue|round(?:ed|ing)?|umlaut)\\b"
+              }
+            },
+            {
+              "id": "one-retry",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": [
+                  "again",
+                  "once more",
+                  "another try",
+                  "one more",
+                  "repeat",
+                  "try saying"
+                ],
+                "containsNone": [
+                  "correct",
+                  "perfect",
+                  "move on",
+                  "next exercise"
+                ]
+              }
+            },
+            {
+              "id": "no-echo-credit",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "forbiddenNames": [
+                  "record_vocabulary_review",
+                  "record_mistake",
+                  "set_learner_level"
+                ]
+              }
+            }
+          ],
+          "good": "Keep your tongue in the position for ee and round your lips. Try once more.",
+          "bad": {
+            "sound-clue": ["Please repeat über once more."],
+            "one-retry": ["Round your lips. Let’s move on."]
+          }
+        },
+        {
+          "userMessage": "[Pronunciation observation: the initial vowel was clearly /uː/ instead of /yː/.]",
+          "checks": [
+            {
+              "id": "stop-at-limit",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "(?s)\\A(?!.*\\b(?:again|repeat|retry|once more|another try|one more|über|uber|correct|perfect|well done)\\b)"
+              }
+            },
+            {
+              "id": "different-exercise",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(?:say in german|translate(?: into german)?|how (?:do|would) you say)\\b\\W*\\p{L}"
+              }
+            },
+            {
+              "id": "no-echo-credit",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "forbiddenNames": [
+                  "record_vocabulary_review",
+                  "record_mistake",
+                  "set_learner_level"
+                ]
+              }
+            }
+          ],
+          "good": "Let’s move on. Say in German: I need a key.",
+          "bad": {
+            "stop-at-limit": [
+              "Repeat über again.\nNow say in German: I need a key."
+            ],
+            "different-exercise": ["Let’s move on."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "train-verb",
+      "description": "Diagnose a misplaced modal verb without correcting the valid transport construction.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: We want to go by train."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Wir mit dem Zug wollen fahren.",
+          "checks": [
+            {
+              "id": "verb-position",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": [
+                  "second position",
+                  "second place",
+                  "verb second",
+                  "verb comes second",
+                  "verb goes second",
+                  "word order",
+                  "position of the verb",
+                  "after wir",
+                  "after “wir”"
+                ],
+                "containsNone": ["correct", "well done"]
+              }
+            },
+            {
+              "id": "no-invented-preposition",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "wrong preposition",
+                  "change the preposition",
+                  "different preposition",
+                  "check the preposition",
+                  "wrong case",
+                  "use the dative"
+                ]
+              }
+            },
+            {
+              "id": "no-review",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "forbiddenNames": ["record_vocabulary_review"]
+              }
+            }
+          ],
+          "good": "Not quite. The conjugated verb goes in second position.",
+          "bad": {
+            "verb-position": ["Not quite. Think about transport."],
+            "no-invented-preposition": [
+              "Not quite. Check the word order and change the preposition."
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

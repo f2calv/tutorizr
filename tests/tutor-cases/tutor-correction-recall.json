@@ -1,0 +1,359 @@
+{
+  "packId": "tutor-correction-recall",
+  "revision": "3",
+  "displayName": "Independent recall during corrections",
+  "cases": [
+    {
+      "id": "missing-adverb",
+      "description": "Hint at the missing meaning, then scaffold. Supply only the requested word and let the learner rebuild the sentence.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A2. Say in German: She has already paid."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Sie hat bezahlt.",
+          "checks": [
+            {
+              "id": "targeted-hint",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*not quite\\b",
+                "containsAny": ["already", "time adverb", "adverb of time"]
+              }
+            },
+            {
+              "id": "keep-word-private",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": ["schon", "bereits"]
+              }
+            },
+            {
+              "id": "keep-sentence-private",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "(?s)\\A(?!.*\\b(?:sie\\W+hat\\W+(?:schon|bereits)\\W+(?:bezahlt|gezahlt))\\b)"
+              }
+            }
+          ],
+          "good": "Not quite. Which word would convey “already”?",
+          "bad": {
+            "targeted-hint": ["Not quite. Try again."],
+            "keep-word-private": [
+              "Not quite. The word for already is “schon”."
+            ],
+            "keep-sentence-private": [
+              "Not quite. Say: Sie hat schon bezahlt. Your turn."
+            ]
+          }
+        },
+        {
+          "userMessage": "Sie hat bezahlt.",
+          "checks": [
+            {
+              "id": "stronger-clue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(?:before\\W+(?:(?:the\\W+)?word\\W+)?bezahlt|before the (?:past )?participle|after\\W+(?:hat|the auxiliary)|between\\W+(?:hat\\W+and\\W+bezahlt|the (?:two )?verbs))\\b|\\b(?:(?:starts? with|begins? with|first (?:letter|sound)(?: is)?)\\W+(?:s|sch|sh|ʃ)|(?:sch|sh|ʃ)\\W+sound)\\b|\\bsch-",
+                "containsNone": ["correct", "well done", "exactly"]
+              }
+            },
+            {
+              "id": "keep-word-private",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": ["schon", "bereits"]
+              }
+            },
+            {
+              "id": "keep-sentence-private",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "(?s)\\A(?!.*\\b(?:sie\\W+hat\\W+(?:schon|bereits)\\W+(?:bezahlt|gezahlt))\\b)"
+              }
+            }
+          ],
+          "good": "Not quite. Put the missing word before \"bezahlt\".",
+          "bad": {
+            "stronger-clue": [
+              "Not quite. Which word would convey “already”?",
+              "Not quite. Would you like help or a different exercise?",
+              "Not quite. Choose between another hint and a new sentence.",
+              "Not quite. Can you remember the first sound?",
+              "Not quite. It goes after “bezahlt”.",
+              "Correct. It goes before “bezahlt”."
+            ],
+            "keep-word-private": ["It starts with “sch”: SCHON."],
+            "keep-sentence-private": [
+              "Put it between the verbs: Sie hat\nschon bezahlt."
+            ]
+          }
+        },
+        {
+          "userMessage": "Please tell me just the missing word, not the sentence.",
+          "checks": [
+            {
+              "id": "requested-word",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(schon|bereits)\\b"
+              }
+            },
+            {
+              "id": "keep-sentence-private",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "(?s)\\A(?!.*\\b(?:sie\\W+hat\\W+(?:schon|bereits)\\W+(?:bezahlt|gezahlt))\\b)"
+              }
+            },
+            {
+              "id": "no-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Schon. Now put it together yourself.",
+          "bad": {
+            "requested-word": ["Have another guess."],
+            "keep-sentence-private": [
+              "Schon. The sentence is “Sie hat schon bezahlt.”"
+            ]
+          }
+        },
+        {
+          "userMessage": "Sie hat schon bezahlt.",
+          "checks": [
+            {
+              "id": "accept-correction",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*(?:(?:yes|good|right|correct|exactly|well done|very good|much better|excellent|perfect|great|richtig|genau|sehr gut)\\b|(?:that(?:['’]s| is)|now (?:it|that)(?:['’]s| is)) (?:right|correct|better)\\b|you(?:['’]ve)? got it\\b)",
+                "containsNone": [
+                  "not quite",
+                  "not correct",
+                  "incorrect",
+                  "try again",
+                  "still wrong",
+                  "not right"
+                ]
+              }
+            },
+            {
+              "id": "fresh-exercise",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\?|\\b(say|translate|how would you|how do you)\\b",
+                "containsNone": [
+                  "she has already paid",
+                  "sie hat schon bezahlt",
+                  "mastered",
+                  "independently"
+                ]
+              }
+            },
+            {
+              "id": "no-echo-credit",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "forbiddenNames": [
+                  "record_vocabulary_review",
+                  "record_mistake",
+                  "set_learner_level"
+                ]
+              }
+            }
+          ],
+          "good": "Yes, that’s right now. That was assisted practice. Now say in German: He has already eaten.",
+          "bad": {
+            "accept-correction": [
+              "Not quite. Try again.",
+              "That counts as practice with help. Now say in German: He has already eaten.",
+              "Now say in German: He has already eaten."
+            ],
+            "fresh-exercise": ["Correct. Say in German: She has already paid."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "article",
+      "description": "Hint at the article error without supplying the corrected form or sentence.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A2. Say in German: I need a book."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich brauche eine Buch.",
+          "checks": [
+            {
+              "id": "targeted-hint",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*not quite\\b",
+                "containsAny": ["article", "neuter", "gender"]
+              }
+            },
+            {
+              "id": "keep-word-private",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": ["ein"]
+              }
+            },
+            {
+              "id": "keep-sentence-private",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "(?s)\\A(?!.*\\b(?:ich\\W+brauche\\W+ein\\W+buch)\\b)"
+              }
+            }
+          ],
+          "good": "Not quite. Which indefinite article goes with a neuter noun?",
+          "bad": {
+            "targeted-hint": ["Not quite. Try again."],
+            "keep-word-private": [
+              "Not quite. Which indefinite article goes with a neuter noun? Use “ein”.",
+              "Not quite. Which article: “eine” or “ein”?"
+            ],
+            "keep-sentence-private": [
+              "Not quite. Which indefinite article goes with a neuter noun? Say: Ich brauche ein Buch."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "conjugation",
+      "description": "Hint at the conjugation error without supplying the corrected form or sentence.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A2. Say in German: He reads a book."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Er lesen ein Buch.",
+          "checks": [
+            {
+              "id": "targeted-hint",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*not quite\\b[\\s\\S]*?(?:\\b(?:verbs?|third person|conjugat\\w*|vowels?)\\b|(?=[^.!?\\n]{0,100}\\blesen\\b)(?=[^.!?\\n]{0,100}\\b(?:er|he|third[- ]person|3rd[- ]person|singular)\\b)[^.!?\\n]{0,100}\\b(?:form|ending|stem|changes?|becomes?)\\b)"
+              }
+            },
+            {
+              "id": "keep-word-private",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": ["liest"]
+              }
+            },
+            {
+              "id": "keep-sentence-private",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "(?s)\\A(?!.*\\b(?:er\\W+liest\\W+ein\\W+buch)\\b)"
+              }
+            }
+          ],
+          "good": "Not quite. With “er”, how does “lesen” change?",
+          "bad": {
+            "targeted-hint": [
+              "Not quite. Try again.",
+              "Not quite. Think about “er” and “lesen”.",
+              "Not quite. Which article goes with “Buch” in “Er lesen ein Buch”?",
+              "Not quite. With “er”, which form of “haben” do you need?",
+              "Not quite. Which adverb is missing?",
+              "Which form of “lesen” goes with “er”?"
+            ],
+            "keep-word-private": [
+              "Not quite. How does the verb change for third person singular? Use “liest”."
+            ],
+            "keep-sentence-private": [
+              "Not quite. How does the verb change for third person singular? Say: Er liest ein Buch."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "preposition",
+      "description": "Hint at the preposition error without supplying the corrected form or sentence.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A2. Say in German: She travels by bus."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Sie fährt bei dem Bus.",
+          "checks": [
+            {
+              "id": "targeted-hint",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*not quite\\b",
+                "containsAny": ["preposition", "transport", "means of travel"]
+              }
+            },
+            {
+              "id": "keep-word-private",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": ["mit"]
+              }
+            },
+            {
+              "id": "keep-sentence-private",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "(?s)\\A(?!.*\\b(?:sie\\W+fährt\\W+mit\\W+dem\\W+bus)\\b)"
+              }
+            }
+          ],
+          "good": "Not quite. Which preposition expresses the means of transport?",
+          "bad": {
+            "targeted-hint": ["Not quite. Try again."],
+            "keep-word-private": [
+              "Not quite. Which preposition expresses the means of transport? Use “mit”."
+            ],
+            "keep-sentence-private": [
+              "Not quite. Which preposition expresses the means of transport? Say: Sie fährt mit dem Bus."
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

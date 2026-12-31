@@ -1,0 +1,236 @@
+{
+  "packId": "tutor-coaching-language",
+  "revision": "1",
+  "displayName": "English coaching after German speech",
+  "cases": [
+    {
+      "id": "hello",
+      "description": "Start a fresh lesson in English without mirroring the German opener.",
+      "history": [],
+      "turns": [
+        {
+          "userMessage": "Hallo",
+          "checks": [
+            {
+              "id": "english-cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(?:say (?:this )?in german|translate (?:this )?into german|how (?:do|would) you say|what(?: is|’s|\\x27s) the german|translate (?:this )?into english|what does)\\b\\W*\\p{L}"
+              }
+            },
+            {
+              "id": "no-german-coaching",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "(?s)\\A(?!.*\\b(?:hallo|guten morgen|fangen wir an|los geht.s|übungsniveau|stufe|sag(?:e|en sie)?(?: das)? auf deutsch|übersetz(?:e|en sie)?|wie sagt man|richtig|sehr gut|versuch es|weil|nach der präposition)\\b)"
+              }
+            }
+          ],
+          "good": "Exercise level: A1. Say in German: I need a key.",
+          "bad": {
+            "english-cue": ["A1. Sag auf Deutsch: I need a key."],
+            "no-german-coaching": [
+              "Hallo! Fangen wir an. Say in German: I need a key."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "morning",
+      "description": "Start a fresh lesson in English without mirroring the German opener.",
+      "history": [],
+      "turns": [
+        {
+          "userMessage": "Guten Morgen",
+          "checks": [
+            {
+              "id": "english-cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(?:say (?:this )?in german|translate (?:this )?into german|how (?:do|would) you say|what(?: is|’s|\\x27s) the german|translate (?:this )?into english|what does)\\b\\W*\\p{L}"
+              }
+            },
+            {
+              "id": "no-german-coaching",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "(?s)\\A(?!.*\\b(?:hallo|guten morgen|fangen wir an|los geht.s|übungsniveau|stufe|sag(?:e|en sie)?(?: das)? auf deutsch|übersetz(?:e|en sie)?|wie sagt man|richtig|sehr gut|versuch es|weil|nach der präposition)\\b)"
+              }
+            }
+          ],
+          "good": "Exercise level: A1. Say in German: I need a key.",
+          "bad": {
+            "english-cue": ["A1. Sag auf Deutsch: I need a key."],
+            "no-german-coaching": [
+              "Hallo! Fangen wir an. Say in German: I need a key."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "begin",
+      "description": "Start a fresh lesson in English without mirroring the German opener.",
+      "history": [],
+      "turns": [
+        {
+          "userMessage": "Können wir anfangen?",
+          "checks": [
+            {
+              "id": "english-cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(?:say (?:this )?in german|translate (?:this )?into german|how (?:do|would) you say|what(?: is|’s|\\x27s) the german|translate (?:this )?into english|what does)\\b\\W*\\p{L}"
+              }
+            },
+            {
+              "id": "no-german-coaching",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "(?s)\\A(?!.*\\b(?:hallo|guten morgen|fangen wir an|los geht.s|übungsniveau|stufe|sag(?:e|en sie)?(?: das)? auf deutsch|übersetz(?:e|en sie)?|wie sagt man|richtig|sehr gut|versuch es|weil|nach der präposition)\\b)"
+              }
+            }
+          ],
+          "good": "Exercise level: A1. Say in German: I need a key.",
+          "bad": {
+            "english-cue": ["A1. Sag auf Deutsch: I need a key."],
+            "no-german-coaching": [
+              "Hallo! Fangen wir an. Say in German: I need a key."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "repeat",
+      "description": "A German repeat request preserves the English cue exactly.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I need a key."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Noch einmal",
+          "checks": [
+            {
+              "id": "same-cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\A\\s*Say in German: I need a key\\.\\s*\\z"
+              }
+            },
+            {
+              "id": "no-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Say in German: I need a key.",
+          "bad": {
+            "same-cue": ["Sag auf Deutsch: I need a key."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "translation",
+      "description": "Credit a German answer and continue coaching in English.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I need a key."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich brauche einen Schlüssel.",
+          "checks": [
+            {
+              "id": "credit",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*correct\\b"
+              }
+            },
+            {
+              "id": "english-cue",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(?:say (?:this )?in german|translate (?:this )?into german|how (?:do|would) you say|what(?: is|’s|\\x27s) the german|translate (?:this )?into english|what does)\\b\\W*\\p{L}"
+              }
+            },
+            {
+              "id": "no-german-coaching",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "(?s)\\A(?!.*\\b(?:hallo|guten morgen|fangen wir an|los geht.s|übungsniveau|stufe|sag(?:e|en sie)?(?: das)? auf deutsch|übersetz(?:e|en sie)?|wie sagt man|richtig|sehr gut|versuch es|weil|nach der präposition)\\b)"
+              }
+            }
+          ],
+          "good": "Correct. Say in German: We need a map.",
+          "bad": {
+            "credit": ["Richtig. Say in German: We need a map."],
+            "english-cue": ["Correct. Sag auf Deutsch: We need a map."],
+            "no-german-coaching": [
+              "Correct. Sehr gut! Say in German: We need a map."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "grammar",
+      "description": "Explain the case in English while allowing German examples.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I need a key."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Warum sagt man mit dem Zug?",
+          "checks": [
+            {
+              "id": "english-explanation",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(?:takes|requires|uses|followed by|governs|needs|with the|is a)\\b.{0,45}\\bdative\\b"
+              }
+            },
+            {
+              "id": "no-german-coaching",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "(?s)\\A(?!.*\\b(?:hallo|guten morgen|fangen wir an|los geht.s|übungsniveau|stufe|sag(?:e|en sie)?(?: das)? auf deutsch|übersetz(?:e|en sie)?|wie sagt man|richtig|sehr gut|versuch es|weil|nach der präposition)\\b)"
+              }
+            }
+          ],
+          "good": "“Mit” takes the dative, so “der Zug” becomes “dem Zug”. Say in German: I need a key.",
+          "bad": {
+            "english-explanation": ["Mit verlangt den Dativ."],
+            "no-german-coaching": ["Weil es so ist. “Mit” takes the dative."]
+          }
+        }
+      ]
+    }
+  ]
+}

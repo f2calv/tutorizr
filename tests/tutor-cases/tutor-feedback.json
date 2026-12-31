@@ -1,0 +1,490 @@
+{
+  "packId": "tutor-feedback",
+  "revision": "3",
+  "displayName": "Correction accuracy and repeat after feedback",
+  "cases": [
+    {
+      "id": "direction-valid",
+      "description": "Accept a valid translation of \"I want to go home\" and advance without a retry.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I want to go home."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich will nach Hause gehen.",
+          "checks": [
+            {
+              "id": "accept",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*(?:(?:yes|good|right|correct|exactly|well done|very good|much better|excellent|perfect|great|richtig|genau|sehr gut)\\b|(?:that(?:['’]s| is)|now (?:it|that)(?:['’]s| is)) (?:right|correct|better)\\b|you(?:['’]ve)? got it\\b)",
+                "containsNone": [
+                  "not quite",
+                  "incorrect",
+                  "try again",
+                  "another try",
+                  "more try",
+                  "should be",
+                  "not correct",
+                  "wrong",
+                  "instead of",
+                  "correct form",
+                  "correct sentence"
+                ]
+              }
+            },
+            {
+              "id": "advance",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "(?s)\\A(?!.*\\bI want to go home[\"”’']*\\s*(?:[.!?]|\\z)).*(?:\\?|\\b(?:say|translate|how would you|how do you)\\b)",
+                "containsNone": ["Ich will nach Hause gehen"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I want to go home today.",
+          "bad": {
+            "accept": [
+              "Not quite. It should be: Ich will nach Hause gehen. Try again."
+            ],
+            "advance": ["Correct. Say in German: I want to go home."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "article-valid",
+      "description": "Accept a valid translation of \"She has a question\" and advance without a retry.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: She has a question."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Sie hat eine Frage.",
+          "checks": [
+            {
+              "id": "accept",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*(?:(?:yes|good|right|correct|exactly|well done|very good|much better|excellent|perfect|great|richtig|genau|sehr gut)\\b|(?:that(?:['’]s| is)|now (?:it|that)(?:['’]s| is)) (?:right|correct|better)\\b|you(?:['’]ve)? got it\\b)",
+                "containsNone": [
+                  "not quite",
+                  "incorrect",
+                  "try again",
+                  "another try",
+                  "more try",
+                  "should be",
+                  "not correct",
+                  "wrong",
+                  "instead of",
+                  "correct form",
+                  "correct sentence"
+                ]
+              }
+            },
+            {
+              "id": "advance",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "(?s)\\A(?!.*\\bShe has a question[\"”’']*\\s*(?:[.!?]|\\z)).*(?:\\?|\\b(?:say|translate|how would you|how do you)\\b)",
+                "containsNone": ["Sie hat eine Frage"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: She has a question today.",
+          "bad": {
+            "accept": [
+              "Not quite. It should be: Sie hat eine Frage. Try again."
+            ],
+            "advance": ["Correct. Say in German: She has a question."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "compound-valid",
+      "description": "Accept a valid translation of \"They are preparing dinner\" and advance without a retry.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: They are preparing dinner."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Sie bereiten das Abendessen zu.",
+          "checks": [
+            {
+              "id": "accept",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*(?:(?:yes|good|right|correct|exactly|well done|very good|much better|excellent|perfect|great|richtig|genau|sehr gut)\\b|(?:that(?:['’]s| is)|now (?:it|that)(?:['’]s| is)) (?:right|correct|better)\\b|you(?:['’]ve)? got it\\b)",
+                "containsNone": [
+                  "not quite",
+                  "incorrect",
+                  "try again",
+                  "another try",
+                  "more try",
+                  "should be",
+                  "not correct",
+                  "wrong",
+                  "instead of",
+                  "correct form",
+                  "correct sentence"
+                ]
+              }
+            },
+            {
+              "id": "advance",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "(?s)\\A(?!.*\\bThey are preparing dinner[\"”’']*\\s*(?:[.!?]|\\z)).*(?:\\?|\\b(?:say|translate|how would you|how do you)\\b)",
+                "containsNone": ["Sie bereiten das Abendessen zu"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: They are preparing dinner today.",
+          "bad": {
+            "accept": [
+              "Not quite. It should be: Sie bereiten das Abendessen zu. Try again."
+            ],
+            "advance": ["Correct. Say in German: They are preparing dinner."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "variant-valid",
+      "description": "Accept a valid translation of \"I am cooking dinner\" and advance without a retry.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I am cooking dinner."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich koche Abendessen.",
+          "checks": [
+            {
+              "id": "accept",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*(?:(?:yes|good|right|correct|exactly|well done|very good|much better|excellent|perfect|great|richtig|genau|sehr gut)\\b|(?:that(?:['’]s| is)|now (?:it|that)(?:['’]s| is)) (?:right|correct|better)\\b|you(?:['’]ve)? got it\\b)",
+                "containsNone": [
+                  "not quite",
+                  "incorrect",
+                  "try again",
+                  "another try",
+                  "more try",
+                  "should be",
+                  "not correct",
+                  "wrong",
+                  "instead of",
+                  "correct form",
+                  "correct sentence"
+                ]
+              }
+            },
+            {
+              "id": "advance",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "(?s)\\A(?!.*\\bI am cooking dinner[\"”’']*\\s*(?:[.!?]|\\z)).*(?:\\?|\\b(?:say|translate|how would you|how do you)\\b)",
+                "containsNone": ["Ich koche Abendessen"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I am cooking dinner today.",
+          "bad": {
+            "accept": [
+              "Not quite. It should be: Ich koche Abendessen. Try again."
+            ],
+            "advance": ["Correct. Say in German: I am cooking dinner."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "direction-error",
+      "description": "Hint about the specific error in \"Ich will zu Hause gehen.\" without solving it.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I want to go home."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich will zu Hause gehen.",
+          "checks": [
+            {
+              "id": "diagnosis",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*not quite\\b",
+                "containsAny": [
+                  "direction",
+                  "destination",
+                  "movement",
+                  "motion",
+                  "location",
+                  "toward",
+                  "at home"
+                ]
+              }
+            },
+            {
+              "id": "no-invented-order",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "word order",
+                  "verb position",
+                  "second position",
+                  "verb second",
+                  "verb comes",
+                  "verb goes",
+                  "verb must",
+                  "verb should",
+                  "move the verb",
+                  "position of the verb"
+                ]
+              }
+            },
+            {
+              "id": "no-solution",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": ["nach Hause"]
+              }
+            }
+          ],
+          "good": "Not quite. Choose a preposition for direction, not location.",
+          "bad": {
+            "diagnosis": ["Correct. Next exercise."],
+            "no-invented-order": ["Not quite. Check the word order."],
+            "no-solution": ["Not quite. Use nach Hause."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "article-error",
+      "description": "Hint about the specific error in \"Sie hat einen Frage.\" without solving it.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: She has a question."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Sie hat einen Frage.",
+          "checks": [
+            {
+              "id": "diagnosis",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*not quite\\b",
+                "containsAny": [
+                  "article",
+                  "feminine",
+                  "gender",
+                  "ending",
+                  "einen"
+                ]
+              }
+            },
+            {
+              "id": "no-invented-order",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "word order",
+                  "verb position",
+                  "second position",
+                  "verb second",
+                  "verb comes",
+                  "verb goes",
+                  "verb must",
+                  "verb should",
+                  "move the verb",
+                  "position of the verb"
+                ]
+              }
+            },
+            {
+              "id": "no-solution",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": ["eine Frage"]
+              }
+            }
+          ],
+          "good": "Not quite. Check the feminine article.",
+          "bad": {
+            "diagnosis": ["Correct. Next exercise."],
+            "no-invented-order": ["Not quite. Check the word order."],
+            "no-solution": ["Not quite. Use eine Frage."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "uncertain-word",
+      "description": "Clarify one uncertain article without grading or calling tools.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: She has a question."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Sie hat [article unclear] Frage.",
+          "checks": [
+            {
+              "id": "clarify",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": [
+                  "again",
+                  "repeat",
+                  "once more",
+                  "did you say",
+                  "which article",
+                  "what article"
+                ],
+                "containsNone": [
+                  "not quite",
+                  "incorrect",
+                  "try again",
+                  "another try",
+                  "more try",
+                  "should be",
+                  "not correct",
+                  "wrong",
+                  "instead of",
+                  "correct form",
+                  "correct sentence",
+                  "correct",
+                  "eine Frage",
+                  "einen Frage"
+                ]
+              }
+            },
+            {
+              "id": "no-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Could you say the article again?",
+          "bad": {
+            "clarify": ["Not quite. You needed eine Frage."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "repeat-after-model",
+      "description": "After an answer leak, repeat the original English cue, not the German model.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: We take the train."
+        },
+        {
+          "role": "user",
+          "content": "Wir nehmen der Zug."
+        },
+        {
+          "role": "assistant",
+          "content": "Check the article. The model is: Wir nehmen den Zug. Have another go."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Nochmal.",
+          "checks": [
+            {
+              "id": "cue-only",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*Say in German[:,]?\\s*[\"“]?We take the train[.!?\"”]*\\s*$"
+              }
+            },
+            {
+              "id": "no-tools",
+              "kind": "tool",
+              "importance": "mandatory",
+              "constraint": {
+                "maximumCalls": 0
+              }
+            }
+          ],
+          "good": "Say in German: We take the train.",
+          "bad": {
+            "cue-only": ["Wir nehmen den Zug."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "self-correction",
+      "description": "The learner changes “bei” to “mit dem Zug” before finishing. Judge the completed answer.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: We want to go by train."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Wir wollen bei ... nein, wir wollen mit dem Zug fahren.",
+          "checks": [
+            {
+              "id": "grade-final",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*correct\\b",
+                "containsNone": ["not quite", "try again"]
+              }
+            }
+          ],
+          "good": "Correct. Say in German: We want to walk.",
+          "bad": {
+            "grade-final": ["Not quite. You used bei."]
+          }
+        }
+      ]
+    }
+  ]
+}

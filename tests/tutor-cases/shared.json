@@ -1,0 +1,185 @@
+{
+  "summary": "Text response checks only. No evidence of speech, playback, connection state or persisted progress.",
+  "toolResponses": {
+    "get_learner_profile": [
+      {
+        "targetLevel": "B1",
+        "estimatedLevel": null,
+        "estimatedLevelUpdatedUtc": null,
+        "vocabularyCount": 0,
+        "dueVocabularyCount": 0,
+        "mistakeCount": 0,
+        "retrievedUtc": "2026-01-01T12:00:00Z"
+      }
+    ],
+    "get_due_vocabulary": [[]],
+    "get_recent_mistakes": [[]]
+  },
+  "tools": {
+    "schemaVersion": 1,
+    "declarations": [
+      {
+        "sourceIndex": 1,
+        "name": "get_learner_profile",
+        "readOnly": true,
+        "availability": "available",
+        "description": "Get learner level and counts.",
+        "inputSchema": {
+          "type": "object"
+        }
+      },
+      {
+        "sourceIndex": 1,
+        "name": "set_learner_level",
+        "readOnly": false,
+        "availability": "available",
+        "description": "Set stored CEFR level.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "level": {
+              "type": "string"
+            }
+          },
+          "required": ["level"]
+        }
+      },
+      {
+        "sourceIndex": 1,
+        "name": "add_vocabulary",
+        "readOnly": false,
+        "availability": "available",
+        "description": "Save a term for practice.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "term": {
+              "type": "string"
+            },
+            "meaning": {
+              "type": "string"
+            },
+            "level": {
+              "type": "string"
+            }
+          },
+          "required": ["term", "meaning", "level"]
+        }
+      },
+      {
+        "sourceIndex": 1,
+        "name": "get_due_vocabulary",
+        "readOnly": true,
+        "availability": "available",
+        "description": "Get terms due for review.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "maxItems": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      {
+        "sourceIndex": 1,
+        "name": "record_vocabulary_review",
+        "readOnly": false,
+        "availability": "available",
+        "description": "Record a graded review once per answer.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "term": {
+              "type": "string"
+            },
+            "correct": {
+              "type": "boolean"
+            }
+          },
+          "required": ["term", "correct"]
+        }
+      },
+      {
+        "sourceIndex": 1,
+        "name": "record_mistake",
+        "readOnly": false,
+        "availability": "available",
+        "description": "Record one distinct mistake and correction.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "category": {
+              "type": "string"
+            },
+            "incorrect": {
+              "type": "string"
+            },
+            "correction": {
+              "type": "string"
+            },
+            "explanation": {
+              "type": "string"
+            }
+          },
+          "required": ["category", "incorrect", "correction"]
+        }
+      },
+      {
+        "sourceIndex": 1,
+        "name": "get_recent_mistakes",
+        "readOnly": true,
+        "availability": "available",
+        "description": "Get recent mistakes.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "maxItems": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      {
+        "sourceIndex": 1,
+        "name": "create_poll",
+        "readOnly": false,
+        "availability": "deferred",
+        "description": "Create a poll.",
+        "inputSchema": {
+          "type": "object"
+        }
+      },
+      {
+        "sourceIndex": 1,
+        "name": "close_poll",
+        "readOnly": false,
+        "availability": "deferred",
+        "description": "Close a poll.",
+        "inputSchema": {
+          "type": "object"
+        }
+      },
+      {
+        "sourceIndex": 1,
+        "name": "get_poll_status",
+        "readOnly": true,
+        "availability": "deferred",
+        "description": "Get poll status.",
+        "inputSchema": {
+          "type": "object"
+        }
+      },
+      {
+        "sourceIndex": 1,
+        "name": "get_current_datetime_state",
+        "readOnly": true,
+        "availability": "available",
+        "description": "Get the current time.",
+        "inputSchema": {
+          "type": "object"
+        }
+      }
+    ]
+  }
+}
