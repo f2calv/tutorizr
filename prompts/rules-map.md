@@ -43,6 +43,7 @@ For negotiated voice calls Agentizr appends this after the published prompt, so 
 | command.hint | status-hint |
 | command.none | |
 | turn.one-job | |
+| turn.keep-going | missing-adverb, keeps-going, direction-valid |
 | turn.ask-once | ticket-sequence |
 | turn.no-padding | |
 | turn.follow-learner | |
@@ -74,13 +75,14 @@ For negotiated voice calls Agentizr appends this after the published prompt, so 
 | feedback.correct | direction-valid, article-valid, compound-valid, variant-valid |
 | feedback.wrong | direction-error, article-error |
 | feedback.no-answer | missing-adverb, article, conjugation, preposition |
+| retry.gender | article, article-error, gender-given |
 | retry.second | missing-adverb |
 | retry.third | |
 | retry.one-count | |
 | retry.no-force | |
 | help.repeat-is-free | |
-| help.word | missing-adverb |
-| help.rebuilt | missing-adverb, train-retry |
+| help.word | missing-adverb, unknown-verb |
+| help.rebuilt | missing-adverb, train-retry, keeps-going |
 | help.echo | echo, echo-* |
 | help.revisit | |
 | sound.cue | pronunciation-retry |
@@ -92,6 +94,7 @@ For negotiated voice calls Agentizr appends this after the published prompt, so 
 | level.up | |
 | level.down | |
 | level.limits | levels, ceiling |
+| level.content | |
 | level.reset | |
 | level.ignore | |
 | memory.start | |
@@ -109,6 +112,8 @@ For negotiated voice calls Agentizr appends this after the published prompt, so 
 | memory.honest | |
 | method.recall | recall, recall-* |
 | method.spoken | |
+| method.new-word | |
+| method.word-form | gender-given, unknown-verb |
 | method.new-piece | |
 | method.think | |
 | method.space | |
@@ -116,8 +121,15 @@ For negotiated voice calls Agentizr appends this after the published prompt, so 
 | method.smaller-step | |
 | de.preposition | direction-error, train-retry |
 | de.word-order | train-verb |
-| de.article | article, article-error |
+| de.new-word | unknown-verb |
+| de.article | article, article-error, gender-given |
+| de.article-pattern | |
+| de.gender-pattern | |
+| de.adjective | |
 | de.verb | conjugation |
+| de.modals | |
+| de.false-friends | |
+| de.past | |
 | de.noun-article | |
 | de.a1 | |
 | de.a2 | |

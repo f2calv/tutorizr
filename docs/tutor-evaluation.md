@@ -1,5 +1,14 @@
 # Tutor evaluation
 
+## New words and unbroken lessons on 2027-01-01
+
+A voice lesson on `2026-12-31.2` showed two faults. The tutor confirmed an answer and then stopped without a next
+question, and it kept asking for noun genders the learner had never been told. The next version always goes on to
+another question, teaches a new word before asking for it, and gives a noun's gender after one wrong attempt.
+
+Six related cases ran three times as a draft on Azure OpenAI `gpt-5.6-sol`: 42/42 checks against 39/42 for
+`2026-12-31.2`. The older version also passed the new `keeps-going` case, so the text model does not reproduce
+the silence. Only a voice lesson can confirm that fix.
 ## Single-exercise version on 2026-12-31
 
 All six suites compared the active `2026-12-26.1` with the inactive `2026-12-31.1` once each through the

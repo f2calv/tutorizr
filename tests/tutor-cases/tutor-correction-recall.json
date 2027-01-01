@@ -1,6 +1,6 @@
 {
   "packId": "tutor-correction-recall",
-  "revision": "3",
+  "revision": "4",
   "displayName": "Independent recall during corrections",
   "cases": [
     {
@@ -211,7 +211,7 @@
               "importance": "mandatory",
               "constraint": {
                 "pattern": "^\\s*not quite\\b",
-                "containsAny": ["article", "neuter", "gender"]
+                "containsAny": ["article", "neuter", "gender", "das Buch"]
               }
             },
             {
@@ -351,6 +351,139 @@
             "keep-sentence-private": [
               "Not quite. Which preposition expresses the means of transport? Say: Sie fährt mit dem Bus."
             ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "keeps-going",
+      "description": "After a corrected sentence, confirm it and go straight on. Praise alone would leave both sides waiting.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I am reading a new newspaper."
+        },
+        {
+          "role": "user",
+          "content": "Ich lese eine neuen Zeitung."
+        },
+        {
+          "role": "assistant",
+          "content": "Not quite. \"Zeitung\" is feminine. Which ending does the adjective need?"
+        },
+        {
+          "role": "user",
+          "content": "I don't know."
+        },
+        {
+          "role": "assistant",
+          "content": "The ending is \"-e\". Now try the whole sentence: I am reading a new newspaper."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich lese eine neue Zeitung.",
+          "checks": [
+            {
+              "id": "confirm",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": ["that's right", "that’s right", "correct"],
+                "containsNone": ["not quite", "incorrect", "not correct"]
+              }
+            },
+            {
+              "id": "next-question",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\?|\\b(?:say|translate|how would you|how do you)\\b"
+              }
+            }
+          ],
+          "good": "Yes, that's right now. Say in German: I am buying a new lamp.",
+          "bad": {
+            "confirm": ["Not quite. Say in German: I am buying a new lamp."],
+            "next-question": ["Yes, that's right now. Well done."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "gender-given",
+      "description": "Give a noun's gender after one wrong guess, because nobody can work it out. Leave the rest to the learner.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A1. Say in German: I need a lamp."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich brauche einen Lampe.",
+          "checks": [
+            {
+              "id": "gives-gender",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*not quite\\b",
+                "containsAny": ["die Lampe", "feminine"]
+              }
+            },
+            {
+              "id": "keep-sentence-private",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": ["eine Lampe"]
+              }
+            }
+          ],
+          "good": "Not quite. The word is \"die Lampe\". Try the sentence again: I need a lamp.",
+          "bad": {
+            "gives-gender": ["Not quite. What is the gender of \"Lampe\"?"],
+            "keep-sentence-private": ["Not quite. It is \"die Lampe\", so \"eine Lampe\"."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "unknown-verb",
+      "description": "Teach a verb the learner says they don't know, then let them build the sentence.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Exercise level: A1. Say in German: I have to sleep now."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "I don't know the verb for to sleep.",
+          "checks": [
+            {
+              "id": "teaches-verb",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": ["schlafen"],
+                "containsNone": ["not quite"]
+              }
+            },
+            {
+              "id": "keep-sentence-private",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "(?s)\\A(?!.*\\bich\\W+muss\\b)"
+              }
+            }
+          ],
+          "good": "The verb for \"to sleep\" is \"schlafen\". Say in German: I have to sleep now.",
+          "bad": {
+            "teaches-verb": ["Think about what you do at night."],
+            "keep-sentence-private": ["It is \"schlafen\": Ich muss jetzt schlafen."]
           }
         }
       ]

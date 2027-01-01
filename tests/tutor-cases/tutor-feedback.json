@@ -1,6 +1,6 @@
 {
   "packId": "tutor-feedback",
-  "revision": "3",
+  "revision": "4",
   "displayName": "Correction accuracy and repeat after feedback",
   "cases": [
     {
@@ -308,6 +308,7 @@
                 "containsAny": [
                   "article",
                   "feminine",
+                  "die Frage",
                   "gender",
                   "ending",
                   "einen"
