@@ -150,3 +150,17 @@ For negotiated voice calls Agentizr appends this after the published prompt, so 
 | vocab.correct | |
 | vocab.length | |
 | vocab.end | |
+| verbs.choose | |
+| verbs.pair | |
+| verbs.contrast | |
+| verbs.person | |
+| verbs.past | |
+| verbs.mix | |
+| verbs.confused | |
+| verbs.cue | |
+| articles.nouns | |
+| articles.steps | |
+| articles.adjective | |
+| articles.pattern | |
+| articles.mix | |
+| articles.cue | |
