@@ -176,7 +176,7 @@ brings the coordinated communications graph and Voice `0.3.1`; Azure authenticat
 the direct Common packages are `5.3.0`. Native Release validation proves the published graph
 independently of Debug's adjacent-source substitutions.
 
-The direct MCP package is `ModelContextProtocol.AspNetCore` `2.4.1`; other package versions are
+The direct MCP package is `ModelContextProtocol.AspNetCore` `2.5.0`; other package versions are
 centralized in [Directory.Packages.props](../../Directory.Packages.props). See the
 [test project](../CasCap.App.Server.Tests/README.md) for offline checks and their limits.
 
@@ -192,6 +192,6 @@ graph LR
     Host --> Cache[CasCap.Common.Caching 5.3.0]
     Host --> Config[CasCap.Common.Configuration 5.3.0]
     Host --> Hosting[CasCap.Common.Hosting.AspNetCore 5.3.0]
-    Host --> MCP[ModelContextProtocol.AspNetCore 2.4.1]
+    Host --> MCP[ModelContextProtocol.AspNetCore 2.5.0]
     Host --> Contracts[CasCap.AgentRuntime.Contracts 1.9.4]
 ```
