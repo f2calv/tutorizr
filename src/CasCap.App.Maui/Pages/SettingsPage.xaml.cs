@@ -109,9 +109,9 @@ public sealed partial class SettingsPage : ContentPage
         {
             ShowAgentStatus("Tutor connection settings are incomplete.", isError: true);
         }
-        catch (MsalException)
+        catch (MsalException ex)
         {
-            ShowAgentStatus("Sign-in failed or was cancelled.", isError: true);
+            ShowAgentStatus($"Sign-in failed or was cancelled ({ex.ErrorCode}).", isError: true);
         }
         catch (OperationCanceledException)
         {
@@ -126,9 +126,9 @@ public sealed partial class SettingsPage : ContentPage
             ShowAgentStatus("Agent discovery returned HTTP 404. Check the runtime address and path, "
                 + "and whether discovery is exposed by the runtime. Manual configuration remains available.", isError: true);
         }
-        catch (HttpRequestException)
+        catch (HttpRequestException ex)
         {
-            ShowAgentStatus("Could not read available agents from the runtime.", isError: true);
+            ShowAgentStatus($"Could not read available agents. {RuntimeFailure.Describe(ex)}", isError: true);
         }
         catch (Exception ex) when (ex is JsonException or InvalidDataException)
         {
@@ -204,9 +204,9 @@ public sealed partial class SettingsPage : ContentPage
         {
             return "Tutor connection settings are incomplete.";
         }
-        catch (MsalException)
+        catch (MsalException ex)
         {
-            return "Sign-in failed or was cancelled. Tutor capabilities are unknown.";
+            return $"Sign-in failed or was cancelled ({ex.ErrorCode}). Tutor capabilities are unknown.";
         }
         catch (OperationCanceledException)
         {
@@ -216,9 +216,9 @@ public sealed partial class SettingsPage : ContentPage
         {
             return "Your account is not allowed to check this tutor's voice capabilities.";
         }
-        catch (HttpRequestException)
+        catch (HttpRequestException ex)
         {
-            return "Could not read tutor capabilities from the runtime.";
+            return $"Could not read tutor capabilities. {RuntimeFailure.Describe(ex)}";
         }
         catch (JsonException)
         {

@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace CasCap.Tests.Unit;
 
-/// <summary>Checks discovery pagination and the call-safe selection state.</summary>
+/// <summary>Checks discovery pagination, failure descriptions and the call-safe selection state.</summary>
 [Trait("Category", "Routing")]
 public sealed class AgentDiscoveryTests
 {
@@ -51,6 +51,19 @@ public sealed class AgentDiscoveryTests
 
         await Assert.ThrowsAsync<HttpRequestException>(() =>
             AgentDiscovery.GetAllAsync(Page, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public void Describe_NamesTheStatusOrConnectionCauseWithoutMessages()
+    {
+        var unavailable = new HttpRequestException("private", null, System.Net.HttpStatusCode.ServiceUnavailable);
+        var unreachable = new HttpRequestException(HttpRequestError.NameResolutionError, "private",
+            new IOException("private", new TimeoutException("private")));
+
+        Assert.Equal("The runtime returned HTTP 503.", RuntimeFailure.Describe(unavailable));
+        var text = RuntimeFailure.Describe(unreachable);
+        Assert.Contains("(NameResolutionError > IOException > TimeoutException)", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("private", text, StringComparison.Ordinal);
     }
 
     [Fact]
