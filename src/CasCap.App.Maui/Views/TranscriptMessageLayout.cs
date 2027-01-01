@@ -55,7 +55,7 @@ public sealed partial class TranscriptMessageLayout : Layout
         if (BindingContext is TranscriptMessage message)
         {
             _text = message.Text;
-            _timestamp.Text = message.Timestamp.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+            _timestamp.Text = message.Timestamp?.ToString("HH:mm:ss", CultureInfo.InvariantCulture) ?? "Earlier";
             _leading.HorizontalTextAlignment = _continuation.HorizontalTextAlignment = _trailing.HorizontalTextAlignment =
                 message.IsLearner ? TextAlignment.End : TextAlignment.Start;
             SemanticProperties.SetDescription(_leading, $"{message.Speaker}, {_timestamp.Text}: {message.Text}");

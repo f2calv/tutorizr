@@ -18,11 +18,11 @@ tests use a temporary loopback host, per-test generated Basic credentials and an
 | [`LearnerMcpContextTests`](Tests/Unit/LearnerMcpContextTests.cs) | 3 | 7 | `Authentication` |
 | [`LearnerMcpPersistenceTests`](Tests/Integration/LearnerMcpPersistenceTests.cs) | 3 | 3 | `Integration` |
 | [`TranscriptTextFlowTests`](Tests/Unit/TranscriptTextFlowTests.cs) | 5 | 11 | `Layout` |
-| [`TranscriptHistoryTests`](Tests/Unit/TranscriptHistoryTests.cs) | 3 | 3 | `Transcript` |
+| [`TranscriptHistoryTests`](Tests/Unit/TranscriptHistoryTests.cs) | 7 | 7 | `Transcript` |
 | [`VoiceCapabilityClientTests`](Tests/Unit/VoiceCapabilityClientTests.cs) | 1 | 2 | `Routing` |
 | [`AgentDiscoveryTests`](Tests/Unit/AgentDiscoveryTests.cs) | 7 | 7 | `Routing` |
 | [`ToolActivityTests`](Tests/Unit/ToolActivityTests.cs) | 9 | 11 | `Diagnostics` |
-| **Total** | **48** | **72** | |
+| **Total** | **52** | **76** | |
 
 These are source-declared counts, not execution results. Thirteen theories expand through 37
 `InlineData` rows; the other 34 methods are facts. There are no member/class data providers.

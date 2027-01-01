@@ -8,14 +8,23 @@ public sealed class TranscriptMessage : INotifyPropertyChanged
     /// <inheritdoc/>
     public event PropertyChangedEventHandler? PropertyChanged;
 
+    /// <summary>Creates a message from text the runtime saved, which has no time, clip or reply identity.</summary>
+    /// <param name="role">The runtime's speaker role.</param>
+    /// <param name="text">The saved transcript.</param>
+    public static TranscriptMessage FromSaved(string role, string text)
+    {
+        var learner = role == "user";
+        return new() { Speaker = learner ? "You" : "Tutor", Text = text, IsLearner = learner, Timestamp = null };
+    }
+
     /// <summary>Gets the human-readable speaker label.</summary>
     public required string Speaker { get; init; }
 
     /// <summary>Gets the utterance text, which is never written to operational logs or local storage.</summary>
     public required string Text { get; init; }
 
-    /// <summary>Gets the local time at which the completed transcript was received.</summary>
-    public required DateTimeOffset Timestamp { get; init; }
+    /// <summary>Gets the local time at which the transcript arrived, or null for text saved in an earlier call.</summary>
+    public required DateTimeOffset? Timestamp { get; init; }
 
     /// <summary>Gets whether the utterance belongs to the learner.</summary>
     public bool IsLearner { get; init; }
@@ -83,7 +92,7 @@ public sealed class TranscriptMessage : INotifyPropertyChanged
     }
 
     /// <summary>Gets a short explanation of audio availability and feedback status.</summary>
-    public string ActionStatus => string.Join(" · ", new[]
+    public string ActionStatus => Timestamp is null ? string.Empty : string.Join(" · ", new[]
     {
         CanReplay ? null : "No clip available",
         CanRate ? null : "Rating unavailable: missing reply ID or revision",

@@ -142,6 +142,19 @@ public sealed class TranscriptHistoryTests
         }
     }
 
+    [Fact]
+    public void SavedText_KeepsItsSpeakerWithoutOfferingReplayOrRating()
+    {
+        var learner = TranscriptMessage.FromSaved("user", "answer");
+        var tutor = TranscriptMessage.FromSaved("assistant", "question");
+        Assert.True(learner.IsLearner);
+        Assert.True(tutor.IsTutor);
+        Assert.False(tutor.CanReplay);
+        Assert.False(tutor.CanRate);
+        Assert.Null(tutor.Timestamp);
+        Assert.Empty(tutor.ActionStatus);
+    }
+
     private static TranscriptMessage Message(string text, bool learner, string? replyId = null, string? version = null) => new()
     {
         Speaker = learner ? "You" : "Tutor",

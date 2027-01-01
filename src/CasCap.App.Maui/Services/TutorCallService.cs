@@ -29,6 +29,9 @@ public sealed class TutorCallService(
     internal bool Negotiated => _controls is not null;
     internal string? DefinitionVersion { get; private set; }
     internal bool Reviewed { get; private set; }
+
+    /// <summary>Gets the saved text read for the lesson being resumed; it stays in memory only.</summary>
+    internal TranscriptMessage[] SavedMessages { get; private set; } = [];
     internal bool PendingMute => _controls?.PendingMute == true;
     private LessonControls? _controls;
     private CancellationTokenSource? _lifetime;
@@ -54,14 +57,17 @@ public sealed class TutorCallService(
     {
 #if DEBUG
         Reviewed = false;
+        SavedMessages = [];
         RestoreConversation();
         var preview = resume && _conversationId is { } id
-            ? await clientFactory().CheckRealtimeResumeAsync(AgentName, id, token)
+            ? await clientFactory().CheckRealtimeResumeAsync(
+                AgentName, new RealtimeResumeCheckRequest { ConversationId = id, IncludeMessages = true }, token)
             : await clientFactory().GetRealtimeCapabilitiesAsync(AgentName, token);
         var currentTerms = preview?.RetentionLifetime == RealtimeCapabilitiesResponse.NoAgeExpiry;
         if (resume && !LessonControls.CanContinue(retain, currentTerms, preview is { ResumeEligible: true, RetentionAllowed: true })
             || retain && (!currentTerms || preview?.RetentionAllowed != true))
             throw new HttpRequestException("Saved lesson unavailable.", null, System.Net.HttpStatusCode.Conflict);
+        SavedMessages = preview?.Messages?.Select(message => TranscriptMessage.FromSaved(message.Role, message.Text)).ToArray() ?? [];
         _policy = preview?.Lifecycle;
         if (_policy is { } policy)
         {

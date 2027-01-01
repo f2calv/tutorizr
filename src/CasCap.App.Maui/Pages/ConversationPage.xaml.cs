@@ -261,6 +261,15 @@ public sealed partial class ConversationPage : ContentPage
         }
     }
 
+    private async Task ShowSavedMessagesAsync()
+    {
+        if (_transcript.HasMessages)
+            await ClearTranscriptAsync();
+        foreach (var message in _callService.SavedMessages)
+            _transcript.Add(message);
+        UpdateTranscriptActions();
+    }
+
     private async Task<bool> ConfirmLessonLimitAsync(bool resume, bool retain, CancellationToken token)
     {
         var preview = await _callService.PreviewAsync(resume, retain, token);
@@ -331,8 +340,8 @@ public sealed partial class ConversationPage : ContentPage
             stage = "Microphone and audio offer";
             var sameLesson = resume && _displayedConversation is not null
                 && _displayedConversation == _callService.ConversationId;
-            if (resume && !sameLesson && _transcript.HasMessages)
-                await ClearTranscriptAsync();
+            if (resume && !sameLesson)
+                await ShowSavedMessagesAsync();
             DetailLabel.Text = "Opening microphone...";
             _mediaGeneration = generation;
             if (await CallView.InvokeJavaScriptAsync("createOffer", CallPageJsonContext.Default.String,
