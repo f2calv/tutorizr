@@ -73,19 +73,21 @@ For negotiated voice calls Agentizr appends this after the published prompt, so 
 | cue.lost | lost-context |
 | judge.meaning | |
 | judge.variants | direction-valid, article-valid, compound-valid, variant-valid |
+| judge.compare | pieces, accent, echo |
 | judge.final | self-correction |
 | judge.sound | |
 | judge.consistent | train-retry |
 | feedback.correct | direction-valid, article-valid, compound-valid, variant-valid, missing-adverb, train-retry, keeps-going |
+| feedback.gender | article, article-error, gender-given |
 | feedback.wrong | direction-error, article-error |
 | feedback.no-answer | missing-adverb, article, conjugation, preposition |
-| retry.gender | article, article-error, gender-given |
 | retry.second | missing-adverb |
 | retry.give-answer | gives-up, third-miss |
 | retry.one-count | |
 | retry.no-force | |
 | help.repeat-is-free | |
 | help.word | missing-adverb, unknown-verb |
+| help.rebuilt | missing-adverb, keeps-going |
 | help.echo | echo, echo-* |
 | help.revisit | |
 | sound.accept | accent |

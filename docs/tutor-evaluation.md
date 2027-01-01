@@ -5,11 +5,23 @@
 Two voice lessons on `2027-01-01.1` still went silent, each time after a corrected answer was met with praise and
 no question. The tutor also kept drilling the vowel in "gut" although the sentence was right.
 
-The next draft uses "Correct." as the only verdict for a right answer and always joins it to the next question. It
-bans praise, accepts any accent, gives the full answer when the learner gives up or misses three times, and joins
-answers given in pieces. New cases cover each point. They have not been run against a model yet. The text model
-did not reproduce the silence before, so a text pass would not prove that fix.
+The next version uses "Correct." as the only verdict for a right answer and always joins it to the next question. It
+bans praise, accepts any accent, names a noun's gender instead of asking for it, gives the full answer when the
+learner gives up or misses three times, and joins answers given in pieces.
 
+Short synthetic moments were replayed on the `gpt-realtime` voice model that runs the lessons, with text in and
+speech out:
+
+| Moment | Replies that followed the rules |
+| --- | ---: |
+| Corrected sentence, modelled sentence, accent, giving up | 16/16 |
+| Answer in pieces, and accent again after the final wording | 8/8 |
+| Wrong gender, after moving that rule ahead of the hints | 4/4 |
+| Repeating a sentence the tutor had just said | 3/4 |
+
+On the text model the draft passed 103/108 checks against 101/108 for `2027-01-01.1`. The text model still misjudges
+an answer given in pieces, as it did before. Neither model reproduced the silence, so Agentizr now also continues a
+lesson when a reply asks nothing. Only a voice lesson can confirm both.
 ## New words and unbroken lessons on 2027-01-01
 
 A voice lesson on `2026-12-31.2` showed two faults. The tutor confirmed an answer and then stopped without a next

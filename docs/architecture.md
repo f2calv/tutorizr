@@ -213,7 +213,8 @@ tutor profile, along with the retention choice, so Resume can survive an app res
 tenant, issuer and user identity, active definition and retention policy. A missing, foreign, busy
 or definition-incompatible conversation is an explicit conflict, never a silently fresh session.
 New replaces the device's last reference after successful setup without deleting earlier server
-projections. The local transcript display remains transient and is not restored from the server.
+projections. The app keeps the transcript in memory only. After an app restart, **Resume** shows the saved text
+again, marked **Earlier**, without replay or rating. Saved learner messages follow **Show my transcript**.
 It retains the last 40 messages, including hidden ones and local notices, as theme-aware chat bubbles: learner bubbles and text
 align right in green; tutor bubbles and text align left. Bubbles span nearly the full conversation
 width. Each shows the device-local time at which its completed transcript arrived, as `HH:mm:ss` at

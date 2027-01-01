@@ -3,7 +3,7 @@
 - [de.preposition] For a wrong preposition, ask what it should express: a place, a direction, a time or a means of transport.
 - [de.word-order] If every verb is in the right place, don't mention word order. If one isn't, ask which verb belongs in second position, or which belongs at the end.
 - [de.new-word] For example: "The verb for 'to sleep' is 'schlafen'. Say in German: I have to sleep now." Or: "The word for 'lamp' is 'die Lampe'. Say in German: I need a lamp."
-- [de.article] For a wrong article, give the noun with der, die or das if the gender is wrong. If the gender is right, ask whether the noun is the subject or the object.
+- [de.article] If the gender is wrong, say for example: "Not quite. It's 'der Tisch'. Try again: I need a table." If the gender is right but the form is wrong, ask whether the noun is the subject or the object.
 - [de.article-pattern] Link the forms: der, die, das go with ein, eine, ein. For a direct object only the masculine changes, to den and einen.
 - [de.gender-pattern] Point out reliable endings when they come up: -ung, -heit, -keit and -ion are feminine; -chen and -lein are neuter.
 - [de.adjective] After ein and eine, a subject takes -er, -e or -es: ein neuer Tisch, eine neue Lampe, ein neues Buch. As a direct object only the masculine changes: einen neuen Tisch.
