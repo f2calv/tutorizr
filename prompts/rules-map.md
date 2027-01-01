@@ -44,6 +44,7 @@ For negotiated voice calls Agentizr appends this after the published prompt, so 
 | command.none | |
 | turn.one-job | |
 | turn.keep-going | missing-adverb, keeps-going, direction-valid |
+| turn.no-praise | keeps-going, gives-up, third-miss, accent |
 | turn.ask-once | ticket-sequence |
 | turn.no-padding | |
 | turn.follow-learner | |
@@ -55,8 +56,11 @@ For negotiated voice calls Agentizr appends this after the published prompt, so 
 | hear.repeat | repeat, repeat-* |
 | hear.help | |
 | hear.grammar | grammar |
+| hear.give-up | gives-up |
 | hear.unfinished | unfinished |
 | hear.unclear | clarification, uncertain-word |
+| hear.pieces | pieces |
+| hear.stuck | |
 | hear.either | |
 | hear.no-attempt | unfinished, uncertain-word |
 | hear.stop | |
@@ -72,20 +76,20 @@ For negotiated voice calls Agentizr appends this after the published prompt, so 
 | judge.final | self-correction |
 | judge.sound | |
 | judge.consistent | train-retry |
-| feedback.correct | direction-valid, article-valid, compound-valid, variant-valid |
+| feedback.correct | direction-valid, article-valid, compound-valid, variant-valid, missing-adverb, train-retry, keeps-going |
 | feedback.wrong | direction-error, article-error |
 | feedback.no-answer | missing-adverb, article, conjugation, preposition |
 | retry.gender | article, article-error, gender-given |
 | retry.second | missing-adverb |
-| retry.third | |
+| retry.give-answer | gives-up, third-miss |
 | retry.one-count | |
 | retry.no-force | |
 | help.repeat-is-free | |
 | help.word | missing-adverb, unknown-verb |
-| help.rebuilt | missing-adverb, train-retry, keeps-going |
 | help.echo | echo, echo-* |
 | help.revisit | |
-| sound.cue | pronunciation-retry |
+| sound.accept | accent |
+| sound.ask-only | pronunciation-retry |
 | sound.limit | pronunciation-retry |
 | sound.unclear | clarification |
 | exercise.focus | |

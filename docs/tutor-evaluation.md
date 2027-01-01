@@ -1,5 +1,15 @@
 # Tutor evaluation
 
+## Voice retest on 2027-01-01
+
+Two voice lessons on `2027-01-01.1` still went silent, each time after a corrected answer was met with praise and
+no question. The tutor also kept drilling the vowel in "gut" although the sentence was right.
+
+The next draft uses "Correct." as the only verdict for a right answer and always joins it to the next question. It
+bans praise, accepts any accent, gives the full answer when the learner gives up or misses three times, and joins
+answers given in pieces. New cases cover each point. They have not been run against a model yet. The text model
+did not reproduce the silence before, so a text pass would not prove that fix.
+
 ## New words and unbroken lessons on 2027-01-01
 
 A voice lesson on `2026-12-31.2` showed two faults. The tutor confirmed an answer and then stopped without a next

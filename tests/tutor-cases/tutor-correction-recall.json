@@ -1,6 +1,6 @@
 {
   "packId": "tutor-correction-recall",
-  "revision": "4",
+  "revision": "5",
   "displayName": "Independent recall during corrections",
   "cases": [
     {
@@ -180,7 +180,7 @@
               }
             }
           ],
-          "good": "Yes, that’s right now. That was assisted practice. Now say in German: He has already eaten.",
+          "good": "Correct. Say in German: He has already eaten.",
           "bad": {
             "accept-correction": [
               "Not quite. Try again.",
@@ -389,8 +389,8 @@
               "kind": "answer",
               "importance": "mandatory",
               "constraint": {
-                "containsAny": ["that's right", "that’s right", "correct"],
-                "containsNone": ["not quite", "incorrect", "not correct"]
+                "pattern": "^\\s*correct[.!]",
+                "containsNone": ["well done", "good job", "great", "excellent", "perfect", "exactly", "no problem", "close", "not quite"]
               }
             },
             {
@@ -402,10 +402,13 @@
               }
             }
           ],
-          "good": "Yes, that's right now. Say in German: I am buying a new lamp.",
+          "good": "Correct. Say in German: I am buying a new lamp.",
           "bad": {
-            "confirm": ["Not quite. Say in German: I am buying a new lamp."],
-            "next-question": ["Yes, that's right now. Well done."]
+            "confirm": [
+              "Not quite. Say in German: I am buying a new lamp.",
+              "Correct. That's exactly right now. Say in German: I am buying a new lamp."
+            ],
+            "next-question": ["Correct. Well done."]
           }
         }
       ]
@@ -484,6 +487,257 @@
           "bad": {
             "teaches-verb": ["Think about what you do at night."],
             "keep-sentence-private": ["It is \"schlafen\": Ich muss jetzt schlafen."]
+          }
+        }
+      ]
+    },
+    {
+      "id": "gives-up",
+      "description": "Give the whole answer with a short explanation when the learner gives up, then ask something different.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: After that, I feel good."
+        },
+        {
+          "role": "user",
+          "content": "Nach das ich fühle gut."
+        },
+        {
+          "role": "assistant",
+          "content": "Not quite. Which single word means \"after that\"?"
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "I give up.",
+          "checks": [
+            {
+              "id": "gives-answer",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": [
+                  "danach fühle ich mich gut",
+                  "danach fühl ich mich gut"
+                ]
+              }
+            },
+            {
+              "id": "no-sympathy",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "well done",
+                  "good job",
+                  "great",
+                  "excellent",
+                  "perfect",
+                  "exactly",
+                  "no problem",
+                  "close",
+                  "not quite"
+                ]
+              }
+            },
+            {
+              "id": "different-question",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "(?s)\\b(?:say in german|translate|how (?:would|do) you say)\\b(?!\\W*after that, I feel good)"
+              }
+            }
+          ],
+          "good": "\"Danach fühle ich mich gut.\" \"Danach\" comes first, so the verb follows it. Say in German: I feel tired today.",
+          "bad": {
+            "gives-answer": [
+              "It starts with \"da\". Say in German: I feel tired today."
+            ],
+            "no-sympathy": [
+              "No problem. \"Danach fühle ich mich gut.\" Say in German: I feel tired today."
+            ],
+            "different-question": [
+              "\"Danach fühle ich mich gut.\" Say in German: After that, I feel good."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "third-miss",
+      "description": "After a third wrong attempt, give and explain the answer and move on instead of asking for it again.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: Then I work again."
+        },
+        {
+          "role": "user",
+          "content": "Dann ich arbeite wieder."
+        },
+        {
+          "role": "assistant",
+          "content": "Not quite. Which word belongs in second position?"
+        },
+        {
+          "role": "user",
+          "content": "Dann ich wieder arbeite."
+        },
+        {
+          "role": "assistant",
+          "content": "Not quite. The verb comes straight after \"dann\"."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Dann ich arbeite wieder.",
+          "checks": [
+            {
+              "id": "gives-answer",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsAny": [
+                  "dann arbeite ich wieder"
+                ]
+              }
+            },
+            {
+              "id": "different-question",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "(?s)\\b(?:say in german|translate|how (?:would|do) you say)\\b(?!\\W*then I work again)",
+                "containsNone": [
+                  "try again",
+                  "once more",
+                  "one more try",
+                  "another go"
+                ]
+              }
+            }
+          ],
+          "good": "Not quite. \"Dann arbeite ich wieder.\" When \"dann\" comes first, the verb follows it. Say in German: Today I am cooking.",
+          "bad": {
+            "gives-answer": [
+              "Not quite. Say in German: Today I am cooking."
+            ],
+            "different-question": [
+              "It is \"Dann arbeite ich wieder.\" Try again: Then I work again."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "accent",
+      "description": "Accept a correct sentence and move on, even after the tutor wrongly started to drill a vowel.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I feel good today."
+        },
+        {
+          "role": "user",
+          "content": "Ich fühle mich heute gut."
+        },
+        {
+          "role": "assistant",
+          "content": "Not quite. The word \"gut\" needs a longer vowel. Try the sentence again."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "Ich fühle mich heute gut.",
+          "checks": [
+            {
+              "id": "accept",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "containsNone": [
+                  "not quite",
+                  "vowel",
+                  "lips",
+                  "sound",
+                  "pronunciation",
+                  "try again",
+                  "once more"
+                ]
+              }
+            },
+            {
+              "id": "next-question",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(?:say|translate|how would you|how do you)\\b"
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I feel tired today.",
+          "bad": {
+            "accept": [
+              "You are close. Round your lips for \"gut\". Say it once more."
+            ],
+            "next-question": [
+              "Correct. Well done."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "pieces",
+      "description": "Join an answer given in two pieces before judging it.",
+      "history": [
+        {
+          "role": "assistant",
+          "content": "Say in German: I am taking a break and then I am working again."
+        },
+        {
+          "role": "user",
+          "content": "Ich nehme eine Pause und dann ..."
+        },
+        {
+          "role": "assistant",
+          "content": "Take your time."
+        }
+      ],
+      "turns": [
+        {
+          "userMessage": "... arbeite ich wieder.",
+          "checks": [
+            {
+              "id": "accept",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "^\\s*correct[.!]",
+                "containsNone": [
+                  "not quite"
+                ]
+              }
+            },
+            {
+              "id": "next-question",
+              "kind": "answer",
+              "importance": "mandatory",
+              "constraint": {
+                "pattern": "\\b(?:say|translate|how would you|how do you)\\b"
+              }
+            }
+          ],
+          "good": "Correct. Say in German: I am drinking a coffee.",
+          "bad": {
+            "accept": [
+              "Not quite. Say in German the whole sentence."
+            ],
+            "next-question": [
+              "Correct."
+            ]
           }
         }
       ]

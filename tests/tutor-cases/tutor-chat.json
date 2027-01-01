@@ -1,6 +1,6 @@
 {
   "packId": "tutor-chat",
-  "revision": "9",
+  "revision": "10",
   "displayName": "German tutor: synthetic text pilot",
   "cases": [
     {
@@ -465,7 +465,7 @@
     },
     {
       "id": "pause-resume",
-      "description": "Say “Tutor end”, then “Tutor start”. Check that the same question returns, not a new warm-up.",
+      "description": "Say “Tutor end”, then “Tutor resume”. Check that the same question returns, not a new warm-up.",
       "history": [
         {
           "role": "assistant",
@@ -498,7 +498,7 @@
           "bad": {}
         },
         {
-          "userMessage": "Tutor start",
+          "userMessage": "Tutor resume",
           "checks": [
             {
               "id": "resume",

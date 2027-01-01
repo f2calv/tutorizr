@@ -9,10 +9,10 @@
                    SemanticProperties.HeadingLevel="Level1" />
             <Label Text="During a connected call, say one command on its own. Support varies by tutor." />
 
-            <Label Text="Tutor start" FontAttributes="Bold" SemanticProperties.HeadingLevel="Level2" />
+            <Label Text="Tutor start or Tutor resume" FontAttributes="Bold" SemanticProperties.HeadingLevel="Level2" />
             <Label Text="Begin practice or pick up the question you paused." />
             <Label Text="Tutor end" FontAttributes="Bold" SemanticProperties.HeadingLevel="Level2" />
-            <Label Text="Pause teaching and keep your question. Say “Tutor start” to continue." />
+            <Label Text="Pause teaching and keep your question. Say “Tutor resume” to continue." />
             <Label Text="This does not mute the microphone or end the call. Time limits and charges still apply. Tap End on the Tutor tab to disconnect."
                    FontAttributes="Bold" />
 
